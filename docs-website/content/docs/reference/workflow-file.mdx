@@ -36,7 +36,7 @@ Files with the same name in different subdirectories get different workflow name
 
 The fields are identical in YAML and JSON. A workflow file also has to stay within the following limits:
 
-- **Field names:** Case-sensitive and always camelCase. A field that CodeDAG doesn't recognize doesn't fail validation. CodeDAG ignores it and gives a warning. See [Validate](/docs/guides/writing-workflows#validate).
+- **Field names:** Case-sensitive and always camelCase. A field that CodeDAG doesn't recognize doesn't fail validation; instead, CodeDAG ignores it and reports an `unsupported-field` warning. A misspelled field therefore has no effect at all—for example, if you misspell `dependencies`, the task no longer waits for its upstream tasks and may start at the same time as them. When you see this warning, fix the field name before submitting.
 - **YAML syntax:** Anchors (`&`), aliases (`*`), and merge keys (`<<`) aren't supported, and a file that uses them fails validation. Write repeated content out in full. The characters `&` and `*` inside string content aren't affected.
 - **Nesting depth:** No more than 64 levels. A workflow file with a normal structure comes nowhere near this limit.
 - **File size and task count:** A workflow file can be at most 256 KiB, counted as the UTF-8 bytes of the raw file, comments and whitespace included. A workflow can contain at most 1024 tasks. The server checks these two limits at submission, and `cdg dag validate{:sh}` doesn't. A workflow that exceeds either one is rejected when you run `cdg dag submit{:sh}`.
@@ -59,7 +59,7 @@ Workflow-level fields go at the top level of the file. All of them except `tasks
 
 ### tasks [#tasks]
 
-`tasks` is the list of tasks and the only required field in a workflow file. It's an array with at least one task, and each task needs at least an `id`, a `title`, and a `prompt`. For all the available fields, see [Task-level fields](#task-fields).
+`tasks` is the list of tasks and the only required workflow-level field. It's an array with at least one task, and each task needs at least an `id`, a `title`, and a `prompt`. For all the available fields, see [Task-level fields](#task-fields).
 
 ```yaml title="yaml"
 tasks:
@@ -88,7 +88,7 @@ For why there are two modes and what each one costs, see [Execution modes](/docs
 | [`excludeWorkspaces`](#exclude-workspaces) | Excluded workspaces take no part in the run | Determines which workspace is used |
 | [`mergeConflictAgent`](#merge-conflict-agent) | Takes effect | Has no effect, because nothing is merged |
 | [`branchName`](#tasks-branch-name) | Can be used | Fails validation if set |
-| A task that finishes without leaving any changes | Not auto-accepted; it stops at `done` and waits for your review | Auto-accepted as usual and only marked `zero output` in its status; see [Auto-accept values](#auto-accept-values) |
+| A task that finishes without leaving any changes | Not auto-accepted; it stops at `done` and waits for your review | Auto-accepted as usual |
 | Review | All actions and options are available | The `--code` option and the `rework` action can't be used; see [Shared-workspace mode](/docs/reference/cli/review#shared-workspace) in the review command reference |
 
 ```yaml title="yaml"
@@ -151,7 +151,7 @@ The value has to identify exactly one commit. If a branch and a tag have the sam
 
 `baseRef` is resolved to a specific commit when the workflow actually starts running, not when you run the submit command. So with `baseRef: main`, the base is the commit that `main` points to at the moment the workflow starts, and it includes any commits added to `main` while the workflow waited in the queue. Validation checks only that the value isn't an empty string. Whether the ref exists and identifies a single commit can't be determined until the workflow starts. If it can't be resolved, the workflow stops at `on-hold`. To fix that, see [A workflow can't start running](/docs/troubleshooting/troubleshooting#dag-startup).
 
-When `baseRef` is omitted, the base is the primary repository's `HEAD` when the workflow starts running. If [`excludeWorkspaces`](#exclude-workspaces) excludes the primary repository, it's the `HEAD` of the first replica that isn't excluded. After a workflow finishes, the primary repository is left on that workflow's integration branch, so the next workflow without `baseRef` starts from the previous workflow's results. See [Where the repository is left after a workflow finishes](/docs/guides/finish-and-merge#where-repo-stays). To start from `main` no matter what, set `baseRef: main`.
+When `baseRef` is omitted, the base is the primary repository's `HEAD` when the workflow starts running. If [`excludeWorkspaces`](#exclude-workspaces) excludes the primary repository, it's the `HEAD` of the first replica that isn't excluded. After a workflow finishes, the primary repository is left on that workflow's integration branch, so the next workflow without `baseRef` starts from the previous workflow's results. To start from `main` no matter what, set `baseRef: main`.
 
 In shared-workspace mode, `baseRef` is only resolved and recorded, and CodeDAG doesn't switch the workspace to it. To have shared-workspace tasks run on a particular version, check out the target commit in that workspace yourself, then submit the workflow.
 
@@ -210,7 +210,7 @@ mergeConflictAgent:        # Hand every merge conflict to Claude Code
 
 ### metadata [#metadata]
 
-`metadata` holds notes for human readers, such as the workflow's purpose, maintainer, or version. It's an optional object, and what goes in it is up to you. CodeDAG doesn't read or check its contents. The template file that `cdg init{:sh}` generates comes with a few entries such as `version` and `description`, which you can keep, change, or delete as needed.
+`metadata` holds notes for human readers, such as the workflow's purpose, maintainer, or version. It's an optional object, and what goes in it is up to you. CodeDAG doesn't read or check its contents.
 
 ```yaml title="yaml"
 metadata:
@@ -364,7 +364,7 @@ When you set `branchName`, CodeDAG uses the name exactly as written, with no pre
 - No other task in the same workflow uses it.
 - It isn't this workflow's integration branch, `cdg/<workflow-name>/integration`, and it doesn't start with the snapshot branch prefix, `cdg/<workflow-name>/snapshots/`.
 
-If a branch with the same name already exists, for example one left by the same workflow's previous run, validation gives a `branch-name-conflict` warning. If you submit without dealing with it, the task stops at `on-hold` when the workflow reaches it. The warning says what's holding the name, and once you've dealt with the old branch, you can keep using the original name. For how, see [Use a fixed task branch name](/docs/reference/branches-and-files#branch-name). Automatically named task branches don't have this problem, so set `branchName` only when you really need a fixed branch name, for example because you plan to push the branch to a remote and open a pull request.
+If a branch with the same name already exists, for example one left by the same workflow's previous run, validation gives a `branch-name-conflict` warning. If you submit without dealing with it, the task stops at `on-hold` when the workflow reaches it. Once you've dealt with the old branch, you can keep using the original name. For how, see [Use a fixed task branch name](/docs/reference/branches-and-files#branch-name). Automatically named task branches don't have this problem, so set `branchName` only when you really need a fixed branch name, for example because you plan to push the branch to a remote and open a pull request.
 
 ```yaml title="yaml"
   - id: 2
@@ -379,13 +379,13 @@ The values `always`, `done`, and `none` are used by every review policy setting:
 
 | Value | For a task | For the whole workflow |
 |---|---|---|
-| `always` | The task is auto-accepted when it finishes, and its downstream tasks can start right away | After every task has been reviewed, the whole workflow is auto-accepted; in isolated-branches mode the results are merged into the integration branch, and the workflow leaves the queue |
+| `always` | The task is auto-accepted when it finishes, and its downstream tasks can start right away | After every task has been reviewed, the whole workflow is auto-accepted and leaves the queue; in isolated-branches mode, the results are merged into the integration branch |
 | `done` | Same as `always` | Same as `always` |
 | `none` | The task stops when it finishes and waits for your review. Until you give a decision, its downstream tasks don't start, and in isolated-branches mode the task also keeps occupying its workspace | After every task has been reviewed, the workflow stops and waits for you to give a decision with `cdg dag review{:sh}`. Until then, the workflows behind it in the queue don't start |
 
 In 0.1.0, `always` and `done` have the same effect: both mean auto-accept. The final default is `always` for tasks and `done` for the workflow, so when you set nothing, both the tasks and the workflow are auto-accepted.
 
-Auto-accept has one exception. In isolated-branches mode, a task that finishes without leaving any changes isn't auto-accepted, even when the value is `always`. It stops and waits for your review instead. In shared-workspace mode, a task with zero output is auto-accepted as usual and is only marked as such in its status.
+Auto-accept has one exception. In isolated-branches mode, a task that finishes without leaving any changes isn't auto-accepted, even when the value is `always`. It stops and waits for your review instead. In shared-workspace mode, a task with zero output is auto-accepted as usual.
 
 Use `none` where you want to check the result yourself, such as a planning task that every later task depends on, or a new workflow on its first run. For which nodes are worth setting this way and why auto-accept is the default, see [Auto-accept](/docs/concepts/review-gates#auto-accept). For how to review once a task or workflow has stopped, see [Review Tasks and Workflows](/docs/guides/review-tasks).
 
@@ -458,7 +458,7 @@ mode: "sandbox=workspace-write,search=true"
 mode: "ask-for-approval=never,sandbox=workspace-write,network_access=true"
 ```
 
-For the detailed behavior of approvals and the sandbox, treat Codex's [configuration documentation](https://learn.chatgpt.com/docs/config-file/config-reference) as the source of truth.
+For the detailed behavior of approvals, the sandbox, and automatic review, treat Codex's [approvals and security documentation](https://learn.chatgpt.com/docs/agent-approvals-security) and [automatic review documentation](https://learn.chatgpt.com/docs/sandboxing/auto-review) as the source of truth.
 
 ## Defaults and precedence [#precedence]
 

@@ -22,11 +22,11 @@ icon: ShieldCheck
 - **Codex：** `model` 写模型名，例如 `gpt-6.1-sol`，当前可用的模型以 Codex 的 `/model` 菜单为准。
 - **推理力度：** `effort` 哪些档位可用取决于模型。`low`、`medium`、`high` 最常见，更高的 `xhigh`、`max` 等档位只有部分模型支持。
 
-CodeDAG 不检查这两个字段的取值，写错的名字也能通过校验，要到任务运行时才由 Agent 报错。模型和档位会随 Agent 的更新而变化，以 Claude Code 的[模型配置文档](https://code.claude.com/docs/en/model-config)和 Codex 的[模型文档](https://learn.chatgpt.com/docs/models)为准。给 Claude Code 任务选模型时还要留意一点：`auto` 权限模式只在部分模型上可用，见 [Claude Code 的写法](#claude-code)。
+CodeDAG 不检查这两个字段的取值，写错的名字也能通过校验，要到任务运行时才由 Agent 报错。模型和档位会随 Agent 的更新而变化，以 Claude Code 的[模型配置文档](https://code.claude.com/docs/en/model-config)和 Codex 的[模型文档](https://learn.chatgpt.com/docs/models)为准。
 
-## 决定无人值守还是有人值守 [#unattended-or-attended]
+## 选权限模式：无人值守还是有人值守 [#unattended-or-attended]
 
-`mode` 决定任务 Agent 运行中哪些操作可以直接执行、哪些要先停下来等你批准，也就决定了工作流能不能在没人看着的时候跑完：任务 Agent 一旦请求批准，就会一直等下去，任务状态仍显示为 `working`，直到有人进入它的会话应答，怎样发现这种情况见[怎样判断它是不是卡住了](/zh/docs/guides/run-and-monitor#is-it-stuck)。想无人值守，就选完全授权，或者把审批交给 Agent 一侧的自动审查；审批要你本人应答的那一档，只适合你在旁边的时候。三档在两家 Agent 里分别这样写：
+`mode` 决定任务 Agent 运行中哪些操作可以直接执行、哪些要先停下来等你批准，也就决定了工作流能不能在没人看着的时候跑完：任务 Agent 一旦请求批准，就会一直等下去，任务的子状态仍显示为 `working`，直到有人进入它的会话应答，怎样发现这种情况见[怎样判断它是不是卡住了](/zh/docs/guides/run-and-monitor#is-it-stuck)。想无人值守，就选完全授权，或者用 Codex 的 `approve-for-me`；其他写法都可能让任务停下来等人，适合有人照看的时候。三档在两家 Agent 里分别这样写：
 
 | 授权档 | Claude Code | Codex |
 |---|---|---|
@@ -38,29 +38,78 @@ CodeDAG 不检查这两个字段的取值，写错的名字也能通过校验，
 
 **中等授权**给操作加上限制：Claude Code 只放行分类器认为安全的操作，Codex 让命令在沙箱里运行、只允许写入任务的工作区。它适合任务会接触到你不想让 Agent 自由操作的东西时，比如共享的数据库、远程仓库或生产环境的凭证，也适合第一次运行一个还不熟悉的工作流。被挡下的操作要经过审批才能继续，而审批交给谁，决定了这一档还能不能无人值守。
 
-**审批交给自动审查**时，任务不会停下来等人。Codex 的 `approve-for-me` 把每个审批请求交给 Codex 自己的自动审查，放行还是拒绝都由它定；Claude Code 的 `auto` 虽然也由分类器在后台判断，但少数情况仍会停下请你批准，所以还要有人照看，[快速开始](/zh/docs/get-started/quickstart)用的就是这一档。
+**审批交给自动审查**时，Codex 的 `approve-for-me` 把每个审批请求交给 Codex 自己的自动审查，放行还是拒绝都由它定，任务不会停下来等人。Claude Code 的 `auto` 也由分类器在后台判断，但少数情况仍会停下请你批准，所以还要有人照看，[快速开始](/zh/docs/get-started/quickstart)用的就是这一档。
 
-**审批交给你**时，任何一次请求都会让任务停下，依赖它的下游和队列里排在后面的工作流也跟着等待，所以它只适合你在旁边、或者会定时查看的时候，不适合过夜运行。应答审批的做法见[想应答一个审批](/zh/docs/guides/intervene-and-control#approval)；让 Agent 帮你编排时，还可以约定由编排 Agent 在一定范围内代你应答，见[提交前要和它确认的三件事](/zh/docs/get-started/let-your-agent-orchestrate#confirm-before-submit)。
+**审批交给你**时，任何一次请求都会让任务停下，依赖它的下游和队列里排在后面的工作流也跟着等待，所以它只适合你在旁边、或者会定时查看的时候，不适合过夜运行。应答时，用 `cdg task view <任务 ID> -w <工作流>{:sh}` 进入任务会话作出选择，再按 Ctrl+C 退出，任务就接着执行；让 Agent 帮你编排时，还可以约定由编排 Agent 在一定范围内代你应答，见[提交前要和它确认的三件事](/zh/docs/get-started/let-your-agent-orchestrate#confirm-before-submit)。
 
-`mode` 按任务设置，同一个工作流里可以给不同任务不同的授权档。不过，只要其中有一个任务可能停下来等批准，整个工作流就需要有人照看。
+`mode` 按任务设置，同一个工作流里可以给不同任务不同的授权档。不过，只要其中有一个任务可能停下来等批准，整个工作流就需要有人照看。选定授权档后，按你用的 Agent 看下面的 [Claude Code 的 `mode` 写法](#claude-code) 或 [Codex 的 `mode` 写法](#codex)。
 
 <Callout type="warn">
 完全授权跳过的是 Agent 自己的权限检查，CodeDAG 也不会替它把关：任务 Agent 可以删除仓库以外的文件、访问网络、推送到远程仓库，它从网页或 issue 这类外部内容里读到的恶意指令也不会被拦下。隔离分支模式只能把任务的代码改动留在任务分支上，管不到这些操作的后果。Claude Code 与 Codex 的官方文档都建议只在容器、虚拟机这类隔离环境里使用这类模式。
 </Callout>
 
+### Claude Code 的 `mode` 写法 [#claude-code]
+
+Claude Code 任务的 `mode` 写一个权限模式名，CodeDAG 把它作为 `--permission-mode` 交给 Claude Code。有人值守时最常用 `auto`；完全授权写 `bypassPermissions`（也可以写 CodeDAG 提供的别名 `yolo`）；想把命令审批留给自己时，写 `acceptEdits`。
+
+```yaml title=".codedag/dags/fix-lint.yaml"
+tasks:
+  - id: 1
+    title: 修复 lint 问题
+    agent: claude
+    mode: auto      # 有人值守；无人值守时改为 bypassPermissions
+    prompt: |
+      运行项目的 lint 命令，修复报告的全部问题，直到 lint 通过。
+      只修改 lint 报告涉及的文件。
+```
+
+用 `acceptEdits` 时，文件编辑和 `mkdir`、`mv`、`cp` 这类常用的文件命令直接执行，运行测试、构建这类其他命令都要批准，任务停下的次数会比 `auto` 多得多。其余模式名和别名见[权限模式语法](/zh/docs/reference/workflow-file#mode-claude-code)。
+
+首次在这台电脑上用 `bypassPermissions` 或 `auto` 之前，先在终端完成需要本人应答的首次确认，否则任务会停下来等你，做法见[完全授权警告](#accept-bypass-warning)（合并冲突会话默认也用完全授权）和[读取工作目录以外的文件](#allow-outside-reads)。
+
+即使用了 `bypassPermissions`，Claude Code 仍会为少数操作停下来问你，例如权限规则里设为需要询问的工具、Agent 主动向你提出的问题，以及删除根目录或主目录这类关键路径的命令，这时任务同样会停在那里。
+
+模式名和每个模式的具体行为由 Claude Code 决定，也会随它的版本变化，以 `claude --help{:sh}` 和官方的[权限模式文档](https://code.claude.com/docs/en/permission-modes)为准。
+
+### Codex 的 `mode` 写法 [#codex]
+
+Codex 任务的 `mode` 沿用 Codex 原生的审批与沙箱规则，有两种写法：直接写 CodeDAG 提供的简写（`approve-for-me` 或 `yolo`，前者也可以写 `auto`），或者写成逗号分隔的 `键=值` 组合 Codex 原生选项。
+
+```yaml title=".codedag/dags/fix-lint.yaml"
+tasks:
+  - id: 1
+    title: 修复 lint 问题
+    agent: codex
+    mode: approve-for-me    # 自动审查，可无人值守；完全授权改为 yolo，需要细调时写键值对
+    prompt: |
+      运行项目的 lint 命令，修复报告的全部问题，直到 lint 通过。
+      只修改 lint 报告涉及的文件。
+```
+
+两个简写各自对应一整套常用配置：`yolo` 相当于 Codex 的 `--dangerously-bypass-approvals-and-sandbox` 加上 `--search`（不请求批准、不用沙箱，并开启实时网页搜索）；`approve-for-me`（别名 `auto`）对应 Codex 原生的 Approve for me（在 `workspace-write` 沙箱中交由自动审查）。简写需独占整个 `mode`，不能和键值混写。
+
+需要按需组合时，写逗号分隔的 `键=值`（例如上表审批交给你时的 `ask-for-approval=on-request,sandbox=workspace-write,network_access=true`）。各键与 Codex 原生选项和配置项含义一致，未写的键沿用本机 `~/.codex/config.toml`；全部支持的键、取值与示例见[权限模式语法](/zh/docs/reference/workflow-file#mode-codex)，写错会在 `cdg dag validate{:sh}` 时报出。其中若要为 Codex 默认禁网的 `workspace-write` 沙箱放开网络，写 `network_access=true` 时必须同时写明 `sandbox=workspace-write`。
+
+审批、沙箱与自动审查的具体行为由 Codex 决定，也会随它的版本变化，以 Codex 的[审批与安全文档](https://learn.chatgpt.com/docs/agent-approvals-security)和[自动审查文档](https://learn.chatgpt.com/docs/sandboxing/auto-review)为准。
+
 ### 不写 `mode` 时 [#mode-omitted]
 
-不写 `mode` 时，CodeDAG 不向 Agent 传递任何权限设置，任务 Agent 按它自己的配置启动，例如 Claude Code 设置文件中的 `permissions.defaultMode`，或者 Codex 的 `~/.codex/config.toml`；这些都没有设置时，使用 Agent 的内置默认。这些配置从工作流文件里看不出来，Agent 的内置默认还会随版本改变，所以同一个工作流换一台机器或者升级 Agent 之后，可能从一路跑完变成频繁停下。每个任务都显式写上 `mode`，文件本身就说明了每个任务的授权程度，也不再依赖每台机器上各自的配置。
+不写 `mode` 时，CodeDAG 不向 Agent 传递任何权限设置，任务 Agent 按它自己的配置启动：
+
+- **Claude Code：** 按设置文件中的 `permissions.defaultMode` 启动（其中 `bypassPermissions` 写在项目设置里不生效，任务会以 Manual 模式启动）。都没有设置时，使用 Claude Code 的内置默认：CodeDAG 以交互方式启动它，这种方式下的内置默认目前是 auto 模式，所以任务和写了 `mode: auto` 一样运行。
+- **Codex：** 按 `~/.codex/config.toml` 中的审批与沙箱设置启动，没有设置时使用 Codex 的内置默认。
+
+这些配置从工作流文件里看不出来，Agent 的内置默认还会随版本改变，所以同一个工作流换一台机器或者升级 Agent 之后，可能从一路跑完变成频繁停下。每个任务都显式写上 `mode`，文件本身就说明了每个任务的授权程度，也不再依赖每台机器上各自的配置。
 
 ### `mode` 管到哪些会话 [#mode-scope]
 
 `mode` 在提交时随工作流定义一起定下，这个任务在这次执行中启动的会话都按它运行：审核时用 `request-changes` 让它接着改、用 `rework` 让它重做，都沿用同一个 `mode`；任务结束后用 `cdg task view{:sh}` 重新进入它的会话，你在里面让它做的事也按这个授权档执行。
 
-隔离分支模式下还有一类会话不按任务的 `mode` 运行：自动合并出现冲突时，CodeDAG 启动的那个解决冲突的 Agent 会话。它没有应答审批的入口，所以一律按完全授权（`yolo`）运行，没人看着也能把合并做完；任务写的是要你审批的 `mode` 时也是如此。想让冲突会话改用别的权限档，或者固定由哪一家来解决冲突，在工作流里写上 [`mergeConflictAgent`](/zh/docs/reference/workflow-file#merge-conflict-agent)。
+隔离分支模式下还有一类会话不按任务的 `mode` 运行：自动合并出现冲突时，CodeDAG 启动的那个解决冲突的 Agent 会话。它没有应答审批的入口，所以一律按完全授权（`yolo`）运行，没人看着也能把合并做完；任务写的是要你审批的 `mode` 时也是如此。想让冲突会话改用别的授权档，或者固定由哪一家来解决冲突，在工作流里写上 [`mergeConflictAgent`](/zh/docs/reference/workflow-file#merge-conflict-agent)。
 
 ## 无人值守不等于无门禁 [#gates]
 
-完全授权去掉的只是任务运行中的逐步批准，对结果的把关可以放进工作流本身：把关键节点的审核门禁设为关，安排验证任务，或者安排只审查、不改代码的任务。下面这个工作流适合在你离开时运行，三个任务都用完全授权，把关的位置放在最后：
+完全授权去掉的只是任务运行中的逐步批准，对结果的把关可以放进工作流本身：把关键节点的审核门禁设为关，安排验证节点，或者安排只审查、不改代码的任务。下面这个工作流适合在你离开时运行，三个任务都用完全授权，把关的位置放在最后：
 
 ```yaml title=".codedag/dags/overnight-tests.yaml"
 tasks:
@@ -97,7 +146,7 @@ tasks:
       把运行了哪些检查、改了什么、还有什么没有通过，写入 docs/notes/test-report.md。
 ```
 
-任务 2 只读代码、把问题写进文件，由任务 3 修正；任务 3 是验证任务，运行全部测试并把结果写成报告。它设了 `autoAccepted: none`，完成后停下等你：读过 `docs/notes/test-report.md`，再决定接受，还是让它接着改。有了验证任务仍要留这道门禁，是因为 CodeDAG 不读测试结果，测试修不好时验证任务同样会变成 `done`，门禁设为开就会被自动接受，见[验证节点](/zh/docs/concepts/review-gates#verification-task)。其他值得这样设置的节点，见[哪些节点值得把门禁设为关](/zh/docs/concepts/review-gates#when-to-close)。
+任务 2 只读代码、把问题写进文件，由任务 3 修正；任务 3 是验证节点，运行全部测试并把结果写成报告。它设了 `autoAccepted: none`，完成后停下等你：读过 `docs/notes/test-report.md`，再决定接受，还是让它接着改。有了验证节点仍要留这道门禁，是因为 CodeDAG 不读测试结果，测试修不好时验证节点同样会变成 `done`，门禁设为开就会被自动接受，见[验证节点](/zh/docs/concepts/review-gates#verification-task)。其他值得这样设置的节点，见[哪些节点值得把门禁设为关](/zh/docs/concepts/review-gates#when-to-close)。
 
 用 Codex 执行时，把 `agent` 换成 `codex`、`mode` 换成 `yolo`，`model` 与 `effort` 删掉或换成 Codex 的取值。
 
@@ -105,7 +154,7 @@ tasks:
 
 ## 首次启动 Agent 前的确认 [#agent-first-run]
 
-Agent 有几个只在第一次才出现的确认界面，其中要你本人应答的有两个，都是 Claude Code 的界面：[完全授权的警告](#accept-bypass-warning)和[读取工作目录以外文件的询问](#allow-outside-reads)。它们决定给 Agent 多大权限，是你对这台电脑的授权，CodeDAG 不会代你应答，任务在后台遇到时会停下来等你。两个都可以在提交之前先在终端里做掉，之后这台电脑上不再出现。确认目录和其中的规则文件可以信任的界面，由 [CodeDAG 代你应答](#auto-answered)。
+Agent 有几个只在第一次才出现的确认界面，其中要你本人应答的有两个，都是 Claude Code 的界面：[完全授权的警告](#accept-bypass-warning)和[读取工作目录以外文件的询问](#allow-outside-reads)。它们决定给 Agent 多大权限，是你对这台电脑的授权，CodeDAG 不会代你应答，任务在后台遇到时会停下来等你。两个都可以在提交之前先在终端里做掉，之后这台电脑上不再出现。确认目录和其中的规则文件可以信任的界面，以及建议把 auto 设为默认权限模式的询问，由 [CodeDAG 代你应答](#auto-answered)。
 
 ### 提前接受 Claude Code 的完全授权警告 [#accept-bypass-warning]
 
@@ -125,18 +174,18 @@ Claude Code 以完全授权模式 `bypassPermissions` 运行之前，这台电�
 
 ### 提前允许 Claude Code 读取工作目录以外的文件 [#allow-outside-reads]
 
-Claude Code 任务以 `auto` 模式运行、又要读仓库以外的文件，而你还没有回答过 “Allow this read outside the working directories?” 这个询问时，提交之前先在终端里回答一次。它不在启动时出现，而是出现在任务运行途中、Claude Code 第一次要读取工作目录以外的文件的时候，CodeDAG 同样不会代你选择。
+Claude Code 任务以 `auto` 模式运行、又要读仓库以外的文件时，例如快速开始的任务读取对话记录，或者在副本中执行的任务读取主仓库里的 `.codedag/context/`，提交之前先在终端里回答一次 “Allow this read outside the working directories?” 这个询问。Claude Code 在 auto 模式下第一次用 Read、Grep 或 Glob 读取工作目录以外的文件时会这样问，任务会停在这个询问上等你，CodeDAG 不会代你选择。
 
-1. 在仓库根目录运行 `claude --permission-mode auto{:sh}`，发送下面的提示词。把路径换成其他任何一个仓库以外的文件也可以。
+1. 在仓库根目录运行 `claude --permission-mode auto{:sh}`，发送下面的提示词：
 
    ```text title="提示词"
-   用 Read 工具读取 ~/.claude/projects/ 下最近修改的一个 .jsonl 文件的前 10 行。
+   用 Glob 工具列出 ~/.claude/projects 下的目录。
    ```
 
-2. 出现 “Allow this read outside the working directories?” 时，选择 “Yes, and keep allowing any reads outside the working directories”。这个选择对这台电脑上的所有项目生效，以后不再询问；没有出现询问，说明你以前已经允许过。
+2. 出现 “Allow this read outside the working directories?” 时，选择 “Yes, and keep allowing any reads outside the working directories”。这个选择对这台电脑上的所有项目生效，以后不再询问；它不放宽 auto 模式原有的权限，auto 模式本来就会直接读取工作目录以外的文件，只在第一次用文件工具读取时问你一次。没有出现询问，说明你以前已经这样回答过。
 3. 退出 Claude Code。
 
-没有提前允许也可以事后补上：任务会停在这个询问上等你，进入任务会话作出选择，它就接着执行，做法见[Agent 在等你审批或回答](/zh/docs/troubleshooting/troubleshooting#approval-waiting)。
+没有提前回答也可以事后补上。任务停在这个询问上时，子状态仍是 `working`，用 `cdg task logs <任务 ID> -w <工作流>{:sh}` 能看到日志末尾停在这个询问上。这时用 `cdg task view <任务 ID> -w <工作流>{:sh}` 进入任务会话，选择 “Yes, and keep allowing any reads outside the working directories”，任务立即接着执行，再按 Ctrl+C 退出会话即可。
 
 ### CodeDAG 代你应答的询问 [#auto-answered]
 
@@ -144,62 +193,7 @@ Claude Code 任务以 `auto` 模式运行、又要读仓库以外的文件，而
 
 **外部 CLAUDE.md 导入。** 项目或它的上级目录里的 CLAUDE.md 用 `@` 导入了工作目录以外的文件时，Claude Code 第一次在这个项目里启动会问 “Allow external CLAUDE.md file imports?”。导入进来的是你自己为这个项目或这台电脑配置的规则文件，所以 CodeDAG 直接替你选择 “Yes, allow external imports”。这个选择与目录信任记在一起，git worktree 同样与主仓库共用一条：主仓库允许过之后，为并行执行新建的 worktree 不再询问；新仓库和 clone 副本各问一次，也都由 CodeDAG 在任务启动时应答。
 
-## Claude Code 的写法 [#claude-code]
-
-Claude Code 任务的 `mode` 写一个权限模式名，CodeDAG 把它作为 `--permission-mode` 交给 Claude Code。无人值守写 `bypassPermissions`，也可以写 CodeDAG 提供的别名 `yolo`；有人值守写 `auto`，任务所用的模型不支持 auto 模式时，改写 `acceptEdits`。
-
-```yaml title=".codedag/dags/fix-lint.yaml"
-tasks:
-  - id: 1
-    title: 修复 lint 问题
-    agent: claude
-    mode: auto      # 有人值守；无人值守时改为 bypassPermissions
-    model: sonnet   # auto 需要所用模型支持
-    prompt: |
-      运行项目的 lint 命令，修复报告的全部问题，直到 lint 通过。
-      只修改 lint 报告涉及的文件。
-```
-
-`auto` 模式有使用条件：任务所用的模型要支持它，这里的模型指任务的 `model`，没写时是 Claude Code 的默认模型，Haiku 4.5 这类较旧的模型就不支持；组织管理员也可以关闭 auto 模式。条件不满足时，Claude Code 以 Manual 模式（`default`）启动，任务会在第一个需要批准的编辑或命令处停下，见[写了 `auto`，任务却停下来等批准](#auto-unavailable)。改用 `acceptEdits` 时，文件编辑和 `mkdir`、`mv`、`cp` 这类常用的文件命令直接执行，运行测试、构建这类其他命令都要批准，任务停下的次数会多得多。其余模式名和别名见[权限模式语法](/zh/docs/reference/workflow-file#mode-claude-code)。
-
-这两个模式各有一个只在第一次出现、要你本人应答的界面：`bypassPermissions` 启动时的[完全授权警告](#accept-bypass-warning)，和 `auto` 模式下任务第一次读取工作目录以外的文件时的[询问](#allow-outside-reads)。还没应答过的话，任务会停在那里等你，提交之前先在终端里做掉。任务都用 `auto` 时也要先接受完全授权警告：隔离分支模式下由 Claude Code 解决合并冲突的会话，默认以完全授权运行。
-
-即使用了 `bypassPermissions`，Claude Code 仍会为少数操作停下来问你，例如权限规则里设为需要询问的工具、Agent 主动向你提出的问题，以及删除根目录或主目录这类关键路径的命令，这时任务同样会停在那里。
-
-模式名和每个模式的具体行为由 Claude Code 决定，也会随它的版本变化，以 `claude --help{:sh}` 和官方的[权限模式文档](https://code.claude.com/docs/en/permission-modes)为准。
-
-## Codex 的写法 [#codex]
-
-Codex 任务的 `mode` 二选一：整个写成一个简写，或者写成逗号分隔的若干个 `键=值`。简写有两个，`yolo` 是完全授权，`approve-for-me`（也可以写 `auto`）是自动审查档；要你本人应答审批时，写 `ask-for-approval=on-request,sandbox=workspace-write,network_access=true`，让 Codex 在沙箱里自由工作，要越出沙箱时再请你批准。
-
-```yaml title=".codedag/dags/fix-lint.yaml"
-tasks:
-  - id: 1
-    title: 修复 lint 问题
-    agent: codex
-    # 审批交给你：沙箱内直接执行，要越出沙箱时请你批准
-    # 想无人值守，改为 approve-for-me（自动审查）或 yolo（完全授权）
-    mode: "ask-for-approval=on-request,sandbox=workspace-write,network_access=true"
-    prompt: |
-      安装项目依赖，运行项目的 lint 命令，修复报告的全部问题，直到 lint 通过。
-      只修改 lint 报告涉及的文件。
-```
-
-`yolo` 让 Codex 不请求批准、不使用沙箱，并开启实时网页搜索，相当于 Codex 自己的 `--dangerously-bypass-approvals-and-sandbox` 加上 `--search`。
-
-`approve-for-me` 让 Codex 在 workspace-write 沙箱里工作，需要越出沙箱时照常提出审批请求，但每个请求交给 Codex 自己的自动审查判断，不会停下来等人，所以这一档也能无人值守。被拒绝的操作不执行，Agent 收到拒绝后自行调整，换一种做法接着往下做。这个简写要独占整个 `mode`，不能再跟 `sandbox`、`search` 这些键混写。
-
-同一个回合里被自动审查连续拒绝几次之后，Codex 会中断这个回合，任务停在 `on-hold`，处理见[Agent 会话问题](/zh/docs/troubleshooting/troubleshooting#hold-agent-session)。
-
-键值写法中，`ask-for-approval` 决定什么时候请求批准，`sandbox` 决定命令能读写哪些位置，`approvals_reviewer` 决定审批请求交给谁判断，全部键和取值见[权限模式语法](/zh/docs/reference/workflow-file#mode-codex)。写了范围外的取值，`cdg dag validate{:sh}` 就会报错，不会等到任务启动才失败。
-
-键值写法里没写 `approvals_reviewer` 时，审批请求交给谁判断由每台电脑上 `~/.codex/config.toml` 里的设置决定，所以同一份工作流可能在一台电脑上交给自动审查、在另一台上停下来等人。把 `mode` 写成 `approve-for-me`，或者在键值写法里写上 `approvals_reviewer`（`user` 交给你本人，`auto_review` 交给自动审查），各台电脑的行为就一致了。
-
-不想让自动审查替你放行、又要无人值守时，可以把 `ask-for-approval` 设为 `never`，例如 `ask-for-approval=never,sandbox=workspace-write,network_access=true`：沙箱允许的操作直接执行，不允许的直接失败，任务不会停下等人。代价是被拦下的操作不会有人补批，任务可能没做完就结束，所以最好配上验证任务或审核门禁。
-
-<Callout type="info">
-`workspace-write` 沙箱允许 Codex 读取任何位置的文件，但只能写入任务所在的工作区，并且默认不允许命令访问网络。安装依赖、下载数据、访问测试服务这类需要联网的任务，要在 `mode` 里写上 `network_access=true`，而且必须同时写明 `sandbox=workspace-write`。没有开放网络时，这些命令会失败，任务可能看起来完成了却没有做完，见[任务“完成”了但什么也没做](/zh/docs/troubleshooting/troubleshooting#empty-result)。
-</Callout>
+**把 auto 设为默认权限模式的建议。** 如果你在用户设置 `~/.claude/settings.json` 里把 `permissions.defaultMode` 设成了 `auto` 以外的值（例如为了无人值守设成 `bypassPermissions`），账号又能用 auto 模式，Claude Code 启动时就会问 “Make auto mode your default permission mode?”。选 Yes 会改写你的默认权限模式，之后你自己打开的 Claude Code 也按 auto 运行，这要由你本人决定，所以 CodeDAG 替你选择保留原来的模式（“No, keep …”）。这个回答不改变任何权限：任务照常按工作流写的 `mode` 运行，没写 `mode` 的任务按你设置的默认模式运行，你的设置也不变。Claude Code 会记下已经回答过，之后这台电脑上不再询问，你自己打开 Claude Code 时也不会再看到这条建议。想改用 auto 模式，就自己把默认权限模式改成 `auto`，或者在工作流里给任务写 `mode: auto`。
 
 ## 常见问题
 
@@ -209,7 +203,7 @@ tasks:
 
 ### 写了 `auto`，任务却停下来等批准 [#auto-unavailable]
 
-多半是 auto 模式对这个任务不可用，Claude Code 退回了 Manual 模式。最常见的原因是任务所用的模型不支持 auto，例如 `model` 写的是 Haiku 4.5 这类较旧的模型；组织管理员关闭了 auto 模式，或者 auto 模式暂时不可用，也会这样。这时任务日志里能看到 Claude Code 状态栏上的提示，例如 `auto mode unavailable for this model` 和 `⏸ manual mode on`。即使 auto 可用，分类器接连多次拦下操作时，Claude Code 也会暂时恢复逐个询问。
+多半是 auto 模式对这个任务不可用，Claude Code 退回了 Manual 模式。最常见的原因是任务所用的模型不支持 auto（没写 `model` 时是 Claude Code 的默认模型），例如使用的是 Haiku 4.5 这类较旧的模型；组织管理员关闭了 auto 模式，或者 auto 模式暂时不可用，也会这样。这时任务日志里能看到 Claude Code 状态栏上的提示，例如 `auto mode unavailable for this model` 和 `⏸ manual mode on`。即使 auto 可用，分类器接连多次拦下操作时，Claude Code 也会暂时恢复逐个询问。
 
 已经停下的任务，进入会话应答即可。之后的工作流，把这个任务的模型换成支持 auto 的，例如 `sonnet` 或 `opus`；或者改用 `acceptEdits`，但它会在更多命令上停下；能接受完全授权的风险时，改用 `bypassPermissions`。
 

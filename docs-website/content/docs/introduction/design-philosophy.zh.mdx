@@ -49,7 +49,7 @@ CodeDAG 选择先把这些安排写进[工作流文件](/zh/docs/guides/writing-
 
 在任务结果被接受前，不满意的改动可以丢弃，也可以从任务开始前的干净起点重做。已接受的结果再按依赖传递并汇入[集成分支](/zh/docs/concepts/workspaces-and-branches#branches)，最终是否合入主分支仍由编排者决定。这让工作流能够容纳局部试错，减少为了避免不可逆后果而在中途反复人工确认的需要。
 
-默认值表达了我们愿意为哪一侧承担成本。Claude Code Dynamic Workflows 沿用子 Agent [默认共享检出、按需启用隔离](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields)的方式；CodeDAG 则选择默认隔离，同时保留共享工作区选项。选择默认隔离，也就接受了分支管理与结果合并带来的复杂度。我们选择由工具的设计与实现承担这份成本，让 CodeDAG 负责管理分支和合并结果，使用户获得可逆性的好处，而不必为此承担过多的操作与管理负担。
+默认值表达了我们愿意为哪一侧承担成本。Claude Code Dynamic Workflow 沿用子 Agent [默认共享检出、按需启用隔离](https://code.claude.com/docs/en/sub-agents#supported-frontmatter-fields)的方式；CodeDAG 则选择默认隔离，同时保留共享工作区选项。选择默认隔离，也就接受了分支管理与结果合并带来的复杂度。我们选择由工具的设计与实现承担这份成本，让 CodeDAG 负责管理分支和合并结果，使用户获得可逆性的好处，而不必为此承担过多的操作与管理负担。
 
 ## 不必时刻干预，仍能随时接管 [#controllability]
 

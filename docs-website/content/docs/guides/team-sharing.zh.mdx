@@ -60,8 +60,8 @@ cdg init
 它会依次询问：
 
 1. **副本方式（`Select your repository setup method`）：** 按你自己电脑上的情况选，副本登记只在这台电脑上有效，不随 `.codedag` 共享。还没有准备副本时，选 `4. I don't need concurrent tasks, only sequential execution`；之后想让任务并行，再按[并行执行与工作区](/zh/docs/guides/parallel-workspaces)准备副本并重新运行 `cdg init{:sh}`。
-2. **默认 Agent：** Claude Code 和 Codex 都装了才会问，你的选择只影响这台电脑。团队在共享设置里写了 `defaultAgent` 时，团队的那一项标着 `(team default)` 排在第一位；选它，以后团队改了共享设置，你这里也跟着改。
-3. **CodeDAG Guide 插件：** 还没装过插件的 Agent 各问一次是否安装，各个安装范围的区别见[安装范围](/zh/docs/reference/cli/plugin#scopes)。
+2. **默认 Agent：** Claude Code 和 Codex 都装了才会问，你的选择只影响这台电脑。团队在共享设置里写了 `defaultAgent` 时，选标着 `(team default)` 的那一项，以后团队改了共享设置，你这里也跟着改。
+3. **CodeDAG Guide 插件：** 是否为还没装插件的 Agent 安装插件，以及装到哪个范围；各个范围的区别见[安装范围](/zh/docs/reference/cli/plugin#scopes)。
 
 ### 3. 接受 Claude Code 的完全授权警告
 
@@ -75,7 +75,7 @@ cdg init
 cdg dag validate review-changes
 ```
 
-看到以 `✔ Validation passed:` 开头的输出，就说明这台电脑能运行这个工作流。
+校验通过，就说明这台电脑能运行这个工作流。
 
 ### 已经初始化过这个仓库时 [#already-initialized]
 
@@ -102,7 +102,7 @@ cdg dag validate review-changes
 
 同一个工作流文件会在每位成员的电脑上各自运行，文件里凡是依赖本机情况的写法，换一台电脑就可能出错。最常见的是 Agent 和路径这两处。
 
-共享的工作流最好给每个任务都写明 `agent`，写了 `mode` 的任务更要如此，写法见[选 Agent](/zh/docs/guides/agents-and-permission-modes#choose-agent)。没写 `agent` 的任务交给项目的默认 Agent 执行：团队在共享设置里写了 `defaultAgent` 时，它是每位成员的默认值；没写时，默认 Agent 是每个人初始化时各自选的，同一个任务在你这里由 Claude Code 执行，到了同事那里可能换成 Codex。两家的 `mode` 写法又不相同，比如 `mode: bypassPermissions` 是 Claude Code 的写法，默认 Agent 是 Codex 的成员校验这个工作流时，会看到 `Invalid codex mode 'bypassPermissions'`。
+共享的工作流最好给每个任务都写明 `agent`（`claude` 或 `codex`），写了 `mode` 的任务更要如此。没写 `agent` 的任务交给项目的默认 Agent 执行：团队在共享设置里写了 `defaultAgent` 时，它是每位成员的默认值；没写时，默认 Agent 是每个人初始化时各自选的，同一个任务在你这里由 Claude Code 执行，到了同事那里可能换成 Codex。两家的 `mode` 写法又不相同，比如 `mode: bypassPermissions` 是 Claude Code 的写法，默认 Agent 是 Codex 的成员校验这个工作流时，会看到 `Invalid codex mode 'bypassPermissions'`。
 
 每位成员的任务都要读的材料，在工作流开始之前提交到项目仓库里最稳妥，任务在哪个工作区里都能用相对路径读到。prompt 里的绝对路径只在你自己的电脑上成立，放在 `.codedag/context/` 里的材料最容易遇到这个问题：`.codedag/` 只存在于主仓库，在副本里执行的任务要用指向主仓库的路径才能读到它，这样的路径无论写成相对路径还是绝对路径，都依赖本机的目录布局（见[多个任务共用的背景](/zh/docs/guides/designing-tasks-and-prompts#shared-context)）。
 

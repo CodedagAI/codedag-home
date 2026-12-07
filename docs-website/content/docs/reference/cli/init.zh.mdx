@@ -23,7 +23,7 @@ cdg init --primary-workdir <主仓库路径> [选项]
 
 - 主仓库是一个 Git 仓库。要让任务并行执行，副本也要事先用 Git 创建好，CodeDAG 不会替你创建。一个项目的副本要么全是 git worktree，要么全是 clone，不能混用。
 - 本机装有 Claude Code 或 Codex 至少一个，在当前终端里能直接找到 `claude` 或 `codex` 命令。装有 Claude Code 时，它的版本要不低于 2.1.196：版本更低时，初始化给出警告但照常完成，交给 Claude Code 的任务都会停在 `on-hold`，原因为 `agent-version-unsupported`，升级之后才能运行。
-- 已经登录 CodeDAG 账号。还没登录时，`cdg init{:sh}` 会先引导你登录，见[登录](/zh/docs/account/login-and-account#sign-in)。
+- 已经登录 CodeDAG 账号。还没登录时，`cdg init{:sh}` 会先打开浏览器带你用 Google 账号登录，再接着初始化。
 
 ### 在哪个目录运行 [#where-to-run]
 
@@ -32,7 +32,7 @@ cdg init --primary-workdir <主仓库路径> [选项]
 交互式初始化在别的目录运行时，按当前目录所在的 Git 仓库寻找主仓库：
 
 - 在主仓库的子目录或 `.codedag/` 目录里运行，找到的是外层的项目仓库，与在根目录运行相同。
-- 在已经登记的副本里运行，worktree 与 clone 副本一样：命令先提示这个目录是哪个项目的副本（`is registered as a replica of the CodeDAG project at`），再以那个项目的主仓库为起点初始化，设置的仍是原来的项目，副本里不会多出一份 `.codedag/`。
+- 在已经登记的副本里运行，worktree 与 clone 副本一样：命令以那个项目的主仓库为起点初始化，设置的仍是原来的项目，副本里不会多出一份 `.codedag/`。
 - 在还没登记的 clone 里运行，结果不同：clone 本身是一个独立的 Git 仓库，CodeDAG 把它当作主仓库，另外建立一个项目。
 
 已经登记为某个项目副本的目录，不能再当作另一个项目的主仓库。
@@ -42,7 +42,7 @@ cdg init --primary-workdir <主仓库路径> [选项]
 | 选项 | 取值 | 省略时 | 说明 |
 |---|---|---|---|
 | `--primary-workdir <path>` | 主仓库根目录的路径 | 以交互式运行 | 给出后以非交互式运行。路径必须是仓库的根目录，指向子目录时初始化失败。 |
-| `--replica-workdirs <paths...>` | 一个或多个副本目录，用空格分隔 | 不登记副本 | 只在同时给出 `--primary-workdir` 时生效。只给它而没有 `--primary-workdir` 时，命令先给出一条说明它被忽略的警告，再照常进入交互式初始化，副本由你的勾选决定。每个目录都必须已经存在。 |
+| `--replica-workdirs <paths...>` | 一个或多个副本目录，用空格分隔 | 不登记副本 | 只在同时给出 `--primary-workdir` 时生效。只给它而没有 `--primary-workdir` 时，它被忽略，命令照常进入交互式初始化，副本由你的回答决定。每个目录都必须已经存在。 |
 | `--max-concurrency <number>` | 正整数 | 共享设置里的 `maxConcurrency`，没有则 1 加上副本数 | 写入本机设置的 `maxConcurrency`，工作流文件没写并发上限时使用它。两种方式都可以使用。 |
 | `--default-agent <agent>` | `claude`（Claude Code）或 `codex`（Codex） | 按[默认 Agent 的确定规则](#default-agent) | 必须是本机已安装的 Agent。两种方式都可以使用，给出它之后不再询问默认 Agent。 |
 | `--no-install-guide-plugins` | 无 | 非交互式初始化以 User 范围为这台电脑上装着的 Agent 安装插件，已经装过插件的除外 | 非交互式初始化时跳过插件这一步：不安装插件，也不修复已安装的插件。对交互式初始化没有作用。 |
@@ -51,7 +51,7 @@ cdg init --primary-workdir <主仓库路径> [选项]
 
 `--max-concurrency` 只接受正整数，写 0、负数或小数时初始化失败。想让项目默认不设并发上限，初始化之后在本机设置里把 `maxConcurrency` 改成 0，见 [`maxConcurrency`](/zh/docs/reference/settings#max-concurrency)。
 
-初始化只把与团队设置不同的取值写进本机设置 `.codedag/local/settings.local.jsonc`：默认 Agent `defaultAgent` 和并发上限 `maxConcurrency` 与共享设置 `.codedag/settings.jsonc` 里的值相同时不写入，于是团队之后改了共享设置，这台电脑也随之改变。重新初始化时这两个字段怎样更新，见[重新初始化与保留已有配置](#reinitialize)。
+初始化只把与共享设置不同的取值写进本机设置 `.codedag/local/settings.local.jsonc`：默认 Agent `defaultAgent` 和并发上限 `maxConcurrency` 与共享设置 `.codedag/settings.jsonc` 里的值相同时不写入，于是团队之后改了共享设置，这台电脑也随之改变。重新初始化时这两个字段怎样更新，见[重新初始化与保留已有配置](#reinitialize)。
 
 初始化之后才装上的 Agent 直接就能在工作流里使用：初始化不写入项目可用的 Agent 列表 `availableAgents`，这个字段只用来有意限制项目能用哪些 Agent，没写它时全部受支持的 Agent 都可以用，见 [`availableAgents`](/zh/docs/reference/settings#available-agents)。
 
@@ -64,20 +64,8 @@ cdg init --primary-workdir <主仓库路径> [选项]
 | 给出了 `--default-agent` | 指定的 Agent；它没有安装时，初始化失败 |
 | 本机只装了其中一家 | 这一家 |
 | 两家都装了，交互式初始化 | 询问你选哪一家 |
-| 两家都装了，非交互式初始化，共享设置里的 `defaultAgent` 在本机已安装 | 团队的默认 Agent |
+| 两家都装了，非交互式初始化，共享设置里写了 `defaultAgent` | 共享设置里的默认 Agent |
 | 以上都不是 | Codex |
-
-交互式初始化的询问里，团队的默认 Agent 排在第一项，另一项注明只覆盖这台电脑：
-
-```bash title="Terminal"
-Both Claude Code and Codex are installed.
-The team default agent in .codedag/settings.jsonc is Claude Code.
-Which agent would you like to use as your default for this project?
-1. Claude Code (team default)
-2. Codex (override for this machine only)
-```
-
-选了与团队相同的那一项，本机设置里就不写入 `defaultAgent`，以后团队改了共享设置，你这里也跟着改。
 
 在脚本里初始化时，写明 `--default-agent` 能让每台电脑得到同一个默认 Agent；不写的话，结果随各台电脑装了哪家 Agent 而不同。
 
@@ -98,28 +86,13 @@ Which agent would you like to use as your default for this project?
 | 回答 | 登记的副本 |
 |---|---|
 | `1. I have set up git worktrees for this project` | 你在接下来的勾选询问里选中的 worktree，见[勾选要登记的 worktree](#select-worktrees) |
-| `2. I have cloned this repository into multiple directories` | 你输入的 clone 目录。先确认主仓库的路径，默认值由当前目录推断，可以改写；再输入各个 clone 的路径，用空格分隔，直接回车表示不登记副本 |
-| `3. I haven't configured any replicas yet, and I need help` | 先不决定。显示 worktree 与 clone 的简要说明，再重新显示这个询问，可以直接接着选 1、2 或 4。副本也可以在另一个终端里现做，做好了回来选 1 或 2 |
+| `2. I have cloned this repository into multiple directories` | 你接着输入的 clone 目录；一个都不输入时不登记副本 |
+| `3. I haven't configured any replicas yet, and I need help` | 先不决定，看过 worktree 与 clone 的简要说明后重新回答这个问题。副本也可以在另一个终端里现做，做好了回来选 1 或 2 |
 | `4. I don't need concurrent tasks, only sequential execution` | 不登记副本，只使用主仓库 |
 
 ### 勾选要登记的 worktree [#select-worktrees]
 
-选了 worktree 方式之后，命令按 `git worktree list{:sh}` 的顺序列出主仓库之外的每个 worktree，每行是勾选状态、序号、路径和括号里的分支名（detached HEAD 时括号里是 `detached HEAD`）：
-
-```bash title="Terminal"
-? Select the worktrees to register as replicas:
-  CodeDAG runs concurrent tasks in the selected worktrees.
-  Worktrees created by Claude Code or Codex for their own sessions are not selected by default.
-◉ 1. /work/project-wt-1 (feature-a)
-◯ 2. /work/project/.claude/worktrees/fix-bug (worktree-fix-bug, created by Claude Code)
-◯ 3. /home/me/.codex/worktrees/ab12/project (codex/task, created by Codex)
-
-↑↓ navigate • Space toggle • a toggle all • 1-9 jump • ⏎ confirm • Esc cancel
-```
-
-Claude Code 和 Codex 为自身会话创建的 worktree 默认不勾选，括号里注明是谁创建的；其余 worktree 默认勾选。按键见询问的最后一行，其中 Esc 取消的是整次初始化，不写入任何文件。一项都不勾选时，项目不登记副本，只使用主仓库；没有可列出的 worktree 时不出现这个询问，结果相同。
-
-新建本机设置时的并发上限按勾选结果算，值是 1 加上勾选的副本数。
+选了 worktree 方式之后，命令列出主仓库之外的每个 worktree，由你勾选要登记的那些，不需要输入路径。除了 Claude Code 和 Codex 为自身会话创建的，其余 worktree 默认勾选。没有其他 worktree 或一项都不勾选时，项目不登记副本，只使用主仓库。在这个询问里按 Esc 取消的是整次初始化，不写入任何文件，而不是退回上一个问题。
 
 ### 非交互式登记 [#register-non-interactive]
 
@@ -138,29 +111,20 @@ cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-ap
 - **非交互式初始化：** 全部已有文件原样保留，不出现任何询问，退出码表示初始化是否完成。
 - **交互式初始化：** 已经提交到 `.codedag` 仓库的文件自动保留，其余已有文件逐个询问。`.codedag` 还没有任何提交时，所有已有文件都要询问。
 
+团队共享的设置和工作流因此不会被重新初始化覆盖，新成员在克隆来的 `.codedag` 上初始化时也不用逐个应答。想把某个被保留的文件换回初始化模板，删掉它再重新运行 `cdg init{:sh}`。
+
 涉及的文件是 `.gitignore`、`settings.jsonc`、`local/settings.local.jsonc`、`dags/untitled_dag.yaml`，以及 `templates/` 下的两个空白模板。你自己写的工作流和 `.codedag/` 里的其他文件不在其中，不会被改动；`.codedag` 仓库本身也不会重新初始化，提交历史和远程地址都保持原样。
-
-自动保留的文件在冲突询问之前列出，括号里是保留的原因：
-
-```bash title="Terminal"
-Existing files kept (committed in the .codedag repository and shared with your team):
-  - .codedag/.gitignore
-  - .codedag/settings.jsonc
-To replace a file with the CodeDAG default, delete it and rerun `cdg init`.
-```
-
-团队共享的设置和工作流因此不会被重新初始化覆盖，新成员在克隆来的 `.codedag` 上初始化时也不用逐个应答。
 
 ### 逐个询问时的六个选择 [#file-conflicts]
 
-交互式初始化对还需要询问的文件，在 `File conflicts detected.` 列表之后逐个询问，每个询问都有六个选择：
+交互式初始化对还需要询问的文件逐个询问，每个询问都有六个选择：
 
 | 选择 | 效果 |
 |---|---|
 | `1. Keep` | 保留这个文件，接着询问下一个 |
 | `2. Overwrite` | 用初始化模板替换这个文件，替换前要再确认一次；接着询问下一个 |
 | `3. Keep All` | 保留这个文件和其余所有文件，不再询问 |
-| `4. Overwrite All` | 替换这个文件和其余所有文件，确认前会列出将被替换的文件 |
+| `4. Overwrite All` | 替换这个文件和其余所有文件；确认前会列出将被替换的文件 |
 | `5. Apply & Exit` | 之前的文件按已经做出的选择处理，这个文件和其余文件都保留，不再询问 |
 | `6. Abort` | 取消这次初始化，不做任何改动，工作区的登记也保持原样；按 Esc 效果相同 |
 
@@ -170,31 +134,20 @@ To replace a file with the CodeDAG default, delete it and rerun `cdg init`.
 
 | 文件 | 保留时 | 替换时 |
 |---|---|---|
-| `local/settings.local.jsonc`（本机设置） | 默认 Agent 与并发上限保持原值，初始化不再询问默认 Agent；这一次给出的 `--default-agent`、`--max-concurrency` 仍会原位写入，见[保留本机设置时](#kept-local-settings) | 按这一次初始化重新生成：默认 Agent 按[确定规则](#default-agent)，并发上限取 `--max-concurrency`、共享设置里的值或 1 加上现在的副本数；你手动加进这个文件的其他设置会丢失 |
+| `local/settings.local.jsonc`（本机设置） | 默认 Agent 与并发上限保持原值，初始化不再询问默认 Agent；这一次给出的 `--default-agent`、`--max-concurrency` 仍会原位写入，见[保留本机设置时](#kept-local-settings) | 按这一次初始化重新生成：默认 Agent 按[确定规则](#default-agent)；并发上限优先取 `--max-concurrency`，没给时取共享设置里的值，共享设置里也没有时为 1 加上现在的副本数；你手动加进这个文件的其他设置会丢失 |
 | `settings.jsonc`（共享设置） | 保持原样 | 变为空对象 `{}`，原有的共享设置全部丢失 |
 
 其余几个文件替换后都回到初始化模板的内容，你改写过的 `dags/untitled_dag.yaml` 也会被还原。`.gitignore` 选择保留时，CodeDAG 仍会确保其中有忽略 `local/` 的一行。
 
 ### 保留本机设置时 [#kept-local-settings]
 
-本机设置被保留时，初始化不重写这个文件，但仍会按这一次给出的参数原位更新其中的字段，注释、其他设置和排版都保持不变。`--default-agent` 与 `--max-concurrency` 各输出一行确认：
+本机设置被保留时，初始化不重写这个文件，但仍会把这一次给出的 `--default-agent` 与 `--max-concurrency` 原位写进其中的字段，注释、其他设置和排版都保持不变。
 
-```bash title="Terminal"
-✓ Updated maxConcurrency to 3 in .codedag/local/settings.local.jsonc.
-```
-
-没有给 `--max-concurrency` 时，初始化检查生效的并发上限是否低于现在的工作区数，也就是主仓库加副本的总数。新增副本又保留了本机设置时正是这种情况，交互式初始化会问你要不要把它改上去，默认 Yes：
-
-```bash title="Terminal"
-maxConcurrency in .codedag/local/settings.local.jsonc is 1, but this project now has 3 workspaces (1 primary + 2 replicas).
-Update maxConcurrency to 3?
-```
-
-只有共享设置写了 `maxConcurrency`、本机没有覆盖它时不做这个检查，因为那是团队有意定下的默认值。
+没有给 `--max-concurrency` 时，并发上限保持原值，不随副本数自动变化。新增副本之后，它可能低于现在的工作区数，也就是主仓库加副本的总数；这时交互式初始化会问你要不要把它改成工作区数，默认改，非交互式初始化只给出提示、不改动。共享设置写了 `maxConcurrency`、本机没有覆盖它时不做这个检查，因为那是团队有意定下的默认值。
 
 ## 修改默认 Agent 或并发数 [#change-defaults]
 
-项目初始化之后，想换默认 Agent 或调整并发上限，直接修改本机设置 `.codedag/local/settings.local.jsonc` 中的 `defaultAgent` 或 `maxConcurrency` 即可，不需要重新初始化。也可以重新运行一次 `cdg init{:sh}` 并带上 `--default-agent` 或 `--max-concurrency`：这两个参数在本机设置被新建、被替换和被保留时都会写入，见[保留本机设置时](#kept-local-settings)。
+项目初始化之后，想换默认 Agent 或调整并发上限，直接修改本机设置 `.codedag/local/settings.local.jsonc` 中的 `defaultAgent` 或 `maxConcurrency` 即可，不需要重新初始化。也可以重新运行一次 `cdg init{:sh}` 并带上 `--default-agent` 或 `--max-concurrency`：这两个参数在本机设置被新建、被替换和被保留时都会写入。
 
 ```jsonc title=".codedag/local/settings.local.jsonc"
 {

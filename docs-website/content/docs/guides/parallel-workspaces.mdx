@@ -52,20 +52,18 @@ cdg init
 
 The first question, `Select your repository setup method`, determines the type of replica:
 
-- For worktrees, choose `1. I have set up git worktrees for this project`. The command then lists the worktrees other than the primary repository and lets you select the ones to register, so you don't type any paths. Worktrees that Claude Code and Codex created for their own sessions aren't selected by default, and all the others are. CodeDAG runs tasks in every selected worktree and switches its branch, so press Space to deselect any that you don't want to hand over. See [Select the worktrees to register](/docs/reference/cli/init#select-worktrees).
-- For clones, choose `2. I have cloned this repository into multiple directories`. Confirm the primary repository's path first, then enter the path of each clone, separated by spaces.
+- For worktrees, choose `1. I have set up git worktrees for this project`, then select the worktrees to register. Every worktree other than the primary repository is selected by default, except those that Claude Code and Codex created for their own sessions.
+- For clones, choose `2. I have cloned this repository into multiple directories`, then enter the path of each clone.
 
-When it finishes, the top of the output lists the registered replicas under `Associated Replica Repositories`.
-
-To register them non-interactively, pass the paths as options. The syntax is the same for worktrees and clones. Use absolute paths throughout:
+To register them non-interactively, pass the paths as options. The syntax is the same for worktrees and clones:
 
 ```bash title="Terminal"
-cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-app-wt-1 /Users/you/my-app-wt-2
+cdg init --primary-workdir . --replica-workdirs ../my-app-wt-1 ../my-app-wt-2
 ```
 
 Each run replaces the whole set of registered replicas with the list you give, so include every replica you still want to use. For the other options, see the [options in Initialize a Project](/docs/reference/cli/init#options).
 
-The concurrency limit, `maxConcurrency`, has to keep up with the number of workspaces, or tasks won't actually run at the same time. The first time you initialize, `cdg init{:sh}` sets it to 1 plus the number of replicas. If the project was already initialized and you kept its local settings, for example after running the quickstart, `cdg init{:sh}` notices that the concurrency limit there is lower than the number of workspaces and asks `Update maxConcurrency to 3?`. The default is Yes, so press Enter. For how existing files are handled when you reinitialize, see [Reinitialize and keep existing configuration](/docs/reference/cli/init#reinitialize).
+The concurrency limit, `maxConcurrency`, has to keep up with the number of workspaces, or tasks won't actually run at the same time. The first time you initialize, `cdg init{:sh}` sets it to 1 plus the number of replicas. If the project was already initialized and you kept its local settings (for example, after running the quickstart), the existing concurrency limit isn't changed automatically. Interactive mode notices that it's lower than the number of workspaces and asks whether to update it, which you can simply accept. Non-interactive mode only prints a reminder, so to update it at the same time, pass `--max-concurrency` with the number of workspaces (`--max-concurrency 3` in the example above). For how existing files are handled when you reinitialize, see [Reinitialize and keep existing configuration](/docs/reference/cli/init#reinitialize).
 
 To remove a replica, delete it with `git worktree remove{:sh}` first, then run `cdg init{:sh}` again to update the registration.
 
@@ -85,17 +83,9 @@ Project settings are read at submission, so a changed setting applies only to wo
 
 The available workspaces are the registered primary repository and replicas, minus any that the workflow excludes with `excludeWorkspaces`. In a workflow that uses isolated-branches mode, `maxConcurrency: 0` means no separate limit: as many tasks run at once as there are available workspaces, and you don't have to change it when you add or remove replicas later. Shared-workspace mode is the exception. All tasks run in the same workspace, so the number that run at once depends on `maxConcurrency` alone, and setting it to 0 lets every task that's ready start at once. See [`maxConcurrency`](/docs/reference/workflow-file#max-concurrency).
 
-For example, suppose a project has registered the primary repository and two worktrees, for three workspaces in all. The `four-notes` workflow has four tasks that don't depend on one another, and it sets `maxConcurrency: 4`. Because the tasks aren't connected, validation gives a `disconnected-dag` warning that reminds you to check for a missing dependency. Once you've confirmed that nothing is missing, answer Yes to `Submit anyway?` when you submit. After submission, `cdg dag status four-notes{:sh}` shows:
+For example, suppose a project has registered the primary repository and two worktrees, for three workspaces in all. The `four-notes` workflow has four tasks that don't depend on one another, and it sets `maxConcurrency: 4`. Because the tasks aren't connected, validation gives a `disconnected-dag` warning that reminds you to check for a missing dependency. Once you've confirmed that nothing is missing, answer Yes to `Submit anyway?` when you submit. After submission, the task list in `cdg dag status four-notes{:sh}` shows:
 
 ```bash title="Terminal"
-[TZ: -04:00] 2026-09-30 11:24:31
-
-Workflow: .codedag/dags/four-notes.yaml
-  Phase: 📤 submitted
-  Queue Position: 1
-  Status: 🟢 in-progress
-  Substatus: working
-
 Submitted Tasks (4):
   🟢 [in-progress] [working]  Task 1: Write note one
   🟢 [in-progress] [working]  Task 2: Write note two
@@ -137,7 +127,7 @@ Replicas have no `.codedag/` directory, so edit workflow files in the primary re
 
 ### Concurrency stays at 1
 
-There are three common causes: only the primary repository is registered; you added replicas and reinitialized but answered No when asked whether to update the concurrency limit, so `maxConcurrency` in your local settings is still 1; or the tasks depend on one another and couldn't run at the same time anyway. For the first two, follow [Register the replicas with CodeDAG](#register). For the full troubleshooting sequence, see [Concurrency is only 1](/docs/troubleshooting/troubleshooting#concurrency-one).
+There are three common causes: only the primary repository is registered; you added replicas and reinitialized without updating the concurrency limit, so `maxConcurrency` in your local settings is still 1; or the tasks depend on one another and couldn't run at the same time anyway. For the first two, follow [Register the replicas with CodeDAG](#register). For the full troubleshooting sequence, see [Concurrency is only 1](/docs/troubleshooting/troubleshooting#concurrency-one).
 
 ### The primary repository was switched to another branch
 
@@ -155,4 +145,4 @@ No. In isolated-branches mode, before a downstream task starts, CodeDAG automati
 
 - [Workspaces and Branches](/docs/concepts/workspaces-and-branches): Why workspaces are a prerequisite for running in parallel, and how task branches and the integration branch are organized.
 - [Second Workflow: Let It Change Code](/docs/get-started/second-workflow): A complete walkthrough of running two tasks in parallel with the primary repository plus one worktree.
-- [Initialize a Project](/docs/reference/cli/init): All the options for `cdg init` and the rules for reinitializing.
+- [Initialize a Project](/docs/reference/cli/init): All the options for `cdg init{:sh}` and the rules for reinitializing.

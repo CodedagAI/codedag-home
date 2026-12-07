@@ -30,9 +30,7 @@ Commands under `cdg dag{:sh}` act on workflows, and commands under `cdg task{:sh
 
 For when to pause, kill, or recover, see [Intervene and Control](/docs/guides/intervene-and-control). For how to choose among the review actions, see [Choose an action based on your assessment](/docs/guides/review-tasks#choose-action).
 
-`cdg` and `codedag` are two names for the same command-line tool, and the docs always use `cdg`. Add `--help` to any command to see all of its arguments and options, for example `cdg task pause --help{:sh}`.
-
-You can also use `cdg help <command...>{:sh}`. Give the command names one level at a time to reach a subcommand at any depth, for example `cdg help dag review clear{:sh}`. The command groups `dag`, `task`, `dag review`, `task review`, `plugin`, `branch`, and `auth` each have a `help` of their own as well, so `cdg dag help review clear{:sh}` prints the same help.
+`cdg` and `codedag` are two names for the same command-line tool, and the docs always use `cdg`.
 
 ## Specify a workflow [#specify-workflow]
 
@@ -50,18 +48,18 @@ Names and paths that start with `.codedag/dags/` are always resolved from the pr
 
 Whichever form you use, the command itself has to run inside the project, that is, within the primary repository or a registered workspace. Outside the project, the command can't find the project the workflow belongs to, even with a correct absolute path.
 
-Two files in the same directory that differ only in extension, such as `feature.yaml` and `feature.yml`, share one log file and one set of branch names, so they aren't suitable for holding two different workflows. See [File location and format](/docs/reference/workflow-file#file-location).
+Two files in the same directory that differ only in extension, such as `feature.yaml` and `feature.yml`, share one log file and one set of branch names, so they aren't suitable for holding two different workflows.
 
 ### Positional argument and `-w` [#workflow-option]
 
-Commands under `cdg dag{:sh}` take the workflow as a positional argument. Commands under `cdg task{:sh}` reserve the positional arguments for task IDs and take the workflow with `-w` instead. `-w`, `--workflow-file`, and `--dag` are three spellings of the same option, and its value follows the same rules as the table above.
+Commands under `cdg dag{:sh}` take the workflow as a positional argument. Commands under `cdg task{:sh}` reserve the positional arguments for task IDs and take the workflow with `-w` instead. `--workflow-file` is the long form of `-w`, and `--dag` is an alias for it; all three do the same thing and follow the value rules in the table above.
 
 ```bash title="Terminal"
 cdg dag status feature
 cdg task status 2 -w feature
 ```
 
-Three commands accept both forms. `cdg dag status{:sh}` and `cdg dag logs{:sh}` take the workflow either as a positional argument or with `-w`. The positional argument of `cdg task ls{:sh}` is itself the workflow, and that command accepts `-w` as well. Each of these commands acts on only one workflow at a time, so give the workflow in just one way: as the positional argument, with `-w`, or with `--dag`. If you give more than one, the command reports an error and prints no status or logs, even when they all point to the same workflow.
+Three commands accept both forms. `cdg dag status{:sh}` and `cdg dag logs{:sh}` take the workflow either as a positional argument or with `-w`. The positional argument of `cdg task ls{:sh}` is itself the workflow, and that command accepts `-w` as well. Use only one form in the same command; using both produces an error.
 
 The validate, submit, control, and review commands under `cdg dag{:sh}` accept several workflows at once, separated by spaces, for example `cdg dag validate feature docs{:sh}`. A single `cdg task{:sh}` command, by contrast, acts on the tasks in only one workflow.
 

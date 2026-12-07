@@ -53,7 +53,7 @@ tasks:
 
 三个任务先后执行，使用默认的隔离分支模式，只有主仓库一个工作区也能运行。下游开始之前，上游的改动已经以提交的形式合并进它的分支，所以审查任务用 `git diff main...HEAD` 就能看到本次工作流开始以来的全部改动；工作流不是从 `main` 开始时，把 `main` 换成开始时所在的分支。
 
-审查的发现和处理都写进 `docs/reviews/refactor.md`，下一家从这个文件读到上一家的结论（见[把结论传给下游](/zh/docs/guides/designing-tasks-and-prompts#pass-results)）。没有发现问题时也要写下结论，否则下游无从得知；而且在隔离分支模式下，没有留下任何改动的任务[不会被自动接受](/zh/docs/concepts/review-gates#zero-output)，会停下来等你审核。
+审查的发现和处理都写进 `docs/reviews/refactor.md`，下一家从这个文件读到上一家的结论。没有发现问题时也要写下结论，否则下游无从得知；而且在隔离分支模式下，没有留下任何改动的任务[不会被自动接受](/zh/docs/concepts/review-gates#zero-output)，会停下来等你审核。
 
 这种方式在完成工作的任务之外只多出检查的任务，是互相核查中成本最低的做法，适合实现功能、修复缺陷、重构代码这类写完就要检查的工作。它的局限在于审查者会顺手修掉自己认定的问题，其中不成立的问题也可能被“修”掉，后一家的复核就是为了发现这类改动。希望每个问题先经过另一家判断再动手时，可以把检查和修复拆成两个任务：检查任务只把问题列成清单、不改代码，修复任务交给另一家，逐条判断问题是否成立，只修复成立的那些。要检查的阶段更多时，沿着链条继续交替即可。
 
@@ -99,7 +99,7 @@ tasks:
 
 两个审查任务的 prompt 只有输出路径不同，各写各的文件，两路的结果才不会互相覆盖。综合任务不只是把两份清单拼在一起，还要对照代码逐条核实，因为两家都可能报出不成立的问题；它交给哪一家都可以，选你更信任的那一家，需要时再用 `model` 给它指定更强的模型。
 
-这个例子用的是[共享工作区模式](/zh/docs/concepts/workspaces-and-branches#execution-modes)。三个任务都只写报告文件，用不着分支和提交；两路审查也不需要副本就能同时执行，此时同时执行的任务数只由 `maxConcurrency` 决定，而项目设置里的默认值在没有副本时是 1，所以在工作流里写成 2。提交时 CodeDAG 会提示 `Non-isolated concurrency mode.`，提醒你同时执行的任务写入不再相互隔离；这里两路各写各的文件，不受影响。两路在同一个目录里工作，能看到彼此正在写的文件，所以 prompt 要求它们不读 `docs/reviews/` 下的其他文件，以保持独立；也要求它们不运行测试，免得两边的构建和测试在同一个目录里互相干扰。
+这个例子用的是[共享工作区模式](/zh/docs/concepts/workspaces-and-branches#execution-modes)。三个任务都只写报告文件，用不着分支和提交；两路审查也不需要副本就能同时执行，此时同时执行的任务数只由 `maxConcurrency` 决定，而项目设置里的默认值在没有副本时是 1，所以在工作流里写成 2。提交时 CodeDAG 会提示 `Non-isolated concurrency mode.`，意思是同时执行的任务写入的文件不再相互隔离；这里两路各写各的文件，不会互相覆盖。两路在同一个目录里工作，能看到彼此正在写的文件，所以 prompt 要求它们不读 `docs/reviews/` 下的其他文件，以保持独立；也要求它们不运行测试，免得两边的构建和测试在同一个目录里互相干扰。
 
 两路都要修改代码时，改用默认的隔离分支模式：两路在各自的分支上工作，天然互不可见，综合任务开始之前，两路的改动会先合并进它的分支。要让两路同时执行，至少需要两个工作区，准备方法见[并行执行与工作区](/zh/docs/guides/parallel-workspaces)。
 
@@ -148,7 +148,7 @@ tasks:
 
 ## 每个任务都写明 agent 与 mode [#agent-and-mode]
 
-混用的工作流里，每个任务都写明 `agent` 和 `mode`，文件本身就说清了每个任务由谁、以什么授权执行。两家的 `mode` 写法不同，校验会按任务实际使用的 Agent 检查，一家的写法用在另一家的任务上就会失败，例如给 Codex 任务写 `bypassPermissions`，校验会报 `Invalid codex mode 'bypassPermissions'`，并列出 Codex 能写的简写和键。两家都接受的只有两个简写：`yolo` 在两家都表示完全授权，`auto` 在两家都表示把审批交给 Agent 一侧的自动审查，只是 Claude Code 的 `auto` 少数情况仍会停下请你批准。两家各自怎么写、无人值守时选哪一档，见 [Claude Code 的写法](/zh/docs/guides/agents-and-permission-modes#claude-code)与 [Codex 的写法](/zh/docs/guides/agents-and-permission-modes#codex)。
+混用的工作流里，每个任务都写明 `agent` 和 `mode`，文件本身就说清了每个任务由谁、以什么授权执行。两家的 `mode` 写法不同，校验会按任务实际使用的 Agent 检查，一家的写法用在另一家的任务上就会失败，例如给 Codex 任务写 `bypassPermissions`，校验会报 `Invalid codex mode 'bypassPermissions'`。两家都接受的只有两个简写：`yolo` 在两家都表示完全授权，`auto` 在两家都表示把审批交给 Agent 一侧的自动审查，只是 Claude Code 的 `auto` 少数情况仍会停下请你批准。两家各自怎么写、无人值守时选哪一档，见 [Claude Code 的写法](/zh/docs/guides/agents-and-permission-modes#claude-code)与 [Codex 的写法](/zh/docs/guides/agents-and-permission-modes#codex)。
 
 只写 `mode`、不写 `agent` 的任务交给项目的默认 Agent，换到默认 Agent 不同的机器上，就会改由另一家执行；除非写的是 `yolo` 或 `auto` 这两个两家通用的简写，原来的 `mode` 也无法再通过校验。
 

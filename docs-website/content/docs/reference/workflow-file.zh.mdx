@@ -36,7 +36,7 @@ icon: FileBraces
 
 YAML 与 JSON 两种格式的字段完全相同。文件还要满足下面几条限制：
 
-- **字段名：** 区分大小写，一律使用 camelCase。CodeDAG 不认识的字段不会导致校验失败，而是被忽略并给出警告，见[校验](/zh/docs/guides/writing-workflows#validate)。
+- **字段名：** 区分大小写，一律使用 camelCase。CodeDAG 不认识的字段不会导致校验失败，而是被忽略并给出 `unsupported-field` 警告。拼错的字段因此完全不起作用，例如把 `dependencies` 拼错，任务就不再等待上游，可能与上游同时开始；看到这条警告，先改正字段名再提交。
 - **YAML 语法：** 锚点（`&`）、别名（`*`）和合并键（`<<`）不受支持，文件中用到它们时校验失败，需要重复的内容直接写出来；字符串内容中出现的 `&`、`*` 字符不受影响。
 - **嵌套层数：** 不能超过 64 层，按正常结构书写的工作流文件远达不到这个限制。
 - **文件大小与任务数：** 单个工作流文件不超过 256 KiB，按文件原文的 UTF-8 字节数计算，注释和空白也算在内；一个工作流最多包含 1024 个任务。这两项由服务端在提交时检查，`cdg dag validate{:sh}` 不检查，超出时 `cdg dag submit{:sh}` 会被拒绝。
@@ -59,7 +59,7 @@ YAML 与 JSON 两种格式的字段完全相同。文件还要满足下面几条
 
 ### tasks [#tasks]
 
-`tasks` 是任务列表，也是工作流文件中唯一必填的字段。它是一个数组，至少包含一个任务，每个任务至少要写 `id`、`title` 和 `prompt`，全部可用的字段见[任务级字段](#task-fields)。
+`tasks` 是任务列表，也是唯一必填的工作流级字段。它是一个数组，至少包含一个任务，每个任务至少要写 `id`、`title` 和 `prompt`，全部可用的字段见[任务级字段](#task-fields)。
 
 ```yaml title="yaml"
 tasks:
@@ -88,7 +88,7 @@ tasks:
 | [`excludeWorkspaces`](#exclude-workspaces) | 被排除的工作区不参与执行 | 决定使用哪一个工作区 |
 | [`mergeConflictAgent`](#merge-conflict-agent) | 生效 | 不生效，因为不做合并 |
 | [`branchName`](#tasks-branch-name) | 可以使用 | 写了会校验失败 |
-| 完成时没有留下改动的任务 | 不自动接受，停在 `done` 等你审核 | 照常自动接受，只在状态里标注 `zero output`，见[自动接受的取值](#auto-accept-values) |
+| 完成时没有留下改动的任务 | 不自动接受，停在 `done` 等你审核 | 照常自动接受 |
 | 审核 | 全部动作和选项都可用 | 不能使用 `--code` 选项和 `rework` 动作，见审核命令的[共享工作区模式](/zh/docs/reference/cli/review#shared-workspace) |
 
 ```yaml title="yaml"
@@ -151,7 +151,7 @@ dagAutoAccepted: none   # 所有任务结束后，等你对整个工作流给出
 
 `baseRef` 在工作流真正开始执行时才解析成一个确定的提交，而不是在提交命令时。所以写 `baseRef: main` 时，起点是工作流开始那一刻 `main` 所指的提交，排队期间 `main` 上新增的提交也会包含在内。校验只检查它不是空字符串；引用是否存在、是否唯一，要到工作流开始时才能确定，解析失败时工作流停在 `on-hold`，处理方法见[工作流无法开始执行](/zh/docs/troubleshooting/troubleshooting#dag-startup)。
 
-不写 `baseRef` 时，起点是工作流开始执行时主仓库的 `HEAD`；主仓库被 [`excludeWorkspaces`](#exclude-workspaces) 排除时，是第一个未被排除的副本的 `HEAD`。上一个工作流结束后，主仓库会停在它的集成分支上，因此不写 `baseRef` 的下一个工作流会接着上一个工作流的结果开始，见[结束后仓库停在哪](/zh/docs/guides/finish-and-merge#where-repo-stays)。想无论如何都从 `main` 开始，就写上 `baseRef: main`。
+不写 `baseRef` 时，起点是工作流开始执行时主仓库的 `HEAD`；主仓库被 [`excludeWorkspaces`](#exclude-workspaces) 排除时，是第一个未被排除的副本的 `HEAD`。上一个工作流结束后，主仓库会停在它的集成分支上，因此不写 `baseRef` 的下一个工作流会接着上一个工作流的结果开始。想无论如何都从 `main` 开始，就写上 `baseRef: main`。
 
 共享工作区模式下，`baseRef` 只会被解析和记录，CodeDAG 不会因此切换工作区。要让共享工作区模式的任务在某个版本上运行，先自己把那个工作区切到目标提交，再提交工作流。
 
@@ -210,7 +210,7 @@ mergeConflictAgent:        # 所有合并冲突都交给 Claude Code 解决
 
 ### metadata [#metadata]
 
-`metadata` 用来记录给人看的说明，例如工作流的用途、维护人或版本。它是可选的对象，内容由你自己决定，CodeDAG 不读取也不检查其中的内容。`cdg init{:sh}` 生成的模板文件里带有 `version`、`description` 等几项，可以按需保留、修改或删除。
+`metadata` 用来记录给人看的说明，例如工作流的用途、维护人或版本。它是可选的对象，内容由你自己决定，CodeDAG 不读取也不检查其中的内容。
 
 ```yaml title="yaml"
 metadata:
@@ -364,7 +364,7 @@ Claude Code 可以写 `haiku`、`sonnet`、`opus` 这样的别名，也可以写
 - 在同一个工作流内不与其他任务重复。
 - 不是本工作流的集成分支 `cdg/<工作流名>/integration`，也不以快照分支的前缀 `cdg/<工作流名>/snapshots/` 开头。
 
-同名分支已经存在时，例如同一个工作流上一次运行留下的分支，校验会给出 `branch-name-conflict` 警告；不处理就提交，工作流执行到这个任务时任务会停在 `on-hold`。警告会写明这个名字被谁占着，旧分支处理掉之后可以继续使用原来的名字，做法见[使用指定的任务分支名](/zh/docs/reference/branches-and-files#branch-name)。自动命名的任务分支没有这个问题，所以只在确实需要固定分支名时才写，例如之后要把这个分支推送到远程开 PR。
+同名分支已经存在时，例如同一个工作流上一次运行留下的分支，校验会给出 `branch-name-conflict` 警告；不处理就提交，工作流执行到这个任务时任务会停在 `on-hold`。旧分支处理掉之后可以继续使用原来的名字，做法见[使用指定的任务分支名](/zh/docs/reference/branches-and-files#branch-name)。自动命名的任务分支没有这个问题，所以只在确实需要固定分支名时才写，例如之后要把这个分支推送到远程开 PR。
 
 ```yaml title="yaml"
   - id: 2
@@ -379,13 +379,13 @@ Claude Code 可以写 `haiku`、`sonnet`、`opus` 这样的别名，也可以写
 
 | 值 | 用于任务 | 用于整个工作流 |
 |---|---|---|
-| `always` | 任务完成后自动接受，下游任务随即可以开始 | 所有任务都审核结束后，自动接受整个工作流；隔离分支模式下结果合并到集成分支，工作流离开队列 |
+| `always` | 任务完成后自动接受，下游任务随即可以开始 | 所有任务都审核结束后，自动接受整个工作流，工作流离开队列；隔离分支模式下，结果合并到集成分支 |
 | `done` | 与 `always` 相同 | 与 `always` 相同 |
 | `none` | 任务完成后停下，等你审核；你给出结论之前，下游任务不会开始，隔离分支模式下这个任务也继续占用它的工作区 | 所有任务都审核结束后停下，等你用 `cdg dag review{:sh}` 给出结论；在此之前，队列中排在它后面的工作流不会开始 |
 
 在 0.1.0 中，`always` 和 `done` 的效果相同，都表示自动接受。任务的最终默认值是 `always`，工作流的最终默认值是 `done`，所以什么都不写时，任务和工作流都会自动接受。
 
-自动接受有一个例外：隔离分支模式下，任务完成时如果没有留下任何改动，即使设为 `always` 也不会被自动接受，而是停下来等你审核。共享工作区模式下，零输出的任务照常自动接受，只在状态里标注出来。
+自动接受有一个例外：隔离分支模式下，任务完成时如果没有留下任何改动，即使设为 `always` 也不会被自动接受，而是停下来等你审核。共享工作区模式下，零输出的任务照常自动接受。
 
 `none` 用在你想亲自把关的位置，例如后续任务都依赖它的方案类任务，或者第一次运行的新工作流。哪些节点值得这样设置、自动接受为什么是默认，见[自动接受](/zh/docs/concepts/review-gates#auto-accept)；停下之后怎样审核，见[审核任务与工作流](/zh/docs/guides/review-tasks)。
 
@@ -458,7 +458,7 @@ mode: "sandbox=workspace-write,search=true"
 mode: "ask-for-approval=never,sandbox=workspace-write,network_access=true"
 ```
 
-审批与沙箱的详细行为以 Codex 的[配置文档](https://learn.chatgpt.com/docs/config-file/config-reference)为准。
+审批、沙箱与自动审查的详细行为以 Codex 的[审批与安全文档](https://learn.chatgpt.com/docs/agent-approvals-security)和[自动审查文档](https://learn.chatgpt.com/docs/sandboxing/auto-review)为准。
 
 ## 默认值与覆盖顺序 [#precedence]
 

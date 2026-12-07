@@ -8,7 +8,7 @@ icon: CircleDot
 
 ## Phases [#phases]
 
-A [phase](/docs/concepts/how-it-works#phases) tells you whether a workflow or task has been submitted and whether it has been reviewed. Phases advance in the order `planning`, `submitted`, `reviewed`. The status board groups workflows and tasks by phase.
+A [phase](/docs/concepts/how-it-works#phases) tells you whether a workflow or task has been submitted and whether it has been reviewed. Phases advance in the order `planning`, `submitted`, `reviewed`.
 
 | Phase | Meaning |
 |---|---|
@@ -16,7 +16,7 @@ A [phase](/docs/concepts/how-it-works#phases) tells you whether a workflow or ta
 | `submitted` | Submitted, with no final review decision yet. The workflow is waiting in the queue, running, or waiting for review. Only workflows and tasks in this phase have a status and substatus. |
 | `reviewed` | Has a final review decision, and no longer runs. A workflow leaves the queue. Whether a task's result goes downstream depends on its [review result](#review-results). |
 
-Tasks and workflows each have a phase of their own. Tasks are submitted together with their workflow but reviewed one by one, so while a workflow is still `submitted`, any of its tasks that have already been reviewed are `reviewed`, and `cdg dag status{:sh}` lists them under `Reviewed Tasks`.
+Tasks and workflows each have a phase of their own. Tasks are submitted together with their workflow but reviewed one by one, so while a workflow is still `submitted`, any of its tasks that have already been reviewed are `reviewed`.
 
 `reviewed` means only that the review has reached a decision, not that the results are in your main branch. In isolated-branches mode, accepted results stay on the integration branch, `cdg/<workflow-name>/integration`. In shared-workspace mode, the results are uncommitted changes in the workspace. Merging into the main branch is up to you. See [Finish, Merge, and Clean Up](/docs/guides/finish-and-merge).
 
@@ -32,7 +32,7 @@ Between submission and review, a task's current state is given by its [status an
 | `in-progress` | `draining` (finishing its current step) | The task has been paused, but CodeDAG doesn't interrupt a task agent that's working. When the agent finishes its current turn, the task becomes `paused`. Until then, the agent may still modify files. |
 | `stopped` | `paused` | Paused. The task stays where it stopped and doesn't continue on its own. Running `kill` on a task that hasn't started also results in `paused`. |
 | `stopped` | `killed` | Killed. The task agent's current output is interrupted immediately, and the session is kept, so the task can resume in its original session later. |
-| `done` | `done` | Done running and waiting for review. By default the task is auto-accepted and enters `reviewed` right away, so this combination appears only for a moment. When the task's [review policy](/docs/reference/workflow-file#auto-accept-values) is `none`, the task stops here and waits for your review. In isolated-branches mode, a task that left no changes also stops here even when auto-accept is set, and `cdg dag status{:sh}` adds `zero output, awaiting manual review` at the end of its line. In shared-workspace mode, such a task is auto-accepted as usual and is marked only with `zero output`. |
+| `done` | `done` | Done running and waiting for review. By default the task is auto-accepted and enters `reviewed` right away, so this combination appears only for a moment. When the task's [review policy](/docs/reference/workflow-file#auto-accept-values) is `none`, the task stops here and waits for your review. In isolated-branches mode, a task that left no changes also stops here even when auto-accept is set. In shared-workspace mode, such a task is auto-accepted as usual. |
 
 ## Workflow status and substatus [#workflow-status]
 
@@ -48,14 +48,14 @@ The three substatuses below exist only for workflows. They appear when you've pa
 | `in-progress` | `paused-with-active` | Some tasks are paused. The other tasks are still running or finishing their current step. |
 | `in-progress` | `killed-with-active` | Some tasks have been killed. The other tasks are still running or finishing their current step. |
 
-The paused or killed tasks don't continue on their own. The remaining tasks run as usual, and their downstream tasks start as usual too. Once no task is still running, the workflow becomes `[stopped] [paused]` or `[stopped] [killed]` and stays there, and the workflows behind it in the queue also wait until you recover or review it. To stop the whole workflow, run `cdg dag pause{:sh}` or `cdg dag kill{:sh}` on the workflow. For how the two differ, see [Control command syntax and applicable states](/docs/reference/cli/control#syntax).
+The paused or killed tasks don't continue on their own. The remaining tasks run as usual, and their downstream tasks start as usual too. Once no task is still running, the workflow becomes `[stopped] [paused]` or `[stopped] [killed]` and stays there, and the workflows behind it in the queue also wait until you recover or review it. To stop the whole workflow, run `cdg dag pause{:sh}` or `cdg dag kill{:sh}`: the former waits for running task agents to finish their current turn before stopping, and the latter interrupts them immediately.
 
 ### Substatuses shared with tasks [#shared-substatus]
 
 The remaining substatuses have the same names as task substatuses and the same meanings, except that they describe the tasks in the workflow. For example, `[stopped] [paused]` means that no task is running and at least one task is paused. A few of these combinations carry extra meaning for a workflow:
 
 - `[pending] [blocked]`: No task is running, and some tasks are still waiting to start. A workflow that was just submitted and is waiting in the queue shows this combination. Partway through a run, if all the remaining tasks are waiting for an upstream task that's stopped at `done` waiting for your review, the workflow shows this combination as well, and in that case it doesn't continue on its own.
-- `[pending] [on-hold]`: No task is running, and at least one task is on hold. It can also mean that the workflow itself is on hold, for example because there aren't enough CodeDAG credits for it to start, or because the merge into the integration branch after all of its tasks ended produced a conflict that couldn't be resolved automatically. When the workflow itself is on hold, the reason is shown on the `Reason:` line of `cdg dag status{:sh}`, and `cdg status{:sh}` also lists it in parentheses after the workflow's file name.
+- `[pending] [on-hold]`: No task is running, and at least one task is on hold. It can also mean that the workflow itself is on hold, for example because there aren't enough CodeDAG credits for it to start, or because the merge into the integration branch after all of its tasks ended produced a conflict that couldn't be resolved automatically. When the workflow itself is on hold, the reason is shown on the `Reason:` line of `cdg dag status{:sh}`.
 - `[done] [done]`: No task is waiting to start, running, or stopped, but review isn't necessarily over. Some tasks may be stopped at `done` waiting for your review. And when every task has been reviewed and the review policy for the workflow as a whole is `none` (`dagAutoAccepted: none`), the workflow stops here and waits for your decision on the whole workflow.
 
 A workflow's substatus can reflect only one kind of task. Running tasks take precedence over tasks on hold, so a workflow that shows `[in-progress] [working]` may still have tasks stopped at `on-hold`. In the same way, a `[stopped] [paused]` workflow may also have tasks on hold. For the actual state of each task, go by its line in `cdg dag status{:sh}`.
@@ -64,11 +64,9 @@ A workflow's substatus can reflect only one kind of task. Running tasks take pre
 
 `done` is a status: the task agent has finished its work, but the result hasn't been signed off on yet. `reviewed` is a phase: the review has reached a decision. Between the two stands a [review gate](/docs/concepts/review-gates#review-gate). By default the gate lets results through automatically, so `done` often appears only for a moment. A task or workflow that's stopped at `done` is waiting for your decision. Until you give one, the downstream tasks that depend on the task don't start, and a `[done] [done]` workflow stays in the queue, so the workflows behind it don't start either.
 
-In `cdg dag status{:sh}`, the two appear in different groups. A task at `done` is still under `Submitted Tasks`, shown as `[done] [done]`. A task that has entered `reviewed` moves to `Reviewed Tasks`, where only its review result is shown.
-
 ## Review results [#review-results]
 
-Every task and workflow that enters `reviewed` carries a review result, which records the final decision. Accepted results remain available for use, while canceled or deferred results aren't passed downstream.
+Tasks and workflows that enter `reviewed` carry a review result, which records the final decision. Accepted results remain available for use, while canceled or deferred results aren't passed downstream.
 
 | Result | Meaning |
 |---|---|
@@ -79,7 +77,9 @@ Every task and workflow that enters `reviewed` carries a review result, which re
 
 If you choose to cascade the decision downstream when you review (`--downstream cascade`), the same `cancelled` or `deferred` result also goes to the downstream tasks that depend on the reviewed task, directly or indirectly, and haven't started yet, or to the workflows behind the reviewed workflow in the queue, even though they never ran.
 
-When you give a decision on a whole workflow, tasks that have started running but haven't been reviewed get the same result as the workflow. Tasks that haven't started get no review result. They enter `reviewed` together with the workflow without ever being reviewed individually. `cdg dag status{:sh}` lists them under `Unreviewed Tasks`, and the `Disposition:` line of `cdg task status{:sh}` shows `unreviewed`. Both places keep the status and substatus the tasks had when they stopped.
+When you give a decision on a whole workflow with `cdg dag review{:sh}`—whether you accept, cancel, or defer it—tasks that have started running but haven't been reviewed get the same result as the workflow. Tasks that haven't started are the exception: they enter `reviewed` together with the workflow without a review result of their own, won't run afterward, and don't need you to review them. If you still want that work done, see [Run only a few of the tasks](/docs/guides/finish-and-merge#continue-remaining).
+
+Status commands mark these tasks as `unreviewed`: `cdg dag status{:sh}` and `cdg task status{:sh}` with multiple IDs list them under `Unreviewed Tasks`, while `cdg task status{:sh}` with a single ID shows `unreviewed` on its `Disposition:` line. The status and substatus shown for them in that output are the values they had when they entered `reviewed` with the workflow—for example, `[pending] [blocked]` only means the task hadn't started at that point, not that it will still run later.
 
 In isolated-branches mode, what happens to the changes a canceled or deferred task has already made depends on the `--code` option you give in the review: they can be saved to a snapshot branch, committed, or discarded. Shared-workspace mode has no task branches. The changes stay in the workspace, downstream tasks still see them, and dealing with them is up to you. For the option's values and defaults, see [`--code`](/docs/reference/cli/review#code).
 
@@ -97,4 +97,4 @@ With `blocked`, `working`, and `draining`, you usually only need to wait, becaus
 | A task or workflow stays `blocked` for a long time | Find out what it's waiting for. For a task, look at the upstream tasks it depends on. For a queued workflow, look at the workflow at the head of the queue. If those are sitting at `done`, `on-hold`, or `stopped`, deal with them, and whatever was waiting continues automatically. For how to troubleshoot a queued workflow, see [Later workflows in the queue don't start](/docs/troubleshooting/troubleshooting#queue-waiting). In isolated-branches mode, a task stopped at `done` waiting for review still holds its workspace, which can also leave other tasks waiting for a free workspace. |
 | A task is `working` or `draining`, and its row ends with `— Agent stopped; finishing after task view exits` or `— Agent stopped; pausing after task view exits` | The agent has finished, and the task is waiting for whoever is attached to its session to exit: until then, a task set to auto-accept isn't accepted, and a paused task doesn't become `paused`. In the terminal that's attached to the session, press Ctrl+C to leave, and the task ends normally. |
 | A task stays `working`, but its log has had no new output for a long time | The task isn't necessarily stuck. The agent may have dispatched subagents that are working in the background, or it may be waiting in its session for you to approve an operation. To tell which, see [Is it stuck?](/docs/guides/run-and-monitor#is-it-stuck). |
-| The substatus shows `working (stale owner)` | The task is still recorded as running, but the process that was running it is gone, for example after the machine restarted. The queue view of `cdg status{:sh}` doesn't show individual tasks, so in this case it only adds a `Diagnostic:` line below the workflow's row. Status commands only show information and don't restart scheduling. The task resumes in its original session only after you recover it as the `Diagnostic:` line says. See [After a machine restart or process crash](/docs/troubleshooting/troubleshooting#after-restart). |
+| The substatus shows `working (stale owner)` | The task is still recorded as running, but the process that was running it is gone, for example after a machine restart or process crash. Checking status doesn't make it continue; run the recovery command shown on the `Diagnostic:` line so the task resumes in its original session. That command is usually `cdg dag recover{:sh}`: after a machine restart, running tasks have typically all stopped, so recovering the whole workflow once is enough. However, it also resumes any tasks you intentionally paused or killed. If the workflow has such tasks, use `cdg task recover <task-id> -w <workflow>{:sh}` instead to recover only the ones showing `stale owner`. For the full steps, see [After a machine restart or process crash](/docs/troubleshooting/troubleshooting#after-restart). |

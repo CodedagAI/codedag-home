@@ -52,20 +52,18 @@ cdg init
 
 第一个问题 `Select your repository setup method` 决定副本的类型：
 
-- 用 worktree 时，选 `1. I have set up git worktrees for this project`。命令接着列出主仓库之外的 worktree，由你勾选要登记的那些，不需要输入路径。Claude Code 和 Codex 为自身会话创建的 worktree 默认不勾选，其余默认勾选；被勾选的 worktree 会用来执行任务，分支也会被切换，不想交给 CodeDAG 的用空格键取消，见[勾选要登记的 worktree](/zh/docs/reference/cli/init#select-worktrees)。
-- 用 clone 时，选 `2. I have cloned this repository into multiple directories`。先确认主仓库的路径，再输入各个 clone 的路径，用空格分隔。
+- 用 worktree 时，选 `1. I have set up git worktrees for this project`，再勾选要登记的 worktree。列表默认勾选主仓库之外的全部 worktree，只有 Claude Code 和 Codex 为自身会话创建的除外。
+- 用 clone 时，选 `2. I have cloned this repository into multiple directories`，再输入各个 clone 的路径。
 
-完成后，输出的开头在 `Associated Replica Repositories` 下列出登记的副本。
-
-非交互方式用参数直接给出路径，worktree 与 clone 的写法相同，路径都写绝对路径：
+非交互方式用参数直接给出路径，worktree 与 clone 的写法相同：
 
 ```bash title="Terminal"
-cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-app-wt-1 /Users/you/my-app-wt-2
+cdg init --primary-workdir . --replica-workdirs ../my-app-wt-1 ../my-app-wt-2
 ```
 
 每运行一次，登记的副本都会整体换成这次给出的列表，所以要把仍要使用的副本全部写上。其他选项见[初始化项目的选项](/zh/docs/reference/cli/init#options)。
 
-并发上限 `maxConcurrency` 要跟上工作区数，任务才会真的同时执行。第一次初始化时，`cdg init{:sh}` 把它写成 1 加副本数。项目已经初始化过、保留了原来的本机设置时，比如跑过快速开始，`cdg init{:sh}` 发现其中的并发上限低于工作区数，会问 `Update maxConcurrency to 3?`，默认 Yes，回车即可。重新初始化时已有文件怎样处理，见[重新初始化与保留已有配置](/zh/docs/reference/cli/init#reinitialize)。
+并发上限 `maxConcurrency` 要跟上工作区数，任务才会真的同时执行。第一次初始化时，`cdg init{:sh}` 把它写成 1 加副本数。项目已经初始化过、保留了原来的本机设置时（比如跑过快速开始），原来的并发上限不会自动改变：交互方式发现它低于工作区数，会询问是否更新，接受即可；非交互方式只给出提示，要同时更新，就在命令里加上 `--max-concurrency` 写明工作区数，上面的例子是 `--max-concurrency 3`。重新初始化时已有文件怎样处理，见[重新初始化与保留已有配置](/zh/docs/reference/cli/init#reinitialize)。
 
 移除副本时，先用 `git worktree remove{:sh}` 删除它，再重新运行 `cdg init{:sh}` 更新登记。
 
@@ -85,17 +83,9 @@ cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-ap
 
 可用的工作区是登记过的主仓库和副本，减去工作流用 `excludeWorkspaces` 排除的那些。在隔离分支模式的工作流里写 `maxConcurrency: 0`，表示不另设上限，有几个可用工作区就同时执行几个，以后增减副本也不用再改它。共享工作区模式是个例外：所有任务都在同一个工作区里执行，同时执行的任务数只看 `maxConcurrency`，写 0 会让所有可以开始的任务一起开始，见 [`maxConcurrency`](/zh/docs/reference/workflow-file#max-concurrency)。
 
-例如，一个项目登记了主仓库和两个 worktree，一共三个工作区；工作流 `four-notes` 里有四个互不依赖的任务，写了 `maxConcurrency: 4`。这些任务互不相连，校验时会给出一条 `disconnected-dag` 警告，提醒你检查是否漏写了依赖；确认没有漏写，提交时对 `Submit anyway?` 选 Yes 即可。提交之后，`cdg dag status four-notes{:sh}` 显示：
+例如，一个项目登记了主仓库和两个 worktree，一共三个工作区；工作流 `four-notes` 里有四个互不依赖的任务，写了 `maxConcurrency: 4`。这些任务互不相连，校验时会给出一条 `disconnected-dag` 警告，提醒你检查是否漏写了依赖；确认没有漏写，提交时对 `Submit anyway?` 选 Yes 即可。提交之后，`cdg dag status four-notes{:sh}` 输出中的任务列表是：
 
 ```bash title="Terminal"
-[TZ: -04:00] 2026-09-30 11:24:31
-
-Workflow: .codedag/dags/four-notes.yaml
-  Phase: 📤 submitted
-  Queue Position: 1
-  Status: 🟢 in-progress
-  Substatus: working
-
 Submitted Tasks (4):
   🟢 [in-progress] [working]  Task 1: Write note one
   🟢 [in-progress] [working]  Task 2: Write note two
@@ -137,7 +127,7 @@ baseRef: main              # 从工作流开始执行时 main 所指的提交出
 
 ### 并发一直是 1
 
-最常见的原因有三个：只登记了主仓库；新增副本后重新初始化时，对更新并发上限的询问选了 No，本机设置里的 `maxConcurrency` 还是 1；任务之间有依赖，本来就不能同时执行。前两个按[登记到 CodeDAG](#register) 处理，完整的排查顺序见[并发只有 1](/zh/docs/troubleshooting/troubleshooting#concurrency-one)。
+最常见的原因有三个：只登记了主仓库；新增副本后重新初始化时没有更新并发上限，本机设置里的 `maxConcurrency` 还是 1；任务之间有依赖，本来就不能同时执行。前两个按[登记到 CodeDAG](#register) 处理，完整的排查顺序见[并发只有 1](/zh/docs/troubleshooting/troubleshooting#concurrency-one)。
 
 ### 主仓库的分支被切走了
 
@@ -155,4 +145,4 @@ baseRef: main              # 从工作流开始执行时 main 所指的提交出
 
 - [工作区与分支](/zh/docs/concepts/workspaces-and-branches)：工作区为什么是并行的前提，任务分支与集成分支怎样组织。
 - [第二个工作流：让它改代码](/zh/docs/get-started/second-workflow)：用主仓库加一个 worktree 跑通两个任务并行的完整过程。
-- [初始化项目](/zh/docs/reference/cli/init)：`cdg init` 的全部选项与重新初始化的规则。
+- [初始化项目](/zh/docs/reference/cli/init)：`cdg init{:sh}` 的全部选项与重新初始化的规则。

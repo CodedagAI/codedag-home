@@ -17,11 +17,11 @@ Each of the four commands (pause, unpause, kill, and recover) has a workflow-lev
 | Kill | `cdg dag kill [workflow...]{:sh}` | `cdg task kill <task> [-w <workflow>]{:sh}` | `working`, `draining`, and `on-hold` tasks are killed immediately and become `killed`. `blocked` tasks, which haven't started, become `paused` |
 | Recover | `cdg dag recover [workflow...]{:sh}` | `cdg task recover <task> [-w <workflow>]{:sh}` | `killed` agent tasks resume in their original session, and those with no session to resume are prepared again and started. For `paused` and `draining` tasks, the effect is the same as `unpause`. `on-hold` tasks continue once you've dealt with the reason for the hold |
 
-`<task>` is one or more task IDs, or task selectors. For what a command targets when you omit the workflow or the task, see [Scope and batch control](#control-scope). Workflow-level commands take no arguments other than the workflows. `cdg task kill{:sh}` and `cdg task recover{:sh}` each have one option for handling an abnormal situation. See [Options for when a recovery can't go ahead](#recovery-options).
+`<task>` is one or more task IDs or task selectors and can't be omitted. When you omit the workflow, the command targets the workflow at the head of the queue. Workflow-level commands take no arguments other than the workflows. `cdg task kill{:sh}` and `cdg task recover{:sh}` each have one option for handling an abnormal situation. See [Options for when a recovery can't go ahead](#recovery-options).
 
 Control commands act only on workflows that have been submitted and are still in the queue, that is, workflows in the `submitted` phase. They don't run on a workflow that hasn't been submitted, or on one that has finished review and left the queue. To run a workflow again after its review is finished, clear the review and then submit it. See [Clear the review and resubmit](/docs/reference/cli/review#clear-and-resubmit). Within a queued workflow, these commands also don't affect `done` tasks, which have finished running and are waiting for review, or tasks that have already been reviewed individually. Handle `done` tasks with the [review commands](/docs/reference/cli/review).
 
-In isolated-branches mode, a task that has started keeps its workspace and one concurrency slot until it's reviewed, and pausing or killing it doesn't free them. After a command handles such a task, it prints a line noting what the task still holds. To let other independent tasks run first, let this task finish and review it, or end it with `cdg task review cancel{:sh}` or `defer`.
+In isolated-branches mode, a task that has started keeps its workspace and one concurrency slot until it's reviewed, and pausing or killing it doesn't free them. To let other independent tasks run first, let this task finish and review it, or end it with `cdg task review cancel{:sh}` or `defer`.
 
 ### When a task or workflow is on hold or killed [#held-or-killed]
 
@@ -32,9 +32,9 @@ In isolated-branches mode, a task that has started keeps its workspace and one c
 
 A workflow-level control command can handle several workflows at once, and a task-level control command handles one or more tasks in a single workflow. When you omit the target, both act on the workflow at the head of the queue.
 
-In a workflow-level command, `[workflow...]` can be omitted, or it can be one or more workflows separated by spaces. For the syntax, see [Specify a workflow](/docs/reference/cli#specify-workflow). You can name any workflow in the queue, including one that's still waiting and hasn't started. On such a workflow, `pause` and `kill` have the same effect: all of its tasks become `paused`. When its turn comes, it doesn't start. It stays at the head of the queue, and the workflows behind it wait too, until you recover it or end it with a review command.
+In a workflow-level command, `[workflow...]` can be omitted, or it can be one or more workflows separated by spaces. For the syntax, see [Specify a workflow](/docs/reference/cli#specify-workflow). You can name any workflow in the queue, including one that's still waiting and hasn't started. On such a workflow, `pause` and `kill` have the same effect: all of its tasks become `paused`. When its turn comes, it doesn't start. It stays at the head of the queue, and the workflows behind it wait too, until you unpause or recover it, or end it with a review command.
 
-If some of the workflows you name can't be found, haven't been submitted, or are in a state the command can't change, the others aren't affected. The command prints an error for each such workflow, handles the rest as usual, and exits with code 1. The success summary gives the number that succeeded and the total number of targets, for example `Paused successfully for 1 of 2 workflows:`, and lists only the workflows that succeeded. When all of them succeed, it reads `Paused successfully for all 2 workflows:`, and the exit code is 0. The summaries for `unpause` and `kill` take the same form.
+When you name multiple workflows at once, each is handled independently. If one isn't in the queue or the operation can't be performed on it, the command reports an error for that workflow and still processes the rest. If any workflow fails, the command exits with code 1; if all of them succeed, the exit code is 0.
 
 A task-level command handles tasks in only one workflow at a time. Specify that workflow with `-w`. When `-w` is omitted, the command uses the workflow at the head of the queue. The task itself has no default and must be given: write one or more task IDs, or use task selectors to pick a group of tasks by their dependencies. Every selector can take several task IDs, and the result is the union. For the syntax, see [Specify one or more tasks](/docs/reference/cli#task-ids) and [Task selectors](/docs/reference/cli#task-selectors).
 
@@ -52,7 +52,7 @@ In the examples below, the `feature` workflow is at the head of the queue: tasks
 
 ## cdg task view [#task-view]
 
-`cdg task view{:sh}` attaches the current terminal to a task agent's native session. It can locate the session by task or directly by session ID. For how to send prompts and how to exit once you're in a session, see [Enter a session, make changes, and exit](/docs/guides/intervene-and-control#task-view).
+`cdg task view{:sh}` attaches the current terminal to a task agent's native session. It can locate the session by task or directly by session ID. Once you're in, everything works just like using the agent directly, and you can press Esc to interrupt what it's currently doing. Only Ctrl+C isn't passed to the agent: pressing it leaves the session without interrupting the agent, and the task keeps running as usual.
 
 ### Syntax and session lookup
 
@@ -69,7 +69,7 @@ cdg task view --session-id <session-id>
 
 If the session is still running, the command connects to it. If the session has ended, the command reopens it and then connects, with the earlier conversation intact. For how entering affects the task, see [What happens to the task after you enter](#view-and-task-state).
 
-Reopening a session that has ended requires its session ID. CodeDAG usually records the ID automatically. When it hasn't, the command asks you to add `--session-id`, and a Codex task's log also contains a warning that the session ID couldn't be extracted automatically. You can find the session ID in the agent's own records, for example in the `codex resume <session-id>` hint that Codex prints when it exits.
+Reopening a session that has ended requires its session ID. CodeDAG usually records the ID automatically. When it hasn't, the command asks you to add `--session-id`. You can find the session ID in the agent's own records, for example in the `codex resume <session-id>` hint that Codex prints when it exits.
 
 ```bash title="Terminal"
 # When task 3's session ID wasn't recorded, supply it yourself
@@ -94,7 +94,7 @@ The task must already have started running. A task that hasn't started has no se
 
 Entering a session doesn't make the agent do anything. A killed, paused, or on-hold task stays as it is until you send a message, and if you exit without saying anything, it's still in the same state.
 
-Once you send a message, the task is treated as running: when the agent stops, the task counts as done, even if all you did was ask it a question. For how to have it keep going until the work is finished, see [Stop immediately: kill](/docs/guides/intervene-and-control#kill). A paused task is the exception: when the agent stops, the task goes back to `paused`, and you run `unpause` when you want it to continue. A task isn't auto-accepted until you exit the session.
+Once you send a message, the task is treated as running: when the agent stops, the task counts as done, even if all you did was ask it a question. Still, as long as you stay attached to the session, the task doesn't end and auto-accept waits until you exit, so sending another message after the agent stops still works. If you want it to finish the original task, explicitly tell it before you exit to keep working on the original task and not stop until everything is done. A paused task is the exception: when the agent stops, the task goes back to `paused`, and you run `unpause` when you want it to continue.
 
 Two kinds of hold aren't released even if you have the agent carry on in the session. For these, you still need to run `cdg task recover{:sh}` after dealing with the cause. In the first, CodeDAG can't tell from the session's records how far the agent has gotten, for example because it can't read the records or the Claude Code version is too old. In the second, a change request you made with `request-changes` or `rework` didn't reach the agent. That request has to be delivered again by `recover`, and a message you send in the session can't take its place.
 
@@ -112,7 +112,7 @@ cdg task recover <task-id> -w <workflow> --acknowledge-unconfirmed
 
 This option applies only to Codex tasks. It lets through subagents whose outcome can't be verified. CodeDAG considers a task complete only after confirming that every subagent the task dispatched has ended. When a subagent leaves no session record that CodeDAG can read, there's no way to confirm whether it has ended or what it did, so the task is put on hold. `recover` without the option lets through only subagents whose records can be checked, not this one.
 
-When this happens, the `Diagnostic:` line of `cdg task status <task-id> -w <workflow>{:sh}` lists the subagent and marks it `state=unconfirmed`. After you run `cdg task recover{:sh}` without the option, the task is still stopped at `on-hold`, and the command tells you to verify the situation and then use this option.
+When this happens, the `Diagnostic:` line of `cdg task status <task-id> -w <workflow>{:sh}` lists the subagent and marks it `state=unconfirmed`. After you run `cdg task recover{:sh}` without the option, the task is still stopped at `on-hold`.
 
 Before you confirm, verify what the subagent's previous run left behind:
 
@@ -138,7 +138,7 @@ Before you use the option, confirm that the original task really has stopped run
 - `cdg task logs <task-id> -w <workflow> -f{:sh}` shows no new log output when you watch it for a while.
 - The files in the task's workspace have stopped changing. You can run `git status` again after a while and compare.
 
-After the command runs, the task becomes `killed`. CodeDAG doesn't send any signal to the original process and doesn't start a new run. It only stops waiting to confirm that process, and the command warns you that the original process may still be running. Then run `cdg task recover{:sh}`. CodeDAG resumes the original agent session in a new process, and the task continues.
+After the command runs, the task becomes `killed`. CodeDAG doesn't send any signal to the original process and doesn't start a new run. It only stops waiting to confirm that process. Then run `cdg task recover{:sh}`. CodeDAG resumes the original agent session in a new process, and the task continues.
 
 With this option, `cdg task kill{:sh}` handles only tasks stopped for this reason. Other tasks selected by the same command aren't killed.
 
@@ -152,9 +152,9 @@ cdg branch release <branch-name...>
 
 `cdg branch release{:sh}` releases a branch name that CodeDAG's sync repository is holding. Projects whose replicas are clones share branches between workspaces through the sync repository (remote `codedag-mirror`). When a branch kept there has the same name as a task's [`branchName`](/docs/reference/workflow-file#tasks-branch-name), the workflow can't use that name, and the task stops at `on-hold` (`branch-name-conflict`) when the workflow reaches it.
 
-To release a name, the command deletes the branch from the sync repository and then removes its remote-tracking ref in every registered workspace. Local branches of the same name in the workspaces aren't part of the release. You still have to [delete or rename](/docs/reference/branches-and-files#branch-name) them yourself, and the command lists each workspace that still has the local branch. The queue and task states aren't changed.
+To release a name, the command deletes the branch from the sync repository and then removes its remote-tracking ref in every registered workspace. Local branches of the same name in the workspaces aren't part of the release. You still have to [delete or rename](/docs/reference/branches-and-files#branch-name) them yourself. The queue and task states aren't changed.
 
-You can give several branch names at once, separated by spaces, and a repeated name is handled only once. Run the command in any registered workspace of the project. The branches are checked as a batch first, and if any one of them can't be released, none of them are. A branch isn't released if it matches any of the following:
+You can give several branch names at once, separated by spaces. Run the command in any registered workspace of the project. The branches are checked as a batch first, and if any one of them can't be released, none of them are. A branch isn't released if it matches any of the following:
 
 - **A branch still in use:** The integration branch of a workflow in the queue, or a task branch that a task in the queue has already checked out. Wait until that workflow's review is finished and it has left the queue.
 - **A snapshot branch:** A snapshot branch saved by a review, whether or not that workflow is still in the queue. It holds the code as it was at that point, and once it's released, the code can't be restored.
@@ -162,7 +162,7 @@ You can give several branch names at once, separated by spaces, and a repeated n
 
 A task that stopped because of a same-named branch doesn't count as still using it. Freeing the name for that task is exactly what a release is for. The exit code is 0 when the release succeeds or when the sync repository never had the branch, so you can run the same command repeatedly. The exit code is 1, and no ref is changed, when a branch matches one of the conditions above, a branch name is invalid, or the command isn't run inside an initialized project.
 
-After the release, the command prints a `cdg task recover{:sh}` hint for the task that stopped because of this branch name. Follow it, and the task starts again on that branch. If a workspace still has a local branch of the same name, the command doesn't print the hint. Delete or rename the local branch first.
+After the release, run `cdg task recover{:sh}` to recover the task that stopped because of this branch name, and it starts again on that branch. If any workspace still has a local branch of the same name, delete or rename the local branch first, and then recover the task.
 
 ## Related
 

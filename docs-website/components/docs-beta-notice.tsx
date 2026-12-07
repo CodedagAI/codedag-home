@@ -4,7 +4,7 @@ import { getStartEntry, siteMode } from '@/lib/site-mode';
 import { getDocsPageTranslations } from '@/lib/translations/docs-page';
 
 /**
- * 文档页标题下方的内测提示：内测尚未开始、安装暂未开放、可以加入 Waitlist。
+ * 文档页标题下方的内测提示：内测尚未开始、登录需要邀请、可以加入 Waitlist。
  * 只在 waitlist 模式下显示，切到 beta、live 后自动消失；不逐页写进正文。
  */
 export function DocsBetaNotice({ lang }: { lang: string }) {

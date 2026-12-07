@@ -4,7 +4,7 @@ description: What cdg auth login, logout, and status do, their options and requi
 icon: KeyRound
 ---
 
-`cdg auth{:sh}` has three commands: one signs you in to CodeDAG, one signs you out, and one shows the current account. You can run them from any directory, inside a project or not. The sign-in is stored per computer, and every project on the same computer shares it. Apart from `--help`, `cdg auth login{:sh}` has one option, [`--no-browser`](#login-no-browser), and `cdg auth status{:sh}` has one option, [`--local`](#status-local). For why you need to sign in, which commands require it, and how long you stay signed in, see [Sign-In and Account](/docs/account/login-and-account).
+`cdg auth{:sh}` has three commands: one signs you in to CodeDAG, one signs you out, and one shows the current account. You can run them from any directory, inside a project or not. `cdg auth login{:sh}` has one option, [`--no-browser`](#login-no-browser), and `cdg auth status{:sh}` has one option, [`--local`](#status-local).
 
 ## cdg auth login [#login]
 
@@ -20,7 +20,7 @@ When you run it, your browser opens the sign-in page. Finish signing in within 5
 
 If you run it when you're already signed in, it goes through sign-in again. On success, the new sign-in replaces the existing one on this computer. If the new sign-in doesn't complete, the existing one stays as it is.
 
-You don't normally need to run this command yourself. When `cdg init{:sh}`, `cdg dag submit{:sh}`, or `cdg auth status{:sh}` finds that you aren't signed in, it takes you through the same sign-in first and then carries on with the original command. You mainly run it on its own when you switch accounts, or when a queued workflow has stopped at `on-hold` because this computer isn't signed in.
+You don't normally need to run this command yourself. When `cdg init{:sh}`, `cdg dag submit{:sh}`, or `cdg auth status{:sh}` finds that you aren't signed in, it takes you through the same sign-in first and then carries on with the original command. Your sign-in lasts 90 days, and submitting a workflow or checking your account status resets the 90-day period, so on a computer you use regularly you rarely need to sign in again. You mainly run it on its own when you switch accounts, or when a queued workflow has stopped at `on-hold` because this computer isn't signed in.
 
 ### --no-browser [#login-no-browser]
 
@@ -47,7 +47,7 @@ This command signs the CLI out on this computer and clears the sign-in saved her
 cdg auth status [--local]
 ```
 
-Without options, this command shows the signed-in account, the subscription status, and credit usage for the current period. For what each item means, see [Check credits and usage](/docs/account/credits-and-subscription#check-usage).
+Without options, this command queries the CodeDAG service and shows the signed-in account, the subscription status, and credit usage for the current period.
 
 ### --local [#status-local]
 
@@ -62,12 +62,10 @@ cdg auth login
 cdg auth status
 ```
 
-For how several computers share one account, and for the full rules on signing out, see [Sign out, use multiple computers, and switch accounts](/docs/account/login-and-account#sign-out).
-
 Signing out and switching accounts don't affect workflows that have already started running. When a queued workflow's turn to run comes, the CLI on this computer must be signed in to the account that submitted it. Otherwise the workflow stops at `on-hold`, and the workflows behind it wait too. Sign in, or switch back to the original account, and then run `cdg dag recover <workflow>{:sh}` to continue.
 
 ## Related
 
-- [Sign-In and Account](/docs/account/login-and-account): Which commands require sign-in, how long you stay signed in, and what data the CodeDAG service receives.
+- [Sign-In and Account](/docs/account/login-and-account): Why you need to sign in, why sign-in doesn't work without a desktop browser, and what data the CodeDAG service receives.
 - [Credits and Subscription](/docs/account/credits-and-subscription): Free credits, subscriptions, and when credits are deducted.
 - [Troubleshooting](/docs/troubleshooting/troubleshooting#sign-in-problems): Find the cause by symptom when sign-in fails, when you're asked to sign in again and again, or when you end up in the wrong account after signing in.

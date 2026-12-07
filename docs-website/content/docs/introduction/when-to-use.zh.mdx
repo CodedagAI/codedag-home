@@ -59,7 +59,7 @@ n8n、Dify、Zapier 这类工作流平台也用节点和连线组织流程，但
 | 限制 | 解释 | 替代方案 |
 |---|---|---|
 | 没有条件分支与循环 | 任务和依赖在提交时就固定了，CodeDAG 不会根据执行结果决定执行哪些任务，也不会回到前面的任务重新执行。 | 把可能用到的任务都预先排好，在 prompt 里写明判断条件；需要反复尝试的工作放在一个任务内部完成。见[常见问题](/zh/docs/troubleshooting/faq#conditions-and-loops)。 |
-| 不能在执行中增删任务 | 工作流按提交时的内容执行到底。 | 拆成前后两个工作流：前一个把结论写进文件，再由你或[编排 Agent](/zh/docs/get-started/let-your-agent-orchestrate) 据此写出并提交下一个。 |
+| 不能在执行中增删任务 | 工作流按提交时的内容执行到底。 | 拆成前后两个工作流：前一个把结论写进文件，再由你或装了 CodeDAG Guide 插件的 Agent 据此写出并提交下一个。 |
 | 没有图形界面 | 状态和日志都在终端里查看。 | 用 `cdg status{:sh}` 看整个项目的队列，用 `cdg dag status{:sh}` 看一个工作流里的每个任务，加上 `--watch` 会持续刷新。见[想知道现在怎么了：三个层级的 status](/zh/docs/guides/run-and-monitor#status)。 |
 
 ## 下一步

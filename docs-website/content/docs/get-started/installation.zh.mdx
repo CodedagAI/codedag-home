@@ -1,7 +1,97 @@
 ---
 title: 安装与登录
-description: CodeDAG 的安装与登录说明将在内测开始后公开。
+description: 在 macOS 或 Linux 上安装 CodeDAG 并登录账号。
 icon: Download
 ---
 
-CodeDAG 的安装与登录说明将在内测开始后公开。
+## 前置条件
+
+CodeDAG 负责编排，任务由本机的 Claude Code 或 Codex 执行。开始之前需要：
+
+- **操作系统：**
+  - **macOS：** Apple 芯片或 Intel 芯片。目前在 macOS 15 上验证过，更早版本尚未确认。
+  - **Linux：** x64 或 arm64，glibc 2.28 及以上（不支持 Alpine 等使用 musl 的发行版）。
+  - **Windows：** 公测期间暂不支持。
+- **桌面浏览器：** 登录须在运行 CodeDAG 的同一台电脑上通过浏览器完成，SSH 远程服务器、容器等无桌面浏览器的环境暂不支持，见[没有桌面浏览器时](/zh/docs/account/login-and-account#no-browser)。
+- **Git。**
+- **Claude Code（2.1.196 及以上）或 Codex：** 至少安装并登录其一。
+
+## 安装
+
+任选一种方式安装。macOS 推荐使用 Homebrew；Linux 可用 npm、Homebrew 或直接下载。
+
+<Tabs items={['Homebrew', 'npm', '直接下载（Linux）']}>
+<Tab value="Homebrew">
+
+```bash title="Terminal"
+brew install codedagai/tap/codedag
+```
+
+</Tab>
+<Tab value="npm">
+
+```bash title="Terminal"
+npm install -g codedag
+```
+
+</Tab>
+<Tab value="直接下载（Linux）">
+
+以 Linux x64 为例（arm64 将 `linux-x64` 替换为 `linux-arm64`）：
+
+```bash title="Terminal"
+cd "$(mktemp -d)"
+curl -fLO https://github.com/CodedagAI/codedag-home/releases/latest/download/codedag-linux-x64.tar.gz
+curl -fLO https://github.com/CodedagAI/codedag-home/releases/latest/download/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+校验通过后解压并安装：
+
+```bash title="Terminal"
+tar -xzf codedag-linux-x64.tar.gz
+sudo install -m 755 codedag /usr/local/bin/codedag
+sudo ln -sf /usr/local/bin/codedag /usr/local/bin/cdg
+```
+
+也可将 `codedag` 放入任意 `PATH` 目录，并创建同目录下的 `cdg` 软链。macOS 暂不提供直接下载（未经过 Apple 公证），请改用 Homebrew 或 npm。
+
+</Tab>
+</Tabs>
+
+安装后提供 `cdg` 和 `codedag` 两个命令（文档统一使用 `cdg`），运行 `cdg --version{:sh}` 确认安装成功。
+
+## 登录
+
+```bash title="Terminal"
+cdg auth login
+```
+
+命令会打开浏览器，目前仅支持 Google 账号登录。首次登录会自动创建 CodeDAG 账号并赠送免费额度，无需绑定信用卡，详情见[免费额度](/zh/docs/account/credits-and-subscription#free-credits)。完成后可用 `cdg auth status{:sh}` 查看当前账号与额度。
+
+工作流仍在你的电脑上本地运行，代码和任务日志不会发给 CodeDAG，服务实际接收的数据见[你的数据边界](/zh/docs/account/login-and-account#data-boundary)。
+
+## 升级 [#upgrade]
+
+按原先的安装方式升级：
+
+| 安装方式 | 升级做法 |
+|---|---|
+| Homebrew | `brew upgrade codedag{:sh}` |
+| npm | `npm install -g codedag@latest{:sh}` |
+| 直接下载（Linux） | 重新下载最新版本并覆盖原 `codedag` 文件 |
+
+升级不必停止正在执行的工作流：已开始的工作流继续由旧版本运行到结束，升级后提交的工作流使用新版本。
+
+升级 CLI 不会自动更新 CodeDAG Guide 插件。如已安装该插件，建议随后运行 `cdg plugin update{:sh}`（装在 Project 或 Local 范围的，在对应仓库内分别运行）。
+
+## 卸载 [#uninstall]
+
+如果未来不再使用 CodeDAG，可按原先的安装方式卸载 CLI（`brew uninstall codedag{:sh}`、`npm uninstall -g codedag{:sh}`，或删除直接下载的 `codedag` 文件与 `cdg` 软链）。
+
+如需彻底清理，卸载 CLI 前先运行 `cdg auth logout{:sh}` 退出登录，并运行 `cdg plugin uninstall{:sh}` 卸载插件（装在 Project 或 Local 范围的需在对应仓库内运行，见 [cdg plugin uninstall](/zh/docs/reference/cli/plugin#uninstall)）；卸载后删除全局目录 `~/.codedag` 即可。
+
+## 下一步
+
+- [快速开始：第一个工作流](/zh/docs/get-started/quickstart)：在自己的仓库里初始化项目，跑通一个只新增文件、不改动已有代码的工作流。
+- [让 Agent 帮你编排](/zh/docs/get-started/let-your-agent-orchestrate)：不想手写工作流文件时，把目标交给装有 CodeDAG Guide 插件的 Claude Code 或 Codex。

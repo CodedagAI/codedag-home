@@ -23,7 +23,7 @@ Both files are JSONC, which is standard JSON plus `//` and `/* */` comments. Eve
 
 If a file can't be parsed, or one of the five fields described below has an invalid value, every command that needs to read project settings, such as validation and submission, fails instead of falling back to the default configuration and carrying on.
 
-A misspelled field name doesn't keep the other fields from taking effect. Field names are case-sensitive, and CodeDAG skips keys it doesn't recognize. `cdg dag validate{:sh}` and the validation at submission give one `unsupported-setting` warning for each file that contains such keys, listing the unrecognized keys and all the supported field names. The warning doesn't fail validation. At submission, you confirm the warning once and the submission continues.
+A misspelled field name doesn't keep the other fields from taking effect. Field names are case-sensitive, and CodeDAG skips keys it doesn't recognize. `cdg dag validate{:sh}` and the validation at submission report an `unsupported-setting` warning for them, without failing validation.
 
 ## When the same field is set more than once [#precedence]
 
@@ -105,7 +105,7 @@ Use this field only for a deliberate restriction, for example when the team has 
 
 When it's omitted, all supported agents can be used, and a newly installed agent works right away. When you no longer want the restriction, delete the field rather than leaving an empty array.
 
-This list has nothing to do with which agents are installed on this computer. Validation and submission run a separate installation check: if the command for an agent that the workflow actually uses isn't on your PATH, they report an `agent-not-installed` error. See [Submission rejected](/docs/troubleshooting/troubleshooting#submit-rejected).
+This list has nothing to do with which agents are installed on this computer. Validation and submission run a separate installation check: if the command for an agent that the workflow actually uses isn't on your `PATH`, they report an `agent-not-installed` error. To fix it, install that agent or switch to one that's already installed: update any explicit `agent` or `mergeConflictAgent` in the workflow file, and for tasks that omit `agent` and use the default agent, update [`defaultAgent`](#default-agent) in your local settings.
 
 ### defaultAgent [#default-agent]
 

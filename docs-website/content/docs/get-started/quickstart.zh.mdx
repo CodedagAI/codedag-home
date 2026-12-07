@@ -6,7 +6,7 @@ icon: Rocket
 
 ## 你将完成什么
 
-你要写的工作流有两个任务，前后相连。任务 1 读取你最近一周与 Claude Code 或 Codex 的对话记录，写一份 HTML 报告，分析你现在怎样用 Agent 做开发、哪些工作适合交给 CodeDAG，并为每个场景附上一份可以直接使用的工作流文件。任务 2 换一个 Agent 审查这份报告：两个 Agent 都装了就用另一个，只装了一个就换一个模型。它会留下一份审查意见和一份重写后的报告。两份报告写好后都会在浏览器里自动打开。三份文件都写在 `docs/codedag-reports/run-<序号>/` 下：第一次运行是 `run-1`，再运行一次就新建 `run-2`，不覆盖上一次的结果。
+你要写的工作流有两个任务，前后相连。任务 1 读取你最近一周与 Claude Code 或 Codex 的对话记录，写一份 HTML 报告，分析你现在怎样用 Agent 做开发、哪些工作适合交给 CodeDAG，并为每个场景附上一份可以直接使用的工作流文件。任务 2 换一个 Agent 审查这份报告：两个 Agent 都装了就用另一个，只装了一个就换一个模型。它会留下一份审查意见和一份重写后的报告。报告和审查意见都写在 `docs/codedag-reports/run-<序号>/` 下：第一次运行是 `run-1`，再运行一次就新建 `run-2`，不覆盖上一次的结果。
 
 export const firstRunChart = `flowchart LR
   t1["任务 1<br/>分析最近一周的 Agent 对话<br/>写出报告"] --> t2["任务 2<br/>换一个模型审查<br/>写出审查意见与重写版"]`;
@@ -29,7 +29,7 @@ export const firstRunChart = `flowchart LR
 
 这个工作流不会动你的代码，因为它使用共享工作区模式（`shared-workspace`）：任务直接在你当前的工作目录里运行，CodeDAG 不创建分支、不合并、不提交。任务 Agent 具体写哪些文件由 prompt 决定，本例的 prompt 只允许它新建一个目录和其中的报告文件。CodeDAG 默认的隔离分支模式会为每个任务建分支并提交，留到[第二个工作流](/zh/docs/get-started/second-workflow)再体验；两种执行模式的区别见[执行模式](/zh/docs/concepts/workspaces-and-branches#execution-modes)。
 
-运行这个工作流会消耗 2 点 CodeDAG 额度，每个任务 1 点。所需时间主要取决于要读的对话记录有多少和所用的模型，任务 1 的 prompt 已经限定只抽样读 20 个左右的会话。
+运行这个工作流会消耗 2 点 CodeDAG 额度，每个任务 1 点。每个任务一般要 5 到 10 分钟；任务 2 要等任务 1 完成后才开始，所以整个工作流通常要 15 到 20 分钟。具体时间取决于要读的对话记录有多少和所用的模型，任务 1 的 prompt 已经限定只抽样读 20 个左右的会话。
 
 <Callout type="info">
 不想手写 YAML 的话，可以让 Agent 替你写。如果你的 Claude Code 或 Codex 装了 CodeDAG Guide 插件（第 1 步会问你是否安装），把本节描述的两个任务交给它，它会写出同样的工作流，并替你提交和跟踪进度，做法见[让 Agent 帮你编排](/zh/docs/get-started/let-your-agent-orchestrate)。亲手写一遍的好处是，以后你能看懂并修改 Agent 写出来的工作流。
@@ -39,7 +39,11 @@ export const firstRunChart = `flowchart LR
 
 - **装好 CodeDAG 和 Agent。** 已完成[安装与登录](/zh/docs/get-started/installation)，并且 Claude Code 或 Codex 至少有一个能正常使用。
 - **选一个有提交的 Git 仓库。** 终端位于任意一个已有提交的 Git 仓库的根目录。工作流启动时要以当前提交为起点，还没有任何提交的新仓库无法启动。
-- **让 Claude Code 能读仓库以外的文件。** 用 Claude Code、并且没有让它在 auto 模式下读过仓库以外的文件时才需要。本教程的任务要读仓库以外的对话记录，Claude Code 第一次这样读取时会问一次是否允许，留到任务运行时才出现的话，任务会停下来等你。如果想避免，可以提前在终端里运行一次 `claude --permission-mode auto{:sh}`，让它读一个仓库以外的文件，出现询问时选择 “Yes, and keep allowing any reads outside the working directories” 后退出，见[提前允许 Claude Code 读取工作目录以外的文件](/zh/docs/guides/agents-and-permission-modes#allow-outside-reads)。
+- **用 Claude Code 时，先回答一次读取仓库以外文件的询问。**
+  - **做法：**
+    1. 在终端里运行 `claude --permission-mode auto{:sh}`，让它“用 Glob 工具列出 `~/.claude/projects` 下的目录”。
+    2. 出现询问时，选择 “Yes, and keep allowing any reads outside the working directories”，然后退出。以后这台电脑上不再询问；如果没有出现询问，说明你以前已经这样回答过。
+  - **原因：** 本教程的任务要读取仓库以外的对话记录。Claude Code 在 `auto` 模式下第一次用 Read、Glob 这类文件工具读取工作目录以外的文件时，会问一次是否允许，任务会停在这个询问上等你。回答允许并不放宽它原有的权限：`auto` 模式本来就会直接读取工作目录以外的文件，这个询问只在第一次出现。
 
 ## 1. 初始化项目 [#init-project]
 
@@ -49,7 +53,7 @@ export const firstRunChart = `flowchart LR
 cdg init
 ```
 
-如果还没登录，`cdg init` 会先打开浏览器让你登录。之后它会依次问几个问题：
+如果还没登录，`cdg init{:sh}` 会先打开浏览器让你登录。之后它会依次问几个问题：
 
 1. `Select your repository setup method`：选 `4. I don't need concurrent tasks, only sequential execution`。本教程的两个任务先后执行，只用主仓库就够了；并行执行需要的副本工作区，在第二个工作流里再准备。
 2. `Which agent would you like to set as the default for this project?`：只有 Claude Code 和 Codex 都装了才会问，任选一个即可。默认 Agent 只决定没写 `agent` 字段的任务由谁执行，而本教程的每个任务都写明了。
@@ -260,7 +264,7 @@ tasks:
 
 “只有 Codex”的版本里，任务 1 用 Codex 的默认模型，任务 2 指定了 `gpt-6-sol`，目的只是让两个任务用不同的模型。Codex 的模型列表更新较快，如果这个名字在你的账号里不可用，换成 Codex 的 `/model` 菜单里另一个模型即可。
 
-这个文件只用到八个字段，除 `executionMode` 属于整个工作流外，其余都写在每个任务下面：
+三个版本一共只用到八个字段，除 `executionMode` 属于整个工作流外，其余都写在每个任务下面：
 
 | 字段 | 在这个工作流里的作用 |
 |---|---|
@@ -270,13 +274,13 @@ tasks:
 | `prompt` | 任务 Agent 会话收到的第一条消息，也是它从工作流里得到的全部指令。 |
 | `dependencies` | 这个任务要等哪些任务完成并被接受后才开始。任务 2 写的是 `[1]`。 |
 | `agent` | 由哪个 Agent 执行：`claude` 指 Claude Code，`codex` 指 Codex。 |
-| `mode` | 任务 Agent 的权限模式。本例两个 Agent 都写 `auto`：常规操作直接执行，有风险的操作由 Agent 自带的自动审查把关，任务运行中一般不会停下来等你审批。 |
+| `mode` | 任务 Agent 的权限模式。本例的任务都写 `auto`：常规操作直接执行，有风险的操作由 Agent 自带的自动审查把关，任务运行中一般不会停下来等你审批。 |
 | `model` | 原样传给 Agent 的模型名。不写时用 Agent 自己配置的默认模型。 |
 
 任务 2 的 prompt 里写明了报告的路径，这一句不能省：两个任务是两个互不相通的会话，任务 2 看不到任务 1 的对话，只能读到任务 1 留在仓库里的文件。所有字段的完整说明见[工作流文件参考](/zh/docs/reference/workflow-file)。
 
 <Callout type="info">
-`auto` 让 Agent 用自带的自动审查代替你逐项批准。在 Claude Code 里，它就是 Claude Code 自己的 auto 权限模式，由安全分类器在后台审查操作；在 Codex 里，它相当于 Codex 的 Approve for me 权限，Codex 在只能写入工作区的沙箱里运行，要越出沙箱时先交给自动审查。安全的操作直接执行，有风险的会被拦下，少数情况下任务仍会停下来等你应答，做法见第 4 步。想让工作流在没人看着的时候也能一路跑完，要换成完全授权，各授权档的取舍见[决定无人值守还是有人值守](/zh/docs/guides/agents-and-permission-modes#unattended-or-attended)。
+`auto` 让 Agent 用自带的自动审查代替你逐项批准：安全的操作直接执行，有风险的会被拦下，Agent 收到拒绝后会换一种做法继续。在 Claude Code 里，它就是 Claude Code 自己的 auto 权限模式，由安全分类器在后台审查操作，少数情况下任务仍会停下来等你应答，做法见第 4 步。在 Codex 里，它相当于 Codex 的 Approve for me 权限：Codex 在只能写入工作区的沙箱里运行，要越出沙箱时交给自动审查决定，不会停下来等你。各授权档适合什么场景，见[决定无人值守还是有人值守](/zh/docs/guides/agents-and-permission-modes#unattended-or-attended)。
 </Callout>
 
 ## 3. 校验并提交
@@ -308,11 +312,11 @@ Queue position:
 📊 Following logs... (Ctrl+C to detach logs, Ctrl+\ to kill current workflow)
 ```
 
-`--attach` 让这个终端接着滚动显示两个任务的日志，每一行都以任务编号和时间开头。按 Ctrl+C 只是让终端不再跟随日志，工作流会在后台继续执行，关掉终端也不影响它。
+`--attach` 让这个终端接着显示两个任务的日志。按 Ctrl+C 只是让终端不再跟随日志，关掉终端也一样，工作流都会在后台继续执行。
 
 ## 4. 观察执行
 
-另开一个终端，进入同一个仓库，就可以查看进度。先用 `cdg status{:sh}` 看整个项目：`first-run` 出现在 `Submitted Workflows` 一组，状态是 `[in-progress] [working]`；`Planning Workflows` 一组里的 `untitled_dag.yaml` 就是初始化生成的那个模板。
+另开一个终端，进入同一个仓库，就可以查看进度。先用 `cdg status{:sh}` 看整个项目：`first-run` 出现在 `Submitted Workflows` 一组，状态是 `[in-progress] [working]`；`Planning Workflows` 一组里的 `untitled_dag.yaml` 是 `cdg init{:sh}` 生成的工作流模板，不用管它。
 
 想看工作流里每个任务的情况，运行：
 
@@ -323,13 +327,14 @@ cdg dag status first-run --watch
 任务 1 执行期间，看板是这样的：
 
 ```bash title="Terminal"
-[TZ: +08:00] 2026-10-08 10:02:15
+[TZ: -04:00] 2026-09-30 10:02:15
 
 Workflow: .codedag/dags/first-run.yaml
   Phase: 📤 submitted
   Queue Position: 1
   Status: 🟢 in-progress
   Substatus: working
+  Workspace: /Users/you/my-app
 
 Submitted Tasks (2):
   🟢 [in-progress] [working]  Task 1: 分析最近一周的 Agent 对话
@@ -338,7 +343,7 @@ Submitted Tasks (2):
 Progress: 0/2 tasks completed (0%)
 ```
 
-每个任务一行，先是状态，再是子状态。`[in-progress] [working]` 表示任务 Agent 正在工作；`[pending] [blocked]` 表示任务在等上游，任务 2 要等任务 1 完成并被接受之后才会启动。任务 1 做完时，状态先变成 `done`，随即被自动接受，移到看板下方的 `Reviewed Tasks` 一组，显示为 `[auto-accepted]`；紧接着任务 2 变成 `[in-progress] [working]`。`--watch` 会一直刷新，直到工作流结束。看板上其他状态的含义见[状态含义](/zh/docs/reference/states)。
+每个任务一行，先是状态，再是子状态。`[in-progress] [working]` 表示任务 Agent 正在工作；`[pending] [blocked]` 表示任务在等上游，任务 2 要等任务 1 完成并被接受之后才会启动。任务 1 完成后随即被自动接受，移到看板下方的 `Reviewed Tasks` 一组，任务 2 接着开始。看板上其他状态的含义见[状态含义](/zh/docs/reference/states)。
 
 如果第 3 步没有加 `--attach`，或者已经按 Ctrl+C 离开了日志，可以用 `cdg dag logs first-run -f{:sh}` 重新跟随日志。
 
@@ -346,25 +351,25 @@ Progress: 0/2 tasks completed (0%)
 
 ## 5. 读结果
 
-两个任务都完成后，工作流被自动接受。如果第 3 步的终端还在跟随日志，它会随之结束，最后一行是：
+两个任务都完成后，工作流被自动接受。第 4 步的看板随之停止刷新、自动退出；如果第 3 步的终端还在跟随日志，它也会结束，最后一行是：
 
 ```bash title="Terminal"
 ✔ Workflow auto-accepted: .codedag/dags/first-run.yaml
 ```
 
-两份报告各自写好时，已经在你的默认浏览器里打开：先是任务 1 的第一版，然后是任务 2 的重写版。文件都在 `docs/codedag-reports/run-1/` 下；以前运行过这个教程的话，看序号最大的那个目录：
+结果都在 `docs/codedag-reports/run-1/` 下；以前运行过这个教程的话，看序号最大的那个目录：
 
 - `workflow-review.html`：任务 1 写的报告。
 - `workflow-review-comments.md`：任务 2 的审查意见。
 - `workflow-review-v2.html`：任务 2 重写后的报告。
 
-如果浏览器没有打开，任务会按 prompt 里的兜底要求，在同一目录另写一份同名的 `.md` 文件，可以直接在终端或编辑器里读。
+由 Claude Code 执行的任务写完报告后，会在你的默认浏览器里打开它。由 Codex 执行的任务一般不会打开浏览器：它在沙箱里运行打开浏览器的命令会失败，随后按 prompt 里的兜底要求，在同一目录另写一份内容相同的 `.md` 文件（`workflow-review.md` 或 `workflow-review-v2.md`）。这时直接读 `.md`，或者自己用浏览器打开对应的 HTML 文件。
 
 建议先读审查意见，再读重写版。审查意见指出了第一版哪里证据不足或判断有误，带着它读 v2，更容易看出每处改动的依据。
 
-报告第 2 部分的每个场景都附有一份工作流文件，第一份直接展开，其余的点击后展开，都可以一键复制。想试其中一个，把它存成 `.codedag/dags/` 下的 YAML 文件，先用 `cdg dag validate{:sh}` 校验，通过后再提交。这些文件由 Agent 生成，提交之前先读一遍它的 prompt 和权限模式。
+报告第 2 部分的每个场景都附有一份工作流文件。想试其中一个，把它存成 `.codedag/dags/` 下的 YAML 文件，先用 `cdg dag validate{:sh}` 校验，通过后再提交。这些工作流文件由 Agent 生成，提交之前先读一遍其中的 prompt 和权限模式。
 
-这些文件没有被提交。共享工作区模式下，任务的产出直接留在你的工作目录里，你原来未提交的改动保持原样。要不要提交由你决定。报告里可能概括了你其他项目的对话，提交或分享之前先通读一遍。
+CodeDAG 不会替你把这几份报告提交进 Git。共享工作区模式下，任务的产出直接留在你的工作目录里，你原来未提交的改动保持原样，要不要提交由你决定。报告里可能概括了你其他项目的对话，提交或分享之前先通读一遍。
 
 ## 你刚刚经历了什么
 

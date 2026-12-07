@@ -51,7 +51,7 @@ flowchart LR
 5. **Merge into the integration branch.** Once every task has passed review, CodeDAG merges their results into the workflow's [integration branch](/docs/concepts/workspaces-and-branches#branches). The workflow as a whole then goes through one review of its own, which is also auto-accepted by default. After that, you decide whether to merge into the main branch and whether to merge directly or open a pull request, and you do it yourself.
 
 <Callout type="info">
-CodeDAG never commits to your main branch, and it never pushes to or pulls from your remote repository. By default, though, it switches your repository to each task branch while the workflow runs, and when the workflow finishes, your repository is left on the integration branch rather than the branch you started on.
+CodeDAG doesn't commit to your main branch, and it doesn't push to or pull from your remote repository. By default, though, it switches your repository to each task branch while the workflow runs, and when the workflow finishes, your repository is left on the integration branch rather than the branch you started on.
 </Callout>
 
 ## What it's good for, and what it isn't

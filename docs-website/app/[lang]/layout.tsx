@@ -1,9 +1,9 @@
 import '../global.css';
 import type { Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { Geist, Geist_Mono } from 'next/font/google';
 import { NextProvider } from 'fumadocs-core/framework/next';
 import { TreeContextProvider } from 'fumadocs-ui/contexts/tree';
+import { fontVariables } from '@/app/fonts';
 import { baseUrl, createMetadata } from '@/lib/metadata';
 import { source } from '@/lib/source';
 import { Body } from '@/app/layout.client';
@@ -30,16 +30,6 @@ export const metadata = createMetadata({
     ],
     apple: [{ url: '/apple-icon.png', sizes: '180x180', type: 'image/png' }],
   },
-});
-
-const geist = Geist({
-  variable: '--font-sans',
-  subsets: ['latin'],
-});
-
-const mono = Geist_Mono({
-  variable: '--font-mono',
-  subsets: ['latin'],
 });
 
 export const viewport: Viewport = {
@@ -72,7 +62,7 @@ export default async function RootLayout({
   return (
     <html
       lang={HTML_LANG[lang] ?? 'en'}
-      className={`${geist.variable} ${mono.variable}`}
+      className={fontVariables}
       suppressHydrationWarning
     >
       <Body>

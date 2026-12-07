@@ -72,7 +72,7 @@ git merge cdg/<工作流名>/t<任务 ID>-<标题>
 
 ## 想再运行一次 [#run-again]
 
-已经审核结束的工作流不能原样再提交，`cdg dag submit{:sh}` 会提示它处在 `reviewed` 阶段。先清除它的审核记录，让它回到 `planning`，再提交：
+已经审核结束的工作流不能原样再提交，要先清除它的审核记录，让它回到 `planning`，再提交：
 
 ```bash title="Terminal"
 cdg dag review clear <工作流名>
@@ -81,7 +81,7 @@ cdg dag submit <工作流名>
 
 重新提交是一次新的执行。它按提交这一刻的工作流文件运行；开始执行时，它按任务数重新消耗 CodeDAG 额度，具体规则见[什么时候扣除额度](/zh/docs/account/credits-and-subscription#when-deducted)。还在队列中的工作流不能直接清除，要先给出工作流级的审核结论，步骤见[修改已提交的工作流](/zh/docs/reference/cli/validate-and-submit#modify-submitted)。
 
-提交之前，先确认新的执行从哪里开始。没写 `baseRef` 时，它从主仓库此刻检出的提交开始：主仓库还停在上一次的集成分支上，或者你已经把上一次的结果合入了 `main`，新的执行都会在上一次的结果之上进行，任务面对的是已经改过的代码。想基于原来的代码重做，就在合入之前先运行 `git checkout main`，或者在工作流文件里写上 `baseRef: main`。
+提交之前，先确认新的执行从哪里开始：重新提交不会自动回到上一次的起点，没写 `baseRef` 时，它从开始执行时主仓库检出的提交开始（主仓库默认停在上一次的集成分支上）。如果想基于上一次改动之前的代码重做，先让主仓库回到上一次改动之前的状态（未合入时切回原分支，已合入时先用 Git 撤销上次改动），或者用 [`baseRef`](/zh/docs/reference/workflow-file#base-ref) 显式指定起点。
 
 上一次执行留下的分支还在时，新一次执行的分支名会带上开始执行时的时间，以免重名，例如 `cdg/add-notes-20260930-105924/integration`。工作流的名字不变，命令里仍然写 `add-notes`。
 
@@ -116,7 +116,7 @@ cdg dag submit feature
 
 **另写一个新的工作流。** 把要做的任务写进一个新的工作流文件单独提交。原来的上游任务不在新工作流里，所以不能写进 `dependencies`；但它们的结果已经在起点里，只需在 prompt 里指名要读的文件。新工作流是另一个工作流，所以不用等原来的工作流审核结束就能提交。
 
-两种做法都要让这次执行从已经接受的结果开始。这是因为提交前接受一个任务，只是让它这次不执行，并不会把它上一次的结果带进来。不写 `baseRef` 时，执行从主仓库此刻检出的提交开始。所以，如果主仓库还停在上一次的集成分支上，或者你已经把结果合入 `main` 并切了回去，这次执行就在这些结果之上接着做。也可以写 `baseRef: cdg/<工作流名>/integration`，明确指定从集成分支开始。反过来，起点仍是原来的 `main` 时，要做的任务就看不到上游已经接受的结果。
+两种做法都要确保本次执行的起点包含已经接受的结果——提交前接受一个任务只是让它这次不执行，并不会自动把它上一次的结果带进来。提交前保持主仓库停在包含这些结果的提交上，或者直接写 `baseRef: cdg/<工作流名>/integration` 指定从上一次的集成分支开始。
 
 工作流还在执行，只是做到一半很难继续时，先收下已经完成的结果（步骤见[工作流做到一半，很难继续](/zh/docs/troubleshooting/troubleshooting#start-over)），再按上面的做法接着做。
 
@@ -126,7 +126,7 @@ cdg dag submit feature
 
 ### 删除分支
 
-一个工作流留下的分支都以 `cdg/<工作流名>/` 开头，包括任务分支、集成分支，以及 `cdg/<工作流名>/snapshots/` 下的快照分支。Git 不允许删除正被某个工作区检出的分支，而工作流结束后，主仓库停在集成分支上，每个 worktree 副本停在它最后执行的任务分支上，所以要先让它们离开这些分支，否则删除时会看到 `cannot delete branch ... used by worktree` 的报错：
+一个工作流留下的分支都以 `cdg/<工作流名>/` 开头，包括任务分支、集成分支，以及 `cdg/<工作流名>/snapshots/` 下的快照分支。工作流结束后，主仓库停在集成分支上，每个 worktree 副本停在它最后执行的任务分支上，所以删除之前，要先让它们离开这些分支：
 
 ```bash title="Terminal"
 git checkout main
@@ -147,7 +147,7 @@ git branch --list 'cdg/<工作流名>/*' --format='%(refname:short)' | xargs git
 
 ### 删除旧日志
 
-每个工作流的日志写在 `.codedag/local/logs/` 下的一个 `.log` 文件里，路径见[日志文件位置](/zh/docs/reference/branches-and-files#log-files)，重新运行时接着追加在同一个文件末尾。不再需要时直接删除这个文件即可。
+每个工作流的日志写在主仓库的 `.codedag/local/logs/` 下，路径与工作流文件在 `.codedag/dags/` 下的路径相同，只是扩展名换成 `.log`，例如 `.codedag/dags/add-notes.yaml` 的日志是 `.codedag/local/logs/add-notes.log`。重新运行时，日志接着追加在同一个文件末尾，不再需要时直接删除这个文件即可。
 
 ### 移除不再使用的副本
 
@@ -158,7 +158,7 @@ git worktree remove ../<项目名>-wt-1
 cdg init
 ```
 
-重新初始化时怎样保留已有的配置，见[重新初始化与保留已有配置](/zh/docs/reference/cli/init#reinitialize)。
+重新初始化时，副本方式照常选 `1. I have set up git worktrees for this project`，再在列出的 worktree 中勾选还要用的那些，登记的副本会按这一次的勾选整体更新；一个 worktree 都不剩时，改选 `4. I don't need concurrent tasks, only sequential execution`。问到已有文件怎样处理时选 `3. Keep All`，已有的设置保持不变。
 
 ## 共享工作区模式下怎样收口 [#shared-workspace]
 

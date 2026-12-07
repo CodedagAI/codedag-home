@@ -23,7 +23,7 @@ icon: Settings
 
 文件无法解析，或者下文五个字段中有取值不合法的字段时，校验、提交等需要读取项目设置的命令都会失败，不会退回默认配置继续执行。
 
-字段名写错不影响其余字段生效：字段名区分大小写，CodeDAG 不认识的键会被跳过，`cdg dag validate{:sh}` 和提交时的校验为每个含这种键的文件给出一条 `unsupported-setting` 警告，列出写错的键和全部支持的字段名。警告不会让校验失败，提交时按警告确认一次即可继续。
+字段名写错不影响其余字段生效。字段名区分大小写，CodeDAG 不认识的键会被跳过；`cdg dag validate{:sh}` 和提交时的校验对此给出 `unsupported-setting` 警告，校验不会因此失败。
 
 ## 同一个字段设置了多次 [#precedence]
 
@@ -105,7 +105,7 @@ icon: Settings
 
 不写它时，全部受支持的 Agent 都可以使用，新安装的 Agent 直接就能用。不想再限制时，删掉这个字段，不要留一个空数组。
 
-这个列表与这台电脑装了哪几家 Agent 无关。校验和提交另有一项独立的安装检查：工作流实际用到的 Agent 命令不在 PATH 中时，报 `agent-not-installed` 错误，见[提交被拒绝](/zh/docs/troubleshooting/troubleshooting#submit-rejected)。
+这个列表与这台电脑装了哪几家 Agent 无关。校验和提交另有一项独立的安装检查：工作流实际用到的 Agent 命令不在 `PATH` 中时，报 `agent-not-installed` 错误。这时装上这个 Agent，或者改用已安装的 Agent：任务写明的 `agent` 和 `mergeConflictAgent` 在工作流文件里改；没写 `agent` 的任务用的是默认 Agent，改本机设置里的 [`defaultAgent`](#default-agent)。
 
 ### defaultAgent [#default-agent]
 

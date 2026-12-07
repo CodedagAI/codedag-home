@@ -6,7 +6,7 @@ icon: Rocket
 
 ## What you'll do
 
-You'll write a workflow with two tasks that run one after the other. Task 1 reads the past week of your conversation history with Claude Code or Codex and writes an HTML report. The report analyzes how you use agents for development today and which kinds of work are a good fit for CodeDAG, and it includes a ready-to-use workflow file for each scenario. Task 2 has a different agent review that report: the other agent if you have both installed, or a different model if you have only one. It leaves behind a set of review comments and a rewritten report. Both reports open in your browser automatically once they're written. All three files go in `docs/codedag-reports/run-<number>/`. The first run writes to `run-1`, and the next run creates `run-2`, so earlier results are never overwritten.
+You'll write a workflow with two tasks that run one after the other. Task 1 reads the past week of your conversation history with Claude Code or Codex and writes an HTML report. The report analyzes how you use agents for development today and which kinds of work are a good fit for CodeDAG, and it includes a ready-to-use workflow file for each scenario. Task 2 has a different agent review that report: the other agent if you have both installed, or a different model if you have only one. It leaves behind a set of review comments and a rewritten report. The reports and review comments go in `docs/codedag-reports/run-<number>/`. The first run writes to `run-1`, and the next run creates `run-2`, so earlier results aren't overwritten.
 
 export const firstRunChart = `flowchart LR
   t1["Task 1<br/>Analyze the past week of agent conversations<br/>Write the report"] --> t2["Task 2<br/>Review with a different model<br/>Write review comments and a rewrite"]`;
@@ -29,7 +29,7 @@ export const firstRunChart = `flowchart LR
 
 This workflow doesn't touch your code because it uses shared-workspace mode (`shared-workspace`). Tasks run directly in your current working directory, and CodeDAG doesn't create branches, merge, or commit. The prompt decides which files a task agent writes, and the prompts in this example let it create only one new directory and the report files inside it. CodeDAG's default isolated-branches mode creates a branch for each task and commits its work. You'll try that in the [second workflow](/docs/get-started/second-workflow). For how the two execution modes differ, see [Execution modes](/docs/concepts/workspaces-and-branches#execution-modes).
 
-Running this workflow uses 2 CodeDAG credits, 1 per task. How long it takes depends mostly on how much conversation history there is to read and which model you use. The prompt for task 1 already limits it to a sample of about 20 sessions.
+Running this workflow uses 2 CodeDAG credits, 1 per task. Each task typically takes 5 to 10 minutes, and because task 2 doesn't start until task 1 finishes, the whole workflow usually takes 15 to 20 minutes. The exact time depends on how much conversation history there is to read and which model you use. The prompt for task 1 already limits it to a sample of about 20 sessions.
 
 <Callout type="info">
 If you'd rather not write YAML by hand, an agent can write it for you. Give the two tasks described in this section to Claude Code or Codex with the CodeDAG Guide plugin installed (step 1 asks whether to install it), and it writes the same workflow, submits it, and tracks progress for you. See [Let Your Agent Orchestrate](/docs/get-started/let-your-agent-orchestrate). Writing one yourself pays off later, though: you'll be able to read and edit the workflows an agent writes.
@@ -39,7 +39,11 @@ If you'd rather not write YAML by hand, an agent can write it for you. Give the 
 
 - **Install CodeDAG and an agent.** Complete [Installation and Sign-In](/docs/get-started/installation), and make sure at least one of Claude Code or Codex is working.
 - **Pick a Git repository that has commits.** Open your terminal at the root of any Git repository that has at least one commit. A workflow uses the current commit as its base when it starts, so it can't start in a new repository that has no commits yet.
-- **Let Claude Code read files outside the repository.** You need this only if you use Claude Code and have never let it read a file outside the repository in auto mode. The tasks in this tutorial read conversation history that is stored outside the repository, and Claude Code asks for permission the first time it does that. If the question first comes up while a task is running, the task stops and waits for you. To avoid that, run `claude --permission-mode auto{:sh}` in a terminal ahead of time, have it read a file outside the repository, choose "Yes, and keep allowing any reads outside the working directories" when it asks, and then exit. See [Allow Claude Code to read files outside the working directory in advance](/docs/guides/agents-and-permission-modes#allow-outside-reads).
+- **If you use Claude Code, answer the prompt for reading files outside the repository once.**
+  - **How:**
+    1. Run `claude --permission-mode auto{:sh}` in a terminal and ask it to "use the Glob tool to list the directories under `~/.claude/projects`".
+    2. When it asks, choose "Yes, and keep allowing any reads outside the working directories", then exit. It won't ask again on this machine. If no prompt appears, you've already answered it before.
+  - **Why:** The tasks in this tutorial read conversation history stored outside the repository. The first time Claude Code in `auto` mode uses a file tool such as Read or Glob to read outside the working directory, it asks whether to allow it, and a running task stops and waits for you on that prompt. Allowing it doesn't widen its permissions: `auto` mode already reads files outside the working directory directly, and this prompt appears only the first time.
 
 ## 1. Initialize the project [#init-project]
 
@@ -49,7 +53,7 @@ From the repository root, run:
 cdg init
 ```
 
-If you aren't signed in yet, `cdg init` opens your browser so you can sign in first. It then asks a few questions in order:
+If you aren't signed in yet, `cdg init{:sh}` opens your browser so you can sign in first. It then asks a few questions in order:
 
 1. `Select your repository setup method`: Choose `4. I don't need concurrent tasks, only sequential execution`. The two tasks in this tutorial run one after the other, so the primary repository is all you need. Parallel execution needs replica workspaces, and you'll set those up in the second workflow.
 2. `Which agent would you like to set as the default for this project?`: This question appears only if both Claude Code and Codex are installed. Choose either one. The default agent only determines which agent runs tasks that don't set the `agent` field, and every task in this tutorial sets it.
@@ -260,7 +264,7 @@ tasks:
 
 In the "Codex only" version, task 1 uses Codex's default model and task 2 specifies `gpt-6-sol`, only so that the two tasks use different models. Codex's model list changes often, so if that name isn't available on your account, replace it with another model from Codex's `/model` menu.
 
-This file uses only eight fields. `executionMode` applies to the whole workflow, and the rest are set on each task:
+Across all three versions, only eight fields are used. `executionMode` applies to the whole workflow, and the rest are set on each task:
 
 | Field | What it does in this workflow |
 |---|---|
@@ -270,13 +274,13 @@ This file uses only eight fields. `executionMode` applies to the whole workflow,
 | `prompt` | The first message the task agent's session receives, and the only instructions it gets from the workflow. |
 | `dependencies` | The tasks that must finish and be accepted before this one starts. Task 2 sets it to `[1]`. |
 | `agent` | Which agent runs the task: `claude` for Claude Code, `codex` for Codex. |
-| `mode` | The task agent's permission mode. Both agents use `auto` in this example: routine operations run right away, the agent's built-in automatic review checks risky ones, and a running task generally doesn't stop to wait for your approval. |
+| `mode` | The task agent's permission mode. Every task in this example uses `auto`: routine operations run right away, the agent's built-in automatic review checks risky ones, and a running task generally doesn't stop to wait for your approval. |
 | `model` | The model name, passed to the agent as is. When omitted, the agent uses its own configured default model. |
 
 The prompt for task 2 spells out the path to the report, and that line can't be left out. The two tasks are separate sessions that share nothing: task 2 can't see task 1's conversation and can only read the files task 1 left in the repository. For a full description of every field, see [Workflow File Reference](/docs/reference/workflow-file).
 
 <Callout type="info">
-With `auto`, the agent relies on its built-in automatic review instead of asking you to approve each operation. In Claude Code, this is Claude Code's own auto permission mode, where a safety classifier reviews operations in the background. In Codex, it's equivalent to Codex's "Approve for me" permissions: Codex runs in a sandbox that can write only to the workspace, and anything that needs to go outside the sandbox goes to automatic review first. Safe operations run right away, and risky ones are blocked. In a few cases, a task still stops and waits for your response. Step 4 shows what to do then. For a workflow to run all the way through with nobody watching, switch to full access. For the tradeoffs between access levels, see [Decide between unattended and attended runs](/docs/guides/agents-and-permission-modes#unattended-or-attended).
+With `auto`, the agent relies on its built-in automatic review instead of asking you to approve each operation: safe operations run right away, risky ones are blocked, and when an operation is turned down the agent tries a different approach and keeps going. In Claude Code, this is Claude Code's own auto permission mode, where a safety classifier reviews operations in the background; in a few cases a task still stops and waits for your response, and step 4 shows what to do then. In Codex, it's equivalent to Codex's "Approve for me" permissions: Codex runs in a sandbox that can write only to the workspace, and anything that needs to go outside the sandbox is decided by automatic review, so the task doesn't stop to wait for you. For when to use each access level, see [Decide between unattended and attended runs](/docs/guides/agents-and-permission-modes#unattended-or-attended).
 </Callout>
 
 ## 3. Validate and submit
@@ -308,11 +312,11 @@ Queue position:
 📊 Following logs... (Ctrl+C to detach logs, Ctrl+\ to kill current workflow)
 ```
 
-With `--attach`, this terminal goes on to stream the logs from both tasks, and each line starts with the task number and a timestamp. Pressing Ctrl+C only stops the terminal from following the logs. The workflow keeps running in the background, and closing the terminal doesn't affect it either.
+With `--attach`, this terminal goes on to show the logs from both tasks. Pressing Ctrl+C only stops the terminal from following the logs; closing the terminal does the same, and in either case the workflow keeps running in the background.
 
 ## 4. Watch it run
 
-To check progress, open another terminal and go to the same repository. Start with `cdg status{:sh}` for a view of the whole project. `first-run` appears under `Submitted Workflows` with the status `[in-progress] [working]`. The `untitled_dag.yaml` under `Planning Workflows` is the template that initialization generated.
+To check progress, open another terminal and go to the same repository. Start with `cdg status{:sh}` for a view of the whole project. `first-run` appears under `Submitted Workflows` with the status `[in-progress] [working]`. The `untitled_dag.yaml` under `Planning Workflows` is a workflow template generated by `cdg init{:sh}`, and you can ignore it.
 
 To see each task in the workflow, run:
 
@@ -323,13 +327,14 @@ cdg dag status first-run --watch
 While task 1 is running, the status board looks like this:
 
 ```bash title="Terminal"
-[TZ: +08:00] 2026-10-08 10:02:15
+[TZ: -04:00] 2026-09-30 10:02:15
 
 Workflow: .codedag/dags/first-run.yaml
   Phase: 📤 submitted
   Queue Position: 1
   Status: 🟢 in-progress
   Substatus: working
+  Workspace: /Users/you/my-app
 
 Submitted Tasks (2):
   🟢 [in-progress] [working]  Task 1: Analyze the past week of agent conversations
@@ -338,7 +343,7 @@ Submitted Tasks (2):
 Progress: 0/2 tasks completed (0%)
 ```
 
-Each task gets one line, showing its status and then its substatus. `[in-progress] [working]` means the task agent is working. `[pending] [blocked]` means the task is waiting for upstream: task 2 doesn't start until task 1 finishes and is accepted. When task 1 finishes, its status first changes to `done`. It's then auto-accepted right away and moves to the `Reviewed Tasks` group lower on the board, where it shows as `[auto-accepted]`. Task 2 changes to `[in-progress] [working]` immediately after. `--watch` keeps refreshing until the workflow finishes. For what the other states on the board mean, see [State Meanings](/docs/reference/states).
+Each task gets one line, showing its status and then its substatus. `[in-progress] [working]` means the task agent is working. `[pending] [blocked]` means the task is waiting for upstream: task 2 doesn't start until task 1 finishes and is accepted. As soon as task 1 finishes, it's auto-accepted and moves to the `Reviewed Tasks` group lower on the board, and task 2 starts next. For what the other states on the board mean, see [State Meanings](/docs/reference/states).
 
 If you didn't pass `--attach` in step 3, or you've already pressed Ctrl+C to leave the logs, run `cdg dag logs first-run -f{:sh}` to follow them again.
 
@@ -346,25 +351,25 @@ To see the task agent's own interface, run `cdg task view 1 -w first-run{:sh}` i
 
 ## 5. Read the results
 
-Once both tasks finish, the workflow is auto-accepted. If the terminal from step 3 is still following the logs, it stops at that point, and the last line is:
+Once both tasks finish, the workflow is auto-accepted. The status board from step 4 stops refreshing and exits on its own; if the terminal from step 3 is still following the logs, it stops as well, and its last line is:
 
 ```bash title="Terminal"
 ✔ Workflow auto-accepted: .codedag/dags/first-run.yaml
 ```
 
-Each report opened in your default browser as soon as it was written: first the original from task 1, then the rewrite from task 2. The files are all in `docs/codedag-reports/run-1/`. If you've run this tutorial before, look in the directory with the highest number:
+The results are all in `docs/codedag-reports/run-1/`. If you've run this tutorial before, look in the directory with the highest number:
 
 - `workflow-review.html`: the report task 1 wrote.
 - `workflow-review-comments.md`: task 2's review comments.
 - `workflow-review-v2.html`: the report as rewritten by task 2.
 
-If the browser didn't open, the task follows the fallback in its prompt and writes a `.md` file with the same name in the same directory. You can read it right in your terminal or editor.
+A task run by Claude Code opens its report in your default browser once it's written. A task run by Codex usually doesn't open the browser: running the command to open the browser fails inside its sandbox, so it follows the fallback in the prompt and writes a `.md` file with the same content (`workflow-review.md` or `workflow-review-v2.md`) in the same directory. In that case, read the `.md` file directly, or open the matching HTML file in your browser yourself.
 
 Start with the review comments, then read the rewrite. The comments point out where the first version lacked evidence or got something wrong, and with them in mind, it's easier to see the reason behind each change in v2.
 
-Each scenario in part 2 of the report comes with a workflow file. The first is already expanded, the others expand when you click them, and each can be copied with one click. To try one, save it as a YAML file under `.codedag/dags/`, validate it with `cdg dag validate{:sh}`, and submit it once it passes. An agent generated these files, so read through the prompts and permission modes before you submit one.
+Each scenario in part 2 of the report comes with a workflow file. To try one, save it as a YAML file under `.codedag/dags/`, validate it with `cdg dag validate{:sh}`, and submit it once it passes. An agent generated these workflow files, so read through their prompts and permission modes before you submit one.
 
-The files the tasks wrote haven't been committed. In shared-workspace mode, a task's output stays in your working directory, and any uncommitted changes you already had are left as they were. Whether to commit the files is up to you. The reports may summarize conversations from your other projects, so read them through before you commit or share them.
+CodeDAG doesn't commit these reports to Git for you. In shared-workspace mode, a task's output stays in your working directory, any uncommitted changes you already had are left as they were, and whether to commit the reports is up to you. The reports may summarize conversations from your other projects, so read them through before you commit or share them.
 
 ## What just happened
 

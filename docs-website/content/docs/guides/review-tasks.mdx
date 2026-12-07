@@ -16,17 +16,9 @@ By default, tasks and workflows are auto-accepted when they finish, and the proc
 - **The task left no changes.** In isolated-branches mode, an agent task that finishes without changing a single file stops and waits for you to confirm, even when its gate is open.
 - **The workflow-level gate is closed.** When a workflow sets `dagAutoAccepted: none`, the whole workflow stops and waits for you once every task has a decision and the results have been merged into the integration branch. See [Review the whole workflow: dag review](#dag-review).
 
-`cdg dag status{:sh}` shows which task is waiting for you. Here's the output of `cdg dag status feature{:sh}`. Task 1 sets `autoAccepted: none` and has finished, so it's stopped at `[done] [done]`. Tasks 2 and 3, which depend on it, are stopped at `[pending] [blocked]`, waiting for a decision on it. A task that stopped because it left no changes also has `— zero output, awaiting manual review` at the end of its line.
+`cdg dag status{:sh}` shows which task is waiting for you. Here's the task list in the output of `cdg dag status feature{:sh}`: task 1 sets `autoAccepted: none` and has finished, so it's stopped at `[done] [done]`, while tasks 2 and 3, which depend on it, are stopped at `[pending] [blocked]`, waiting for a decision on it.
 
 ```bash title="Terminal"
-[TZ: -04:00] 2026-09-30 11:07:25
-
-Workflow: .codedag/dags/feature.yaml
-  Phase: 📤 submitted
-  Queue Position: 1
-  Status: 🔘 pending
-  Substatus: blocked
-
 Submitted Tasks (3):
   🔵 [done]        [done]  Task 1: Write the interface contract
   🔘 [pending]     [blocked]  Task 2: Implement the sub function
@@ -35,13 +27,11 @@ Submitted Tasks (3):
 Progress: 1/3 tasks completed (33%)
 ```
 
-If you submitted with [`--attach`](/docs/guides/run-and-monitor#attach), the terminal following the logs stops at this point and shows the review menu right there.
-
 ## Check the result before you review [#check-results]
 
-Before you review a task, look at the changes it left and at its own account of its work. The changes are in the task's workspace, and the account is at the end of the task's log. If you still have questions, you can enter the task's session and ask. The steps below apply to the default isolated-branches mode. For how to check results in shared-workspace mode, see [How does review differ in shared-workspace mode?](#shared-workspace).
+Before you review a task, look at the changes it left and at its own account of its work. The changes are in the task's workspace, and the account is at the end of the task's log. If you still have questions, you can enter the task's session and ask. The steps below apply to the default isolated-branches mode. In shared-workspace mode, both how you check results and which review actions are available differ; see [How does review differ in shared-workspace mode?](#shared-workspace).
 
-While a task is stopped at its gate, its workspace is still on its task branch. The output of `cdg task status 1 -w feature{:sh}` tells you where to look. `Workspace:` is the directory the task ran in, `Branch:` is its task branch, and `Base Commit:` is its [clean baseline](/docs/concepts/workspaces-and-branches#fallback), the commit that already has the upstream results merged in but none of the task's own work.
+While a task is stopped at its gate, its workspace is still on its task branch. Look at the `Workspace:` and `Branch:` lines in `cdg task status 1 -w feature{:sh}` to find where the task ran. The `Base Commit:` line in the same output is its [clean baseline](/docs/concepts/workspaces-and-branches#fallback), the commit that already has the upstream results merged in but none of the task's own work.
 
 CodeDAG commits a task's uncommitted changes to the task branch only when you accept the task. So if the task agent didn't commit anything itself, `git status` and `git diff` in this workspace show all of the task's changes. If it did commit, compare against `Base Commit` to see everything at once, with no upstream results mixed in:
 
@@ -80,7 +70,9 @@ The command takes the form `cdg task review <action> <task-id> -w <workflow>{:sh
 cdg task review accept 1 -w feature
 ```
 
-When you accept a task, CodeDAG commits any uncommitted changes in its workspace to the task branch. The commit message defaults to the task title. If you add a review note with `-m`, the note also serves as the commit message. Accepting is a final decision and can't be changed afterward. For the reason, see [Review decisions can't be changed](/docs/concepts/review-gates#no-undo). If you find a problem with the result only after you've accepted it, see [You find a problem after a task already has a review decision](/docs/troubleshooting/troubleshooting#after-conclusion) for what you can do.
+When you accept a task, CodeDAG commits any uncommitted changes in its workspace to the task branch. The commit message defaults to the task title. If you add a review note with `-m`, the note also serves as the commit message.
+
+Accepting is a final decision and can't be changed during this run. If you find a problem with the result after accepting it, see [You find a problem after a task already has a review decision](/docs/troubleshooting/troubleshooting#after-conclusion) for how to fix it.
 
 ### Edit the result yourself
 
@@ -102,7 +94,7 @@ cdg task review request-changes 1 -w feature -m "Keep the existing function sign
 
 The text you pass with `-m` goes to the task agent as is, so write it the way you'd write a prompt: say what to keep, what to change and how, and what counts as done. Without `-m`, CodeDAG sends a built-in request that has the agent reread the original task, find what it hasn't satisfied yet, and keep working. That's useful when you know the result isn't good enough but can't point to a specific problem.
 
-After you request changes, the task goes back to `working`. Before the agent starts, CodeDAG commits the current changes to the task branch by default, so you can later use `git diff` to see just what the new round changed. To skip that commit, add `--code none`.
+Before the agent starts making changes, CodeDAG commits the current changes to the task branch by default, so you can later use `git diff` to see just what the new round changed. To skip that commit, add `--code none`.
 
 When the changes are finished, the task becomes `done` again and is reviewed once more under its original review setting. If the gate is closed, the task stops and waits for you again, and you can keep requesting changes until you're satisfied. If the gate is open and the task had stopped only because it left no changes, it's auto-accepted this time, now that it has left some.
 
@@ -116,7 +108,7 @@ If you'd rather work through the changes with the agent in a back-and-forth, you
 cdg task review rework 2 -w feature -m "The previous version also changed existing functions along the way. This time, add only sub, handle its arguments as the interface contract specifies, and don't touch any other function."
 ```
 
-The clean baseline keeps the results merged in from upstream tasks, so only this task's own changes are rolled back. For what that means, see [When a result isn't good enough](/docs/concepts/workspaces-and-branches#fallback). The new session receives the original prompt plus all the feedback you've given on this task. Once the rework starts, `cdg task view{:sh}` enters the new session.
+The clean baseline keeps the results merged in from upstream tasks, so only this task's own changes are rolled back. The new session receives the original prompt plus all the feedback you've given on this task.
 
 The previous result stays on the snapshot branch, where you can compare against it or restore the parts that are useful. See [Restore some of the changes from a snapshot](/docs/reference/branches-and-files#restore-from-snapshot). If you're sure you don't need to keep it, add `--code discard` to discard it outright.
 
@@ -136,7 +128,7 @@ If the task has changes, by default CodeDAG first saves them to a snapshot branc
 Use `--downstream` to say what happens to the downstream tasks:
 
 - `proceed`: The downstream tasks run as usual, as if this task didn't exist. They get the results of the canceled task's upstream tasks, without the canceled task's own changes.
-- `hold`: The downstream tasks that directly depend on it stop at `on-hold` and wait for your decision. If you still want them to run, release them with `cdg task recover --below 1 -w feature{:sh}`. If you don't, cancel or defer them in the same way. See [Downstream tasks or workflows put on hold](/docs/troubleshooting/troubleshooting#downstream-hold).
+- `hold`: The downstream tasks that directly depend on it stop at `on-hold` and wait for your decision. If you still want them to run, release them with `cdg task recover --below 1 -w feature{:sh}`. If you don't, cancel or defer them in the same way.
 - `cascade`: Every downstream task that depends on it, directly or indirectly, is canceled along with it and doesn't run.
 
 If you omit `--downstream` and other tasks depend on this one, the command asks you to choose in the terminal.
@@ -169,7 +161,7 @@ cdg task accept --below 1 -w feature
 
 A workflow-level review gives a decision on the results as a whole. After you run `accept`, `cancel`, or `defer`, the workflow enters `reviewed` and leaves the queue, and only then do the workflows behind it start. For how it relates to task-level review, see [Review gates](/docs/concepts/review-gates#review-gate).
 
-A workflow that sets `dagAutoAccepted: none` stops at the gate once every task has a decision and the results have been merged into the integration branch. `cdg status{:sh}` shows it as `[done] [done]`, and in `cdg dag status{:sh}` all the tasks are listed under `Reviewed Tasks`. The integration branch already holds the merged results, so check them there before you give a decision. The output of `cdg dag status{:sh}` includes `Integration Workspace:` (the directory where the integration branch is checked out), `Integration Branch:`, and `Base Commit:` for the workflow's base. Use them to compare the full set of changes, as described in [Check the results on the integration branch](/docs/guides/finish-and-merge#inspect).
+A workflow that sets `dagAutoAccepted: none` stops at the gate once every task has a decision and the results have been merged into the integration branch, showing `[done] [done]` in `cdg status{:sh}`. The integration branch already holds the merged results, so check them there before you give a decision: the `Integration Workspace:` and `Integration Branch:` lines in `cdg dag status{:sh}` tell you where it is, and `Base Commit:` is the workflow's base, which you can diff against to see the full set of changes (see [Check the results on the integration branch](/docs/guides/finish-and-merge#inspect)).
 
 | Command | Results on the integration branch | Later workflows in the queue, when `--downstream` is omitted |
 |---|---|---|
@@ -181,15 +173,11 @@ You can leave out `review` in all three commands, as in `cdg dag accept feature{
 
 <Callout type="warn">Without `--downstream`, `cdg dag review defer{:sh}` defers every workflow behind it in the queue along with it, and none of them run. To defer just this one workflow, set `--downstream proceed` explicitly.</Callout>
 
-Shared-workspace mode has no integration branch. For how workflow-level review differs there, see [How does review differ in shared-workspace mode?](#shared-workspace).
+Shared-workspace mode has no integration branch, so the column on integration branch results above doesn't apply. For the differences, see [How does review differ in shared-workspace mode?](#shared-workspace).
 
 You don't have to wait for the workflow-level gate to use `dag review`. It can end a run at any time. Tasks that already have a decision keep it. Tasks that have run but have no decision yet get the same decision as the workflow, so `cdg dag review accept{:sh}`, for example, accepts them. Tasks that haven't started don't run and get no review result. If tasks are still running, add `-k` to kill them first, or add `-p` to wait until they finish their current step. See [`-k` and `-p`](/docs/reference/cli/review#stop-before-review).
 
 ## Common questions
-
-### What if a task that already has a decision still needs changes?
-
-Once a decision is given, it can't be changed within that run. What you can still fix is the code, not the review decision. Wait for the run to end, deal with the task's changes in Git, and then write the part that needs redoing into a new workflow. For how, see [You find a problem after a task already has a review decision](/docs/troubleshooting/troubleshooting#after-conclusion).
 
 ### How does review differ in shared-workspace mode? [#shared-workspace]
 

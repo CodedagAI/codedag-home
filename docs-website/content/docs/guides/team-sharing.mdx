@@ -20,7 +20,7 @@ Everything in `.codedag/` except the `local/` directory can be committed and sha
 
 ## Push `.codedag` to a remote [#push]
 
-`.codedag` is an ordinary Git repository, and you share it the way you'd share any repository: commit, add a remote, and push. CodeDAG never commits, pushes, or pulls in this repository, so when to sync is up to you.
+`.codedag` is an ordinary Git repository, and you share it the way you'd share any repository: commit, add a remote, and push. CodeDAG doesn't commit, push, or pull in this repository, so when to sync is up to you.
 
 First, create an empty repository on the code hosting platform your team uses. You can name it `<project-name>-codedag`, for example `my-app-codedag`, so it's obvious which project it goes with. Then run the commands below from the project root. `.gitignore` already excludes `local/`, so `git add -A` adds only the files that can be shared:
 
@@ -60,8 +60,8 @@ cdg init
 It asks the following questions in order:
 
 1. **Replica setup (`Select your repository setup method`):** Choose according to how things are set up on your own computer. Replica registration applies only to this computer and isn't shared along with `.codedag`. If you haven't set up any replicas yet, choose `4. I don't need concurrent tasks, only sequential execution`. When you later want tasks to run in parallel, set up replicas by following [Run in Parallel with Workspaces](/docs/guides/parallel-workspaces) and run `cdg init{:sh}` again.
-2. **Default agent:** You're asked only if both Claude Code and Codex are installed, and your choice affects only this computer. If the team has set `defaultAgent` in the shared settings, the team's choice is listed first, marked `(team default)`. Choose it, and when the team later changes the shared settings, your default changes along with them.
-3. **CodeDAG Guide plugin:** For each agent that doesn't have the plugin yet, you're asked once whether to install it. For how the installation scopes differ, see [Installation scopes](/docs/reference/cli/plugin#scopes).
+2. **Default agent:** You're asked only if both Claude Code and Codex are installed, and your choice affects only this computer. If the team has set `defaultAgent` in the shared settings, choose the option marked `(team default)`, and when the team later changes the shared settings, your default changes along with them.
+3. **CodeDAG Guide plugin:** Whether to install the plugin for each agent that doesn't have it yet, and at which scope. For how the scopes differ, see [Installation scopes](/docs/reference/cli/plugin#scopes).
 
 ### 3. Accept Claude Code's full-access warning
 
@@ -75,7 +75,7 @@ Pick one of the team's workflows and validate it, replacing `review-changes` in 
 cdg dag validate review-changes
 ```
 
-Output that starts with `✔ Validation passed:` means this computer can run the workflow.
+If validation passes, this computer can run the workflow.
 
 ### If you've already initialized this repository [#already-initialized]
 
@@ -102,7 +102,7 @@ Shared settings are only the team's defaults, and nothing enforces them. A field
 
 The same workflow file runs separately on each member's computer, and anything in it that depends on one machine's setup can break on another. The two most common culprits are agents and paths.
 
-In a shared workflow, it's best to set `agent` explicitly on every task, and all the more so on tasks that set `mode`. For how, see [Choose an agent](/docs/guides/agents-and-permission-modes#choose-agent). A task without `agent` goes to the project's default agent. If the team has set `defaultAgent` in the shared settings, that's the default for every member. If it hasn't, the default agent is whatever each person chose during initialization, so a task that Claude Code runs on your computer may be run by Codex on a teammate's. The two agents also use different `mode` syntax. `mode: bypassPermissions`, for example, is Claude Code syntax, and a member whose default agent is Codex sees `Invalid codex mode 'bypassPermissions'` when validating the workflow.
+In a shared workflow, it's best to set `agent` (`claude` or `codex`) explicitly on every task, and all the more so on tasks that set `mode`. A task without `agent` goes to the project's default agent. If the team has set `defaultAgent` in the shared settings, that's the default for every member. If it hasn't, the default agent is whatever each person chose during initialization, so a task that Claude Code runs on your computer may be run by Codex on a teammate's. The two agents also use different `mode` syntax. `mode: bypassPermissions`, for example, is Claude Code syntax, and a member whose default agent is Codex sees `Invalid codex mode 'bypassPermissions'` when validating the workflow.
 
 For material that every member's tasks need to read, the safest approach is to commit it to the project repository before the workflow starts. A task can then read it with a relative path, whichever workspace it runs in. An absolute path in a prompt is valid only on your own computer, and material in `.codedag/context/` is the most likely to run into this problem. `.codedag/` exists only in the primary repository, so a task that runs in a replica needs a path that points to the primary repository to read it, and such a path, whether relative or absolute, depends on the directory layout of the machine (see [Background shared by several tasks](/docs/guides/designing-tasks-and-prompts#shared-context)).
 

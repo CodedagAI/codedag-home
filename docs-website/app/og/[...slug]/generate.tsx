@@ -29,7 +29,7 @@ const fontBold = readFile('./lib/og/JetBrainsMono-Bold.ttf').then((data) => ({
  * JetBrains Mono 没有中文、日文的字形。这两种语言的图另加 Noto Sans SC、Noto Sans JP，
  * 西文仍用 JetBrains Mono，它缺的字按 fontFamily 的顺序落到 CJK 字体上。
  * CJK 字体在构建时向 Google Fonts 取子集，只含该语言全部文档标题和描述里的非 ASCII 字符，
- * 每种语言取一次。和根布局用 next/font/google 取 Geist 一样，构建要能访问 Google Fonts；
+ * 每种语言取一次，因此生成 OG 图时构建环境仍需能访问 Google Fonts；
  * 取不到时构建失败，不会生成缺字的图。
  */
 const CJK_FAMILIES: Partial<Record<string, string>> = {

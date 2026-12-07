@@ -6,8 +6,6 @@ icon: Puzzle
 
 `cdg plugin{:sh}` 下有 `install`、`status`、`update`、`uninstall` 四个子命令，分别用来安装、查看、更新和卸载 CodeDAG Guide 插件。插件发布在 GitHub 仓库 `CodedagAI/codedag-plugin-marketplace`。这个仓库在 Claude Code 和 Codex 里都添加为名为 `codedag` 的 marketplace，插件在两家 Agent 里的标识都是 `codedag@codedag`。这几个命令都不需要登录，也不要求当前目录是用 `cdg init{:sh}` 初始化过的项目。插件能做什么、日常怎样管理，见[管理 CodeDAG Guide 插件](/zh/docs/guides/guide-plugin)。
 
-安装和更新只对之后新开的 Agent 会话生效，所以已经开着的会话要先退出，再用 `claude --resume{:sh}` 或 `codex resume{:sh}` 恢复，才能用上新的插件。
-
 ## 选择目标 Agent [#targets]
 
 四个子命令都用下面的选项选择处理哪个 Agent 的插件：
@@ -97,10 +95,10 @@ Codex 有一处会让人意外：在 `/plugins` 里停用插件，改的是用�
 
 ### 版本兼容 [#compatibility]
 
-插件与 CLI 分开发布，版本号不必相同。插件声明它支持的最低 CLI 版本，以及验证过的 CLI 版本，`CLI compatibility` 据此显示本机 CLI 落在哪一档。显示 `compatible` 时不用处理，另外两种显示是：
+插件与 CLI 分开发布，版本号不必相同。插件声明它支持的最低 CLI 版本，以及验证过的 CLI 版本，`CLI compatibility` 据此显示本机 CLI 落在哪一档。除了 `compatible`，还有两种显示：
 
-- **`CLI too old (requires <最低版本> or later)`：** 本机 CLI 低于插件支持的最低版本，要[升级 CLI](/zh/docs/get-started/installation)，否则 Agent 可能用到本机还不支持的命令或参数。
-- **`newer than verified (verified with <已验证版本>)`：** 本机 CLI 比插件验证过的版本新。这时不用处理，因为新版 CLI 会保留已发布插件用到的命令、参数和含义。想让 Agent 知道新版 CLI 增加的用法，更新插件即可。
+- **`CLI too old (requires <最低版本> or later)`：** 要[升级 CLI](/zh/docs/get-started/installation#upgrade)，否则 Agent 可能用到本机还不支持的命令或参数。
+- **`newer than verified (verified with <已验证版本>)`：** 不用处理，因为新版 CLI 会保留已发布插件用到的命令、参数和含义。想让 Agent 知道新版 CLI 增加的用法，更新插件即可。
 
 ## cdg plugin update [#update]
 
@@ -122,7 +120,7 @@ Claude Code 的插件装在其他仓库的 Project 或 Local 范围时，要到�
 cdg plugin update --reset-local-changes
 ```
 
-备份放在 CodeDAG 的全局目录（默认是 `~/.codedag`）下的 `plugin-backups/claude-code/` 或 `plugin-backups/codex/`。每个 Agent 只保留最近的一份备份，下一次备份时就会被覆盖，所以其中还想要的修改要及时移走。想长期保留的编排要求适合写进 CLAUDE.md 或 AGENTS.md，原因见[按自己的习惯定制编排](/zh/docs/guides/guide-plugin#customize)。
+备份放在 CodeDAG 的全局目录（默认是 `~/.codedag`）下的 `plugin-backups/claude-code/` 或 `plugin-backups/codex/`。每个 Agent 只保留最近的一份备份，下一次备份时就会被覆盖，所以其中还想要的修改要及时移走。想长期保留的编排要求适合写进 CLAUDE.md 或 AGENTS.md，因为那里的要求不受插件更新影响。
 
 ## cdg plugin uninstall [#uninstall]
 

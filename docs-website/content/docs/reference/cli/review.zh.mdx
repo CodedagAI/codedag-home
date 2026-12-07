@@ -22,9 +22,9 @@ icon: Table
 
 ```bash title="Terminal"
 cdg task review <动作> <任务> [-w <工作流>] [选项]
-cdg dag review <动作> [<工作流>...] [选项]
+cdg dag review <动作> [工作流...] [选项]
 cdg task review clear <任务> -w <工作流>
-cdg dag review clear <工作流>...
+cdg dag review clear <工作流...>
 ```
 
 任务级的六个动作都可以省去 `review`，例如 `cdg task request-changes 2 -w feature{:sh}`；工作流级的三个动作同样可以简写，例如 `cdg dag accept feature{:sh}`。两个 `clear` 没有简写。
@@ -44,7 +44,7 @@ cdg dag review clear <工作流>...
 |---|---|---|
 | `<任务>` | 任务级各动作与 `clear` | 必填，没有默认值。写一个或多个任务 ID，用空格分隔；或者用任务选择器圈定一组任务 |
 | `-w <工作流>` | 任务级各动作与 `clear` | 任务所在的工作流，也可以写作 `--workflow-file`、`--dag`；省略时为队首工作流。`cdg task review clear{:sh}` 必须写明 |
-| `[<工作流>...]` | 工作流级各动作与 `clear` | 一个或多个工作流，用空格分隔；省略时为队首工作流。`cdg dag review clear{:sh}` 必须写明 |
+| `[工作流...]` | 工作流级各动作与 `clear` | 一个或多个工作流，用空格分隔；省略时为队首工作流。`cdg dag review clear{:sh}` 必须写明 |
 | `--code <方式>` | 除 `clear` 外的全部动作 | `commit`、`snapshot`、`none`、`discard`，见 [--code](#code) |
 | `--downstream <方式>` | `accept`、`cancel`、`defer` | `proceed`、`hold`、`cascade`，见 [--downstream](#downstream) |
 | `-m`、`--message <文字>` | 除 `clear` 外的全部动作 | 审核说明或交给任务 Agent 的要求，见 [-m / --message](#message) |
@@ -78,7 +78,7 @@ cdg dag review clear <工作流>...
 | `hold`（搁置） | 直接依赖它、还没开始的任务停在 `on-hold`，原因为 `downstream-hold`，更下游的任务随之等待。用 `cdg task recover{:sh}` 放开 | 所有还在等待的工作流停在 `on-hold`，原因为 `downstream-hold`。用 `cdg dag recover <工作流>{:sh}` 放开 |
 | `cascade`（级联） | 直接或间接依赖它、还没开始的任务全部得到同样的结论（`cancelled` 或 `deferred`），不再执行 | 后面的工作流全部得到同样的结论，不再执行 |
 
-不写这个选项时，`defer` 默认为 `cascade`；`cancel` 没有默认值，有下游时命令在终端里让你选择，没有下游时按 `proceed` 处理。在脚本或 Agent 的命令工具这类没有交互终端的环境里，这个询问无从回答，命令报错并以退出码 1 结束，不做任何改动，并提示写明 `--downstream` 重试。搁置的下游放开之后怎样继续，见[下游被搁置](/zh/docs/troubleshooting/troubleshooting#downstream-hold)。
+不写这个选项时，`defer` 默认为 `cascade`；`cancel` 没有默认值，有下游时命令在终端里让你选择，没有下游时按 `proceed` 处理。在脚本或 Agent 的命令工具这类没有交互终端的环境里，这个询问无从回答，命令报错并以退出码 1 结束，不做任何改动，所以在这类环境里取消有下游的对象时要写明 `--downstream`。搁置的下游放开之后怎样继续，见[下游被搁置](/zh/docs/troubleshooting/troubleshooting#downstream-hold)。
 
 ### -m / --message [#message]
 
@@ -97,10 +97,10 @@ cdg dag review clear <工作流>...
 
 审核对象还在执行时，用 `-k` 或 `-p` 先让它停下，再执行审核动作。这两个选项适用于任务级的六个动作和工作流级的三个动作，每次只写其中一个；对象没有在执行时，它们不起作用。工作流级命令加上它们，处理的是工作流中所有正在执行的任务。
 
-- **`-k`、`--kill`**：立即中断，效果与 `cdg task kill{:sh}` 或 `cdg dag kill{:sh}` 相同。任务 Agent 手头的工作被打断，会话保留；留下的改动可能只做了一半，接受或提交之前先检查。
-- **`-p`、`--pause`**：先暂停，等任务 Agent 做完手头的工作停下，再执行审核，效果与 `cdg task pause{:sh}` 或 `cdg dag pause{:sh}` 相同。命令最多等 60 秒；到时 Agent 还没停下，命令报错退出，审核没有执行，任务仍在排空（`draining`），等它停下之后再执行一次审核即可，这时不必再加 `-p`。
+- **`-k`、`--kill`：** 立即中断，效果与 `cdg task kill{:sh}` 或 `cdg dag kill{:sh}` 相同。任务 Agent 手头的工作被打断，会话保留；留下的改动可能只做了一半，接受或提交之前先检查。
+- **`-p`、`--pause`：** 先暂停，等任务 Agent 做完手头的工作停下，再执行审核，效果与 `cdg task pause{:sh}` 或 `cdg dag pause{:sh}` 相同。命令最多等 60 秒；到时 Agent 还没停下，命令报错退出，审核没有执行，任务仍在排空（`draining`），等它停下之后再执行一次审核即可，这时不必再加 `-p`。
 
-不加这两个选项时，对象正在执行（`working` 或 `draining`）的话，`accept`、`defer` 和三个继续动作都直接报错，不做任何改动；`cancel` 会在终端里让你选择先中断、先暂停，还是放弃这次审核，没有交互终端时报错并以退出码 1 结束，提示写明 `-k` 或 `-p`。需要不经人工选择就完成取消时，把停下的方式和下游的处理一起写明：
+不加这两个选项时，对象正在执行（`working` 或 `draining`）的话，`accept`、`defer` 和三个继续动作都直接报错，不做任何改动；`cancel` 会在终端里让你选择先中断、先暂停，还是放弃这次审核，没有交互终端时报错并以退出码 1 结束。需要不经人工选择就完成取消时，把停下的方式和下游的处理一起写明：
 
 ```bash title="Terminal"
 # 先中断任务 3，再取消它，依赖它的下游照常执行
@@ -182,7 +182,7 @@ cdg task review defer 2 -w feature --code snapshot --downstream proceed
 cdg dag review defer feature --code snapshot --downstream proceed
 ```
 
-任务级与工作流级的 `defer` 默认都会级联，下游的范围见 [--downstream](#downstream)。快照分支的取回方法见[取回快照中的部分改动](/zh/docs/reference/branches-and-files#restore-from-snapshot)；之后要接着做被推迟的部分，把它写进新的工作流，见[只补做其中几个任务](/zh/docs/guides/finish-and-merge#continue-remaining)。
+任务级与工作流级的 `defer` 默认都会级联：任务级一并推迟直接或间接依赖它、还没开始的任务，工作流级一并推迟队列中排在它后面的全部工作流。快照分支的取回方法见[取回快照中的部分改动](/zh/docs/reference/branches-and-files#restore-from-snapshot)；之后要接着做被推迟的部分，把它写进新的工作流，见[只补做其中几个任务](/zh/docs/guides/finish-and-merge#continue-remaining)。
 
 ### 对运行中的任务执行 request-changes [#running-request-changes]
 
@@ -195,7 +195,7 @@ cdg task review request-changes 2 -w feature -k -m "<修改要求>"
 cdg task review request-changes 2 -w feature -p -m "<修改要求>"
 ```
 
-`-m` 省略时发送内置要求。两种停下方式的区别见 [-k 与 -p](#stop-before-review)；改之前默认先提交当前改动，默认值与可选值见[任务级组合表](#task-review-options)。什么时候用这种方式、什么时候进入会话直接交流，见[选择观察与修改方式](/zh/docs/guides/intervene-and-control#choose-intervention)。
+`-m` 省略时发送内置要求。改之前默认先提交当前改动（`--code commit`），想保持未提交的状态就写 `--code none`。什么时候用这种方式、什么时候进入会话直接交流，见[选择观察与修改方式](/zh/docs/guides/intervene-and-control#choose-intervention)。
 
 加 `-k` 时，命令会等一小会儿，确认修改要求已经交到会话里：确认送达后命令才结束；等待期满仍在确认时，命令先结束，交付在后台继续进行。
 
@@ -210,7 +210,7 @@ cdg task accept 2 3 -w feature
 cdg task defer --downfrom 4 -w feature
 ```
 
-选择器只按依赖关系圈定任务，不看它们的状态，而最终动作也会作用于还没开始的任务。所以用 `--upto`、`--downfrom` 这类范围选择器配 `accept` 时，如果圈进了还没开始的任务，命令会先列出它们，再问一次是否不经执行就接受，默认不接受；加 `-y` 直接接受，没有交互终端又没加 `-y` 时报错并以退出码 1 结束。直接写出任务 ID 或者用 `--only` 逐个点名时不出现这个询问。选择器的完整写法见[任务选择器](/zh/docs/reference/cli#task-selectors)。
+选择器只按依赖关系圈定任务，不看它们的状态，而最终动作也会作用于还没开始的任务。所以用 `--upto`、`--downfrom` 这类范围选择器配 `accept` 时，如果圈进了还没开始的任务，命令会先询问是否不经执行就接受它们，默认不接受；加 `-y` 直接接受，没有交互终端又没加 `-y` 时报错并以退出码 1 结束。直接写出任务 ID 或者用 `--only` 逐个点名时不出现这个询问。选择器的完整写法见[任务选择器](/zh/docs/reference/cli#task-selectors)。
 
 选中的任务里有已经给出结论的，命令会跳过它们，并先询问是否继续处理其余任务；没有交互终端时报错并以退出码 1 结束，加 `-y` 就直接处理其余任务。
 
@@ -235,7 +235,7 @@ cdg dag submit feature
 cdg task review clear <任务> -w <工作流>
 ```
 
-`cdg task review clear{:sh}` 只清除选中任务的审核记录：任务回到 `planning`，不会重新执行。在已经审核结束的工作流上，它也不会让工作流可以再次提交，工作流仍然停在 `reviewed`；命令输出会写明这一点，并提示先 `cdg dag review clear{:sh}` 再 `cdg dag submit{:sh}`，也就是按上面的做法清除整个工作流。所以它不能用来单独重跑某个任务。
+`cdg task review clear{:sh}` 只清除选中任务的审核记录：任务回到 `planning`，不会重新执行。在已经审核结束的工作流上，它也不会让工作流可以再次提交，工作流仍然停在 `reviewed`，要再运行就按上面的做法清除整个工作流。所以它不能用来单独重跑某个任务。
 
 它只处理不在队列中的工作流，`-w` 没有默认值，必须写明。选中的任务里还没有结论的会被跳过；任务的写法与其他审核命令相同。
 
@@ -254,7 +254,7 @@ cdg dag submit feature
 
 - **`accept`，或者 `cancel`、`defer` 配 `proceed`：** 下游任务照常执行，也算在这次执行里。
 - **`cancel` 或 `defer` 配 `cascade`：** 下游一并得到同样的结论，所以这次不执行，也不消耗额度。
-- **`cancel` 或 `defer` 配 `hold`：** 直接依赖这个任务的下游被搁置。它们还没有审核结论，所以算在这次执行里、照常扣额度。提交后，它们停在 `on-hold`，原因为 `downstream-hold`。要放开这些任务，运行 `cdg task recover <任务 ID>... -w <工作流>{:sh}`，它们就会在同一次执行中运行。
+- **`cancel` 或 `defer` 配 `hold`：** 直接依赖这个任务的下游被搁置。它们还没有审核结论，所以算在这次执行里、照常扣额度。提交后，它们停在 `on-hold`，原因为 `downstream-hold`。要放开这些任务，运行 `cdg task recover <任务 ID...> -w <工作流>{:sh}`，它们就会在同一次执行中运行。
 
 提交之后，这次执行哪些任务、扣多少额度就不再变化：之后修改工作流文件不影响它，在队列中再审核其中的任务，也仍按提交时的范围扣除额度。
 

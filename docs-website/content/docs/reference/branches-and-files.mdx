@@ -21,14 +21,14 @@ There are two kinds of snapshot branch. One holds the result of a single task, a
 
 The title in the branch name is converted to lowercase, and spaces and other characters that can't be used in a branch name are replaced with `-`. The time is local time, to the second. For example, if task 2 of the `add-helpers` workflow, titled `Add mul helper`, is sent back for rework at 2026-09-30 11:39:55, its snapshot branch is `cdg/add-helpers/snapshots/t2-add-mul-helper-20260930-113955`.
 
-The `<workflow-name>` in a branch name is derived from the workflow file's path relative to `.codedag/dags/`. For example, `team-a/build.yaml` in a subdirectory becomes `team-a_build`. For the rules, see [File location and format](/docs/reference/workflow-file#file-location). When in doubt, go by the `Integration Branch` in the output of `cdg dag status{:sh}`.
+The `<workflow-name>` in a branch name comes from the workflow file's path relative to `.codedag/dags/` with the extension stripped and `/` replaced by an underscore—for example, `team-a/build.yaml` in a subdirectory becomes `team-a_build`. Any remaining characters that aren't allowed in Git branch names are normalized as well. When in doubt, go by the `Integration Branch` in the output of `cdg dag status{:sh}`.
 
 In the following cases, there's no snapshot to restore from:
 
 - **There are no changes to save:** No snapshot branch is created.
 - **The review used `--code discard`:** The changes are discarded outright and can't be restored afterward.
 - **A task-level `cancel` or `defer` used `--code commit`:** The changes are committed on the task branch, and no separate snapshot branch is created.
-- **Shared-workspace mode:** There are no snapshots. The files a canceled task wrote stay in the workspace. See [How does review differ in shared-workspace mode?](/docs/guides/review-tasks#shared-workspace).
+- **Shared-workspace mode:** There are no snapshots. The files a canceled task wrote stay in the workspace; to undo them, revert them yourself with Git in that workspace.
 
 For the values that `--code` accepts with each review action, and their defaults, see the [task-level options table](/docs/reference/cli/review#task-review-options).
 
@@ -105,7 +105,7 @@ tasks:
     prompt: Implement the search API as described in docs/plans/search.md, and add the unit tests that go with it.
 ```
 
-The trade-off with a fixed name is that it must not clash with an existing branch. An automatically named branch gets a time added to its name when the previous run's branch still exists, which avoids the clash, but a name set with `branchName` never changes. If a branch with that name already exists, validation gives a `branch-name-conflict` warning. If you submit without dealing with it, the task stops at `on-hold` when the workflow reaches it. The warning says what's holding the name and how to deal with it. Once the name is free, you can keep using it and don't need to choose a different one.
+The trade-off with a fixed name is that it must not clash with an existing branch. An automatically named branch gets a time added to its name when the previous run's branch still exists, which avoids the clash, but a name set with `branchName` doesn't change. If a branch with that name already exists, validation gives a `branch-name-conflict` warning. If you submit without dealing with it, the task stops at `on-hold` when the workflow reaches it. Once the name is free, you can keep using it and don't need to choose a different one.
 
 A name can be held in two ways. The first is a local branch of the same name in a workspace, which you delete or rename yourself:
 
@@ -117,7 +117,7 @@ git branch -m feature/search-api feature/search-api-prev
 git branch -D feature/search-api
 ```
 
-Git doesn't let you delete a branch that's checked out in a workspace, so switch that workspace to another branch first. When your replicas are clones, deal with the same-named branch in each clone separately.
+Git doesn't let you delete a branch that's checked out in a workspace, so switch that workspace to another branch first. Which branch a replica currently has checked out doesn't matter to CodeDAG—it checks out the task's own branch when it starts a task there. When your replicas are clones, deal with the same-named branch in each clone separately.
 
 The second occurs only when your replicas are clones. CodeDAG passes branches between workspaces through a sync repository on your machine, and the remote named `codedag-mirror` in the primary repository and in each clone points to it. If you used `--code commit` the last time you canceled or deferred this task, the name was left in the sync repository. Release it with `cdg branch release{:sh}`. You don't need to touch the `codedag-mirror` remote yourself:
 
@@ -141,13 +141,13 @@ git add -A
 git commit -m "Add search-api workflow"
 ```
 
-CodeDAG never commits, pushes, or pulls in this repository, so when to save is up to you. To push it to a remote and sync with your team, see [Push `.codedag` to a remote](/docs/guides/team-sharing#push).
+CodeDAG doesn't commit, push, or pull in this repository, so when to save is up to you. To push it to a remote and sync with your team, see [Push `.codedag` to a remote](/docs/guides/team-sharing#push).
 
 ## Log file locations [#log-files]
 
 Each workflow file has one log file, under `.codedag/local/logs/` in the primary repository. The log's path mirrors the workflow file's location relative to `.codedag/dags/`, with the extension changed to `.log`. The log for `.codedag/dags/add-helpers.yaml` is `.codedag/local/logs/add-helpers.log`. The log for `.codedag/dags/team-a/build.yaml`, in a subdirectory, is written to a subdirectory of the same name, at `.codedag/local/logs/team-a/build.log`. Directory and file names keep their original case and spelling. When a task runs in a replica, its log is still written to this directory in the primary repository.
 
-Every run of the same workflow is appended to the same file, and this is the file that `cdg dag logs{:sh}` and `cdg task logs{:sh}` read. Each log line begins with the task ID and the time, as in `[Task   2] [2026-09-30 11:38:20]`, so when you open the file directly, you can search by task or by time with tools such as `grep` and `less`.
+Every run of the same workflow is appended to the same file, and this is the file that `cdg dag logs{:sh}` and `cdg task logs{:sh}` read. When several tasks run in parallel, their log lines are interleaved, and each line begins with the task ID and a timestamp, as in `[Task   2] [2026-09-30 11:38:20]`. Task IDs are padded on the left with spaces to a fixed width of 3 characters, so when opening the file directly and filtering by task, use a pattern that allows spaces, such as `grep -E '^\[Task +2\]'`. If you only want one task's output, `cdg task logs{:sh}` already filters it for you.
 
 Logs are under `local/`, so they aren't under version control in `.codedag` and stay only on this computer. For the commands and options for viewing logs, see [cdg dag logs and cdg task logs](/docs/reference/cli/status-and-logs#logs). When you no longer need an old log, just delete the file.
 

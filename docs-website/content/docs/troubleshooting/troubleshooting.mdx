@@ -23,6 +23,8 @@ When a workflow stalls or a task isn't making progress, you usually just need to
 | You registered replicas, but tasks still run one after another | [Concurrency is only 1](#concurrency-one) |
 | The primary repository's current branch has changed | [The primary repository was switched to another branch](#branch-switched) |
 | `cdg task view{:sh}` won't connect, or doesn't respond to key presses | [task view can't connect or doesn't respond](#task-view-problems) |
+| Installing with Homebrew reports an `untrusted tap` | [Homebrew install reports an untrusted tap](#homebrew-untrusted-tap) |
+| Running a browser-downloaded `codedag` on a Mac says Apple couldn't verify it is free of malware | [macOS binary downloaded in a browser is blocked](#macos-download-blocked) |
 | `cdg init{:sh}` fails, or reports a problem with a settings file | [Initialization and settings](#init-and-settings) |
 | Sign-in fails, or you keep being asked to sign in again | [Sign-in fails or you keep being asked to sign in](#sign-in-problems) |
 | A message says there's a problem with the CLI, Claude Code, or plugin version | [Version problems](#versions) |
@@ -46,7 +48,7 @@ Once you've confirmed that the task really is stuck, for example on a command th
 
 `on-hold` means CodeDAG ran into something it can't handle on its own and stopped to wait for you. The steps are always the same: read the reason, deal with it, and then recover.
 
-To see a task's reason, look at that task by itself. When you give `cdg task status <task-id> -w <workflow>{:sh}` a single task ID, the output includes a `Reason:` line. Some reasons also come with a `Diagnostic:` line that describes the situation in more detail and suggests what to do. The `Docs:` line after it links to the matching section of this page. When you give several task IDs at once, the output is only a list and doesn't show reasons.
+To see a task's reason, look at that task by itself. When you give `cdg task status <task-id> -w <workflow>{:sh}` a single task ID, the output includes a `Reason:` line. Some reasons also come with a `Diagnostic:` line that describes the situation in more detail and suggests what to do. When you give several task IDs at once, the output is only a list and doesn't show reasons.
 
 ```bash title="Terminal"
 cdg task status 2 -w feature
@@ -67,7 +69,7 @@ Workspace: /Users/you/my-app
 Branch: cdg/feature/t2-implement-the-login-endpoint
 ```
 
-A workflow itself can also be put on hold. In that case, the reason appears on the `Reason:` line near the top of the `cdg dag status <workflow>{:sh}` output, for example `Reason: DAG startup failed (dag-startup-failed)`. Some reasons also come with a `Diagnostic:` line here, again followed by a `Docs:` line. To see which tasks are on hold, look for `[pending] [on-hold]` on each task's line in the same output.
+A workflow itself can also be put on hold. In that case, the reason appears on the `Reason:` line near the top of the `cdg dag status <workflow>{:sh}` output, for example `Reason: DAG startup failed (dag-startup-failed)`. Some reasons also come with a `Diagnostic:` line here. To see which tasks are on hold, look for `[pending] [on-hold]` on each task's line in the same output.
 
 After you've dealt with the cause, recover a task with `cdg task recover <task-id> -w <workflow>{:sh}` and a workflow with `cdg dag recover <workflow>{:sh}`. The latter also recovers every task in the workflow that can be recovered. If the cause isn't really gone, the task or workflow stops at `on-hold` again. If the cause is one you deal with in the task's session, enter the session with `cdg task view{:sh}`, sort it out there, and then tell the agent to carry on. The task continues, and you don't need to run `recover`. If you only fix the problem and then exit, run `recover` afterward. For a few hold reasons, the hold stays in place even if the agent carries on in the session. See [What happens to the task after you enter](/docs/reference/cli/control#view-and-task-state).
 
@@ -207,7 +209,7 @@ Check that there's enough disk space, that CodeDAG's global directory (`~/.coded
 
 ## A task is stuck at done [#stuck-in-done]
 
-A task stopped at `done` has finished running and is waiting for your review. Until you give a decision, the downstream tasks that depend on it don't start. In `cdg dag status <workflow>{:sh}`, the task shows as `[done] [done]`, and the workflow may show as `[pending] [blocked]`. That looks like waiting, but the workflow won't continue on its own. See [Workflow status and substatus](/docs/reference/states#shared-substatus).
+A task stopped at `done` has finished running and is waiting for your review. Until you give a decision, the downstream tasks that depend on it don't start. In `cdg dag status <workflow>{:sh}`, the task shows as `[done] [done]`, and the workflow may show as `[pending] [blocked]`. That looks like waiting, but the workflow won't continue on its own.
 
 A task stops here for one of two reasons:
 
@@ -237,12 +239,12 @@ If you don't want to wait for the workflow at the head of the queue, end it dire
 
 ## A task stops right after it starts [#agent-start-failed]
 
-Before an agent accepts normal input, it may show a screen that needs a person to respond. Nobody is at the terminal when a task starts, so the agent just sits there. The questions about directory trust and external CLAUDE.md imports don't stop a task, because CodeDAG answers them for you. See [Questions CodeDAG answers for you](/docs/guides/agents-and-permission-modes#auto-answered).
+Before an agent accepts normal input, it may show a screen that needs a person to respond. Nobody is at the terminal when a task starts, so the agent just sits there. The prompts for directory trust, external CLAUDE.md imports, and Claude Code's suggestion to set auto as the default permission mode don't stop a task, because CodeDAG answers them for you. See [Questions CodeDAG answers for you](/docs/guides/agents-and-permission-modes#auto-answered).
 
 Other screens are left for you to decide. CodeDAG recognizes the ones below. Instead of pressing keys for you, it stops the task and explains the situation on the `Diagnostic:` line:
 
 - **Claude Code's full-access warning.** When a task runs with `bypassPermissions` (or its CodeDAG alias, `yolo`) and the warning for that mode has never been accepted on this computer, the task stops at `[pending] [on-hold]` with the reason `agent-bypass-permissions-unaccepted`. The `Diagnostic:` line tells you how to accept the warning in a terminal. For the steps to accept the warning and recover the task, see [Accept Claude Code's full-access warning in advance](/docs/guides/agents-and-permission-modes#accept-bypass-warning).
-- **Other Claude Code dialogs.** When Claude Code shows a dialog at startup other than the two that CodeDAG answers, CodeDAG doesn't press any keys or type the prompt. About 30 seconds after startup, the task stops at `[pending] [on-hold]` with the reason `agent-startup-prompt-unconfirmed`, and the `Diagnostic:` line gives the dialog's title and the task's workspace. Run `claude{:sh}` once in that workspace, answer the dialog, exit, and then run `cdg task recover{:sh}`. The task starts again.
+- **Other Claude Code dialogs.** When Claude Code shows a dialog at startup other than the three that CodeDAG answers, CodeDAG doesn't send it the prompt. About 30 seconds after startup, the task stops at `[pending] [on-hold]` with the reason `agent-startup-prompt-unconfirmed`, and the `Diagnostic:` line gives the dialog's title and the task's workspace. Run `claude{:sh}` once in that workspace, answer the dialog, exit, and then run `cdg task recover{:sh}`. The task starts again.
 - **Codex startup screens such as sign-in.** When Codex isn't signed in, it stops at its sign-in screen, and the task stops at `[pending] [on-hold]` with the reason `agent-lifecycle-state-unavailable`. The `Diagnostic:` line includes the current screen so that you can recognize where it stopped. Enter the session with `cdg task view <task-id> -w <workflow>{:sh}`, sign in there, exit, and then run `cdg task recover{:sh}`. Alternatively, stop the task with `cdg task kill{:sh}`, run `codex{:sh}` on its own in a terminal to sort it out, and then run `cdg task recover{:sh}` to start the task again. You don't need to resubmit.
 
 Other things can also go wrong at startup, or an agent can stop at some other screen that CodeDAG doesn't recognize. Then the task may not show a hold reason or the screen's title:
@@ -254,7 +256,7 @@ Other things can also go wrong at startup, or an agent can stop at some other sc
 
 The task shows `working`, but its log ends at the agent's confirmation prompt. For example, Claude Code asks whether to create a file, with options such as `1. Yes` and `3. No` listed below it and an `Esc to cancel` hint. This means the task agent is waiting for someone to approve an operation. It looks the same when the agent asks you a question and waits for your answer. If nobody responds, it keeps waiting.
 
-In a real terminal, enter the session with `cdg task view <task-id> -w <workflow>{:sh}`, make your choice or answer the question in the agent's native interface, and then press Ctrl+C to exit. The task carries on. In an environment without an interactive terminal, such as an agent's shell tool, this step needs tmux. That's how an orchestrating agent responds. See [What the orchestrating agent does](/docs/get-started/let-your-agent-orchestrate#what-it-does).
+In a real terminal, enter the session with `cdg task view <task-id> -w <workflow>{:sh}`, make your choice or answer the question in the agent's native interface, and then press Ctrl+C to exit. The task carries on. When an orchestrating agent is running commands for you, its environment has no interactive terminal, so it relies on tmux to attach to the session and respond—meaning tmux needs to be installed on your machine. For which approval requests it answers on its own and which ones it leaves to you, see [What the orchestrating agent does](/docs/get-started/let-your-agent-orchestrate#what-it-does).
 
 For this run, each task's permission mode is already fixed, so you still have to respond to later approval requests one at a time. To have future workflows run to the end unattended, explicitly set a full-access `mode` on every task in the workflow file, such as `bypassPermissions` for Claude Code or `yolo` for Codex. For the tradeoffs, see [Decide between unattended and attended runs](/docs/guides/agents-and-permission-modes#unattended-or-attended). Even with full access, Claude Code still insists on asking about a few operations, such as tools you've explicitly set to ask in your permission rules, questions the agent asks you on its own initiative, and deletion of critical paths such as the root or home directory. For details, see [Permission modes](https://code.claude.com/docs/en/permission-modes) in the Claude Code documentation.
 
@@ -306,7 +308,7 @@ When `cdg dag submit{:sh}` fails, the workflow isn't added to the queue and no c
 
 | Message in the output | Cause | What to do |
 |---|---|---|
-| `✗ Validation failed`, followed by a list of `[type] description` entries | The workflow file has errors. | Fix them one by one as described. For how to read the output, see [the Validate section of Write a Workflow File](/docs/guides/writing-workflows#validate). For how to write each field, see [Workflow File Reference](/docs/reference/workflow-file). |
+| `✗ Validation failed`, followed by a list of `[type] description` entries | The workflow file has errors. | Fix them one by one as described. For how to write each field, see [Workflow File Reference](/docs/reference/workflow-file). |
 | `[unsupported-location]` | The file isn't under the `.codedag/dags/` directory. | Move the file into `.codedag/dags/` or one of its subdirectories. See [File location and format](/docs/reference/workflow-file#file-location). |
 | `[agent-not-installed]`, with `is not installed on this machine` in the description | The agent a task needs isn't installed on this computer: the `claude` or `codex` command isn't in `PATH`. The error's `Used by:` lists the tasks that use it. In isolated-branches mode, the merge-conflict agent is listed as `mergeConflictAgent`. | Install the agent and make sure you can run it directly in the same terminal, or switch those tasks to an agent that's installed. If it's also the project's default agent, the error also explains how to change the default agent for this computer. |
 | `[workspace-not-found]` | The directory of a registered workspace that this workflow would use no longer exists. If all of them are missing, it's an error. If only some are missing, it's a warning, and the workflow runs as usual in the remaining workspaces. | Run `cdg init{:sh}` again to update the registered workspaces. See [Register the replicas with CodeDAG](/docs/guides/parallel-workspaces#register). |
@@ -324,7 +326,7 @@ If tasks run one after another, work through the list below in order, and move o
 
 - **The tasks depend on each other.** Only tasks that don't depend on one another can run at the same time. First make sure the workflow's dependencies really do allow tasks to run in parallel.
 - **There aren't enough workspaces available.** In the default isolated-branches mode, every task running at the same time takes up one workspace. The primary repository counts as one, and the rest come from registered replicas. With only the primary repository registered, concurrency is 1. [Set up replicas](/docs/guides/parallel-workspaces#prepare-replicas) and register them with `cdg init{:sh}`. Workspaces excluded by the workflow's [`excludeWorkspaces`](/docs/reference/workflow-file#exclude-workspaces) don't count either.
-- **`maxConcurrency` wasn't updated to match.** The concurrency limit comes from [`maxConcurrency`](/docs/reference/workflow-file#max-concurrency) in the workflow file. If that isn't set, it comes from the project settings, and if neither sets it, it's 1. The first time you run `cdg init{:sh}`, it sets the value to 1 plus the number of replicas. When you run `cdg init{:sh}` again after adding replicas and it finds that the effective limit is lower than the number of workspaces, it asks whether to change the limit to the new number. The default is to change it, and you can also pass `--max-concurrency{:sh}` to set it directly. When the limit is set only in the team's shared settings, `.codedag/settings.jsonc`, initialization treats it as the team's decision and doesn't ask. If you chose not to change it at the time, or you want to override the team's value, set `maxConcurrency` in the workflow file or edit `.codedag/local/settings.local.jsonc`. See [`maxConcurrency` in the project settings](/docs/reference/settings#max-concurrency).
+- **`maxConcurrency` wasn't updated to match.** The concurrency limit comes from [`maxConcurrency`](/docs/reference/workflow-file#max-concurrency) in the workflow file. If that isn't set, it comes from the project settings, and if neither sets it, it's 1. The first time you run `cdg init{:sh}`, it sets the value to 1 plus the number of replicas. When you run `cdg init{:sh}` again after adding replicas and it finds that the effective limit is lower than the number of workspaces, it asks whether to change the limit to the new number. The default is to change it, and you can also pass `--max-concurrency` to set it directly. When the limit is set only in the shared settings, `.codedag/settings.jsonc`, initialization treats it as a team-set value and doesn't ask. If you chose not to change it at the time, or want to use a different limit on this computer, set `maxConcurrency` in the workflow file or edit the local settings, `.codedag/local/settings.local.jsonc`. See [`maxConcurrency` in the project settings](/docs/reference/settings#max-concurrency).
 - **Workspaces are held by tasks that have already started.** In isolated-branches mode, once a task starts, it holds its workspace and concurrency slot until its review is finished. That includes tasks stopped at `done` waiting for review and tasks that are paused or killed. The workspace is freed only when you let the task finish and review it, or end it with `cdg task review cancel{:sh}` or `defer`.
 
 Project settings are read at submission, so changing them affects only workflows you submit afterward. Shared-workspace mode doesn't need replicas, and the number of tasks running at once is determined by `maxConcurrency` alone.
@@ -347,6 +349,20 @@ To keep developing in the primary repository while a workflow runs, set `exclude
 - **The message is `Session socket not found` or `Connection refused`.** The command can't connect to the task's session right now, for example because the task just started and the session isn't ready yet. Wait a moment and try again. If it still fails, check with `cdg task status{:sh}` whether the task has already stopped, and then go by its state.
 
 Press Ctrl+C to exit the session, and the task carries on. Exit promptly once you're done talking to the agent. Staying attached can keep the task from ending normally for a long time. See [Enter a session, make changes, and exit](/docs/guides/intervene-and-control#task-view).
+
+## Homebrew install reports an untrusted tap [#homebrew-untrusted-tap]
+
+On older versions of Homebrew, running `brew install codedagai/tap/codedag{:sh}` may fail with `Refusing to load formula codedagai/tap/codedag-next from untrusted tap codedagai/tap`. Because `codedag` can't be installed alongside `codedag-next` from the same tap, older Homebrew checks that conflict while `codedagai/tap` is still untrusted and refuses to load `codedag-next`.
+
+Run `brew update{:sh}` to update Homebrew, or run `brew trust codedagai/tap{:sh}` to trust the tap, and then run `brew install codedagai/tap/codedag{:sh}` again.
+
+## macOS binary downloaded in a browser is blocked [#macos-download-blocked]
+
+If you download the macOS archive from GitHub Releases in a browser on a Mac, unpack it, and run the `codedag` binary inside (for example `./codedag --version{:sh}`), the command hangs without returning and macOS pops up a dialog titled `“codedag” Not Opened`, with body text beginning `Apple could not verify “codedag” is free of malware`. After you close the dialog, macOS kills the process with no output from CodeDAG; the terminal shows only a line from the shell (such as one starting with `zsh: killed` in zsh), and the exit code is 137.
+
+This happens because the current macOS binary hasn't been notarized by Apple yet, and macOS blocks unnotarized binaries downloaded through a browser. The macOS archives on GitHub Releases are there for Homebrew to download; direct downloads for Mac will be offered once a notarized release is out. macOS doesn't run this check on files downloaded by Homebrew or npm, and they install the exact same binary, so neither is affected.
+
+Delete the unpacked `codedag` binary and install via Homebrew or npm instead. See [Installation and Sign-In](/docs/get-started/installation). If you already moved the binary into a directory on your PATH and created a `cdg` link, delete both the binary and the link before installing.
 
 ## Initialization and settings [#init-and-settings]
 

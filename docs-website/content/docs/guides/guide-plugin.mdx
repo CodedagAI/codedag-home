@@ -29,7 +29,7 @@ During initialization, the command asks once for each agent installed on this ma
   4. Skip (install later with `cdg plugin install --claude --scope user|project|local` or Claude Code native plugin install)
 ```
 
-The first three options are the three installation scopes, and we recommend simply choosing `1. User-level`. Choose Skip to leave the plugin uninstalled for now.
+We recommend choosing `1. User-level`.
 
 If you skipped the plugin during initialization, or installed the other agent only later, install it with this command:
 
@@ -56,21 +56,19 @@ For which files each of these two scopes has you commit or ignore, and how each 
 
 ## Check the installation status [#status]
 
-To confirm whether the plugin is installed properly and which scope it's installed at, run `cdg plugin status{:sh}` in the repository where you use the agent. It prints a set of fields for each agent, including whether the plugin is installed (`Plugin installed`), its installation scope (`Scope`), whether it's enabled (`Enabled`), and whether the installation is intact and current with the latest version the agent knows about (`Sync`). The last line, `Action`, gives the next step. When it shows `No action needed`, there's nothing to do. Otherwise, run the command it gives. To look at just one agent, add `--claude` or `--codex`.
+To confirm whether the plugin is installed properly and which scope it's installed at, run `cdg plugin status{:sh}` in the repository where you use the agent. It prints a set of fields for each agent, with the last line, `Action`, stating what to do next. To look at just one agent, add `--claude` or `--codex`.
 
 The directory you run the command in affects the result. A user-scope installation is visible from any directory, while project-scope and local-scope installations are visible only when you run the command in the corresponding repository. So seeing `Plugin installed: false` in some other directory doesn't mean the plugin isn't installed in this repository.
 
-`cdg plugin status{:sh}` doesn't go online. It compares the installed plugin with the copy of the plugin repository that the agent keeps locally. If a new version has been released on GitHub but the agent hasn't refreshed its local copy yet, it still shows `Sync: up to date`. To make sure you're on the latest version, just run [`cdg plugin update`](#update).
+The `Sync` field in the output compares the installed plugin with the copy of the plugin repository that the agent keeps locally, showing whether the installation is intact and whether it's behind. Because the command doesn't go online, it still shows `Sync: up to date` if a new version has been released on GitHub and the agent hasn't refreshed its local copy yet. To make sure you're on the latest version, just run [`cdg plugin update`](#update).
 
 ## Update the plugin [#update]
 
-Run `cdg plugin update{:sh}`. CodeDAG first has the agent fetch the latest contents of the plugin repository from GitHub, then updates the installed plugin to the latest version. By default, it covers every agent installed on this machine. Add `--claude` or `--codex` to update just one. The update stays within the plugin's existing scope and keeps your choice of enabled or disabled in the agent. Like a newly installed plugin, an updated one takes effect only in new sessions.
+Run `cdg plugin update{:sh}`. CodeDAG first has the agent fetch the latest contents of the plugin repository from GitHub, then updates the installed plugin to the latest version. By default, it covers every agent installed on this machine. Add `--claude` or `--codex` to update just one. The update stays within the plugin's existing scope and keeps your choice of enabled or disabled in the agent.
 
 ```bash title="Terminal"
 cdg plugin update
 ```
-
-Codex updates the whole `codedag` marketplace as a unit, so any other plugins you've installed from that marketplace are updated along with it. The command lists each plugin it updated.
 
 Both agents also update plugins on their own, but in different ways. Every time Codex starts, it refreshes marketplaces added from Git repositories in the background and reinstalls any plugins that changed, so you usually don't need to update the plugin in Codex by hand. Claude Code doesn't auto-update this marketplace by default. You can run `cdg plugin update{:sh}` every so often, or run `/plugin` in a Claude Code session, select `codedag` on the Marketplaces tab, and choose Enable auto-update. From then on, Claude Code updates the plugin automatically whenever a session starts. Right after you upgrade the CLI is also a good time to update. For the reason, see [Do I need to update the plugin after upgrading the CLI?](#after-cli-upgrade).
 
@@ -80,18 +78,18 @@ If you want the agent to orchestrate the way you like, such as which access leve
 
 If you've already edited the skill files directly, keep two things in mind when you update:
 
-- **Updates keep your edits by default:** When you run `cdg plugin update{:sh}` in a terminal, the command first asks whether to back up those files and switch back to the released contents, and the default is not to. When an agent or a script runs it, the command doesn't ask. It keeps your edits, so this plugin isn't updated this time, and for Codex, neither is the rest of the `codedag` marketplace.
+- **Updates keep your edits by default:** When you run `cdg plugin update{:sh}` in a terminal, the command first asks whether to back up those files and switch back to the released contents, and the default is not to. When an agent or a script runs it, the command doesn't ask. It keeps your edits, and this plugin isn't updated this time.
 - **When you're sure you no longer need those edits:** First move any requirements you still want to keep into CLAUDE.md or AGENTS.md, then run the update with `--reset-local-changes`:
 
   ```bash title="Terminal"
   cdg plugin update --reset-local-changes
   ```
 
-  The command then skips the question, backs up the edited plugin, and replaces it with the latest release from the plugin repository. Even if there's no new version of the plugin, the edited files go back to their released state right away. For where the backup goes, see [--reset-local-changes](/docs/reference/cli/plugin#reset-local-changes).
+  The command then skips the question, backs up the edited plugin, and replaces it with the latest release from the plugin repository. Even if there's no new version of the plugin, the edited files go back to their released state right away. Backups are saved under `~/.codedag/plugin-backups/`; only the most recent backup is kept for each agent, and the next backup overwrites it.
 
 ## Change the installation scope or uninstall [#change-scope]
 
-To change the scope, first uninstall the plugin with `cdg plugin uninstall{:sh}`, then install it with the new `--scope`, and finally open a new session. A plugin at the project or local scope has to be uninstalled from inside the repository where it's installed, and to handle only one agent, add `--claude` or `--codex`. If all you want is to uninstall, the first step is enough. You can't change the scope of an installed plugin directly. If you run `cdg plugin install --scope <scope>{:sh}` on it again, the command only reports the scope the plugin is already installed at and skips it.
+To change the scope, first uninstall the plugin with `cdg plugin uninstall{:sh}`, then install it with the new `--scope`, and finally open a new session. A plugin at the project or local scope has to be uninstalled from inside the repository where it's installed, and to handle only one agent, add `--claude` or `--codex`. If all you want is to uninstall, the first step is enough.
 
 The uninstall command has no `--scope` option. It removes every installation that's visible from where you run it, and inside a repository, that includes the user-scope installation. Uninstalling from the project scope changes a version-controlled configuration file, and that change needs to be committed too. For which installations are removed from which directory, how to stop using the plugin just for yourself when your team uses the project scope, and what to do with the file that the local scope leaves behind, see [cdg plugin uninstall](/docs/reference/cli/plugin#uninstall). For complete examples of changing the scope in both directions, see [Change the installation scope](/docs/reference/cli/plugin#change-scope).
 
@@ -135,14 +133,12 @@ If that doesn't help, run `cdg plugin status{:sh}` in this repository, find the 
 - **`Plugin installed: false`:** The plugin for this agent isn't visible from this repository. Possible reasons:
   - The plugin was installed only for the other agent.
   - The plugin was installed at the project or local scope in a different repository.
-- **`Sync: broken`:** The installation isn't intact. A common case is that your team committed project-scope configuration, but the plugin isn't installed on your computer yet.
-- **`Enabled: false`:** The plugin has been disabled in the agent. For which scope's setting applies when several are present, see [When more than one scope is present](/docs/reference/cli/plugin#multiple-scopes).
+- **`Sync: broken`:** The installation isn't intact, often because your team committed project-scope configuration and the plugin isn't installed on your computer yet.
+- **`Enabled: false`:** The plugin has been disabled in the agent. When more than one scope is present, even if you enabled the plugin at one scope, the higher-precedence scope's setting wins: local takes precedence over project, and project takes precedence over user.
 
 ### Do I need to update the plugin after upgrading the CLI? [#after-cli-upgrade]
 
 We recommend updating, but you don't have to. The CLI and the plugin are released separately, and upgrading the CLI doesn't update the plugin along with it. A new CLI version keeps the commands and arguments that released plugins use, along with their meanings, so even without a plugin update, the agent still uses the CLI correctly. It just doesn't know about anything the new version adds. After you upgrade the CLI, run `cdg plugin update{:sh}` once so the agent can use those additions.
-
-It also works the other way around: if the plugin is newer than your CLI and requires a later CLI version, `cdg init{:sh}` and `cdg dag submit{:sh}` show a warning. In that case, it's the CLI you need to upgrade. See [Version compatibility](/docs/reference/cli/plugin#compatibility).
 
 ## Related
 

@@ -138,7 +138,7 @@ CodeDAG 不会替任务指定权限模式，任务 Agent 沿用它自己的配�
 </Accordion>
 <Accordion title="完全授权安全吗？" id="full-access-safety">
 
-谈不上安全，它是拿 Agent 自身的权限检查换来无人值守：完全授权下，任务 Agent 执行命令、读写文件之前不再征求同意，CodeDAG 也不会替它把关。Claude Code 与 Codex 的官方文档都提醒谨慎使用这类模式。隔离分支模式能让代码改动留在任务分支上、不碰你的主分支，但管不到仓库之外的文件、本机的其他资源和网络访问。所以完全授权适合可信的仓库和任务；想在无人值守时仍有把关，可以在工作流里安排人工审核节点或验证任务。做法见[无人值守不等于无门禁](/zh/docs/guides/agents-and-permission-modes#gates)。
+谈不上安全，它是拿 Agent 自身的权限检查换来无人值守：完全授权下，任务 Agent 执行命令、读写文件之前不再征求同意，CodeDAG 也不会替它把关。Claude Code 与 Codex 的官方文档都提醒谨慎使用这类模式。隔离分支模式能让代码改动留在任务分支上、不碰你的主分支，但管不到仓库之外的文件、本机的其他资源和网络访问。所以完全授权适合可信的仓库和任务；想在无人值守时仍有把关，可以把关键任务设为完成后等你审核，或者在它们后面安排专门运行测试、检查结果的任务，即验证节点。做法见[无人值守不等于无门禁](/zh/docs/guides/agents-and-permission-modes#gates)。
 
 </Accordion>
 <Accordion title="Claude Code 与 Codex 能在一个工作流里混用吗？" id="mix-agents">

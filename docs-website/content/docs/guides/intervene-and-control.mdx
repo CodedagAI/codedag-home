@@ -20,7 +20,7 @@ If you only want to know how things are going, the logs are enough. To see a run
 
 The last two both let the task agent keep making changes. They differ in timing and in how you communicate. Entering the session is for live back-and-forth during a run: you can see every step the agent takes and send several messages in a row, and when you're done, you exit and the task keeps running. Requesting changes is for stating everything at once after the task is done. In isolated-branches mode, CodeDAG by default commits the current changes first and then hands your request to the task agent.
 
-Each can stand in for the other when its own requirements are met. You can enter the session of a task that's waiting for review to ask the agent about its approach or have it make changes directly, and then give your review decision afterward. You can also kill a running task, or wait for it to finish its current step, and then request changes. That second approach needs no interactive terminal, so in environments such as scripts or an agent's shell tool, you can use it to correct the course of a running task. For the syntax, see [Use request-changes on a running task](/docs/reference/cli/review#running-request-changes). When an agent with CodeDAG Guide installed is acting on your behalf, it can also enter a session through tmux. See [What the orchestrating agent does](/docs/get-started/let-your-agent-orchestrate#what-it-does).
+Each can stand in for the other when its own requirements are met. You can enter the session of a task that's waiting for review to ask the agent about its approach or have it make changes directly, and then give your review decision afterward. You can also request changes on a running task: pass `-k` to `request-changes` to kill it first, or `-p` to wait for it to finish its current turn before stopping, just like [`pause`](#pause), as in `cdg task review request-changes 2 -w feature -k -m "<requested-changes>"{:sh}`. That approach needs no interactive terminal, so in environments such as scripts or an agent's shell tool, you can use it to correct the course of a running task. When an agent with CodeDAG Guide installed is acting on your behalf, it can also enter a session through tmux if tmux is installed on your machine.
 
 ## Enter a session, make changes, and exit [#task-view]
 
@@ -30,9 +30,9 @@ Run `cdg task view{:sh}` in a real terminal to enter the task agent's native ses
 cdg task view 2 -w feature
 ```
 
-What you see inside is Claude Code's or Codex's own interface, the same as when you open it directly in a terminal. Your keystrokes go to the agent unchanged, so you work in it the way you always do: type a message, choose an approval option, or press Esc to interrupt what it's doing and then tell it what you want instead. Ctrl+C is the one exception: it isn't passed to the agent, and it takes you out of the session instead.
+Inside the session, everything works the same as when you open Claude Code or Codex directly, with one exception: Ctrl+C isn't passed to the agent and exits the session instead.
 
-This command needs a real interactive terminal. In a script or an agent's shell tool, the display is garbled and keys don't respond. In that case, use the alternative described in [Choose how to observe and make changes](#choose-intervention). The task also has to have started running, because a task that hasn't started has no session to enter. For other cases where you can't get in, see [task view can't connect or doesn't respond](/docs/troubleshooting/troubleshooting#task-view-problems). For the command's other arguments and how it locates the session, see the [command reference](/docs/reference/cli/control#task-view).
+This command needs a real interactive terminal. In a script or an agent's shell tool, the display is garbled and keys don't respond; read the logs or request changes instead (see [Choose how to observe and make changes](#choose-intervention)). The task also has to have started running, because a task that hasn't started has no session to enter. For other cases where you can't get in, see [task view can't connect or doesn't respond](/docs/troubleshooting/troubleshooting#task-view-problems). For the command's other arguments and how it locates the session, see the [command reference](/docs/reference/cli/control#task-view).
 
 Messages you send in the session go straight to the task agent, and CodeDAG doesn't commit the current changes for you first. In isolated-branches mode, the changes made before and after your message are committed together as the task's result when the task ends. If you want a dividing line so that you can later compare what changed before and after the correction, ask the agent in your message to commit first. For example:
 
@@ -40,7 +40,7 @@ Messages you send in the session go straight to the task agent, and CodeDAG does
 First commit the current changes, with the commit message "Progress before changing direction". After that, stop modifying files under src/legacy/ and implement the same functionality in a new module instead.
 ```
 
-Exit promptly when you're done. Once the agent has finished and stopped to wait for input, the task isn't auto-accepted as long as you're still attached to its session: it keeps showing `working`, its status line ends with `— Agent stopped; finishing after task view exits`, and the downstream tasks that depend on it don't start. The task ends normally only after you press Ctrl+C to leave.
+Exit promptly when you're done. Once the agent has finished and stopped to wait for input, the task isn't auto-accepted as long as you're still attached to its session: it keeps showing `working`, and the downstream tasks that depend on it don't start. The task ends normally only after you press Ctrl+C to leave.
 
 <Callout type="warn">Press Ctrl+C to leave a session. If you type the agent's own exit command in the session while the task is running (for example, `/exit` in Claude Code), you end the task agent's session itself, and the task stops at `on-hold` right away with the reason `agent-session-ended`. After you reopen the original session with `cdg task recover{:sh}`, the task finishes as usual with its earlier context, and then goes to review or is auto-accepted, depending on its review settings.</Callout>
 
@@ -48,9 +48,9 @@ Exit promptly when you're done. Once the agent has finished and stopped to wait 
 
 When a task agent stops to wait for approval, run `cdg task view 2 -w feature{:sh}` to enter its session. Check what it wants to run, approve or deny it with the keys the interface shows, and then press Ctrl+C to exit. The task carries on. When the agent asks you a question and waits for your answer, you handle it the same way.
 
-CodeDAG doesn't show a separate status for waiting on approval: the task is still `working`, but it makes no progress and its log ends at the agent's confirmation prompt. To confirm whether it's waiting for you, see [Is it stuck?](/docs/guides/run-and-monitor#is-it-stuck).
+CodeDAG doesn't show a separate status for waiting on approval: the task stays `working` without making progress. To check whether it's waiting for you, run `cdg task logs 2 -w feature -n 20{:sh}` and look at the end of the log: if the log ends at an agent confirmation prompt or question and timestamps are no longer updating, the task is waiting for your response.
 
-During this run, you have to respond to every approval request one by one this way, because each task's permission mode was fixed at submission. To keep future workflows from stopping on approvals, set a suitable `mode` on the tasks in the workflow file. For the tradeoffs between access levels, see [Decide between unattended and attended runs](/docs/guides/agents-and-permission-modes#unattended-or-attended). Even with full access, Claude Code still insists on asking about a few operations. See [The agent is waiting for your approval or answer](/docs/troubleshooting/troubleshooting#approval-waiting).
+During this run, you have to respond to every approval request one by one this way, because each task's permission mode was fixed at submission. To keep future workflows from stopping on approvals, set a suitable `mode` on the tasks in the workflow file. For the tradeoffs between access levels, see [Decide between unattended and attended runs](/docs/guides/agents-and-permission-modes#unattended-or-attended). Even with full access, Claude Code still stops to ask in a few cases: when it calls a tool your permission rules explicitly mark as requiring approval, when the agent asks you a question directly, or when a command would delete a critical path such as the root or home directory.
 
 ## Pause for a while: `pause` and `unpause` [#pause]
 
@@ -127,7 +127,7 @@ For an `on-hold` task, deal with the cause first. Run `cdg task status 2 -w feat
 
 ### Why can't other tasks start after I stop a task?
 
-In isolated-branches mode, a task that has started running keeps the workspace and concurrency slot assigned to it until its review is finished. `pause` and `kill` only stop it from working. They don't release what it holds, so other independent tasks don't start any sooner. For a task like this, the command output notes that it still keeps its workspace and slot. To let other tasks run first, let this task finish and then review it, or end it with `cdg task review cancel{:sh}` or `defer`. See [When a task isn't stopped at a gate](/docs/guides/review-tasks#not-at-gate).
+In isolated-branches mode, a task that has started running keeps the workspace and concurrency slot assigned to it until its review is finished. `pause` and `kill` only stop it from working. They don't release what it holds, so other independent tasks don't start any sooner. To let other tasks run first, let this task finish and then review it, or end it with `cdg task review cancel{:sh}` or `defer`. See [When a task isn't stopped at a gate](/docs/guides/review-tasks#not-at-gate).
 
 ## Related
 

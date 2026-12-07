@@ -23,7 +23,7 @@ cdg init --primary-workdir <プライマリリポジトリのパス> [オプシ�
 
 - プライマリリポジトリが Git リポジトリであること。タスクを並列に実行させるには、レプリカもあらかじめ Git で作成しておく必要があります。CodeDAG が代わりに作ることはありません。1 つのプロジェクトのレプリカは、すべて git worktree か、すべて clone かのどちらかにし、混在させることはできません。
 - このコンピューターに Claude Code と Codex の少なくとも一方がインストールされていて、現在のターミナルで `claude` または `codex` コマンドがそのまま見つかること。Claude Code がインストールされている場合、そのバージョンは 2.1.196 以上である必要があります。これより古い場合、初期化は警告を出しますが通常どおり完了し、Claude Code に任せたタスクはすべて `on-hold` で止まります。理由は `agent-version-unsupported` で、アップグレードするまで実行されません。
-- CodeDAG アカウントにログインしていること。まだログインしていない場合、`cdg init{:sh}` は先にログインへ案内します。[ログインする](/ja/docs/account/login-and-account#sign-in)を参照してください。
+- CodeDAG アカウントにログインしていること。まだログインしていない場合、`cdg init{:sh}` は先にブラウザーを開いて Google アカウントでのログインへ案内し、そのあとで初期化を続けます。
 
 ### どのディレクトリで実行するか [#where-to-run]
 
@@ -32,7 +32,7 @@ cdg init --primary-workdir <プライマリリポジトリのパス> [オプシ�
 対話形式の初期化をほかのディレクトリで実行した場合は、現在のディレクトリが属する Git リポジトリをもとに、プライマリリポジトリを探します。
 
 - プライマリリポジトリのサブディレクトリ、または `.codedag/` ディレクトリで実行した場合は、外側のプロジェクトリポジトリが見つかり、ルートで実行した場合と同じになります。
-- 登録済みのレプリカで実行した場合は、worktree のレプリカでも clone のレプリカでも同じ動作になります。コマンドはまず、このディレクトリがどのプロジェクトのレプリカであるかを表示し（`is registered as a replica of the CodeDAG project at`）、そのプロジェクトのプライマリリポジトリを起点にして初期化します。設定されるのは元のプロジェクトのままで、レプリカに `.codedag/` が新しく作られることはありません。
+- 登録済みのレプリカで実行した場合は、worktree のレプリカでも clone のレプリカでも同じ動作になります。コマンドはそのプロジェクトのプライマリリポジトリを起点にして初期化するため、設定されるのは元のプロジェクトのままで、レプリカに `.codedag/` が新しく作られることはありません。
 - まだ登録していない clone で実行した場合は、結果が異なります。clone はそれ自体が独立した Git リポジトリなので、CodeDAG はその clone をプライマリリポジトリとして扱い、別のプロジェクトを作ります。
 
 あるプロジェクトのレプリカとして登録済みのディレクトリを、別のプロジェクトのプライマリリポジトリにすることはできません。
@@ -42,7 +42,7 @@ cdg init --primary-workdir <プライマリリポジトリのパス> [オプシ�
 | オプション | 値 | 省略した場合 | 説明 |
 |---|---|---|---|
 | `--primary-workdir <path>` | プライマリリポジトリのルートのパス | 対話形式で実行されます | 指定すると、非対話形式で実行されます。パスはリポジトリのルートでなければならず、サブディレクトリを指している場合、初期化は失敗します。 |
-| `--replica-workdirs <paths...>` | 1 つまたは複数のレプリカのディレクトリ（スペースで区切る） | レプリカは登録されません | `--primary-workdir` も同時に指定した場合にだけ有効です。`--primary-workdir` なしでこのオプションだけを指定すると、コマンドはまず、このオプションが無視されることを知らせる警告を表示し、そのあとは通常どおり対話形式の初期化に進みます。レプリカは、そこでチェックを付けた内容で決まります。どのディレクトリも、すでに存在している必要があります。 |
+| `--replica-workdirs <paths...>` | 1 つまたは複数のレプリカのディレクトリ（スペースで区切る） | レプリカは登録されません | `--primary-workdir` も同時に指定した場合にだけ有効です。`--primary-workdir` なしでこのオプションだけを指定すると、このオプションは無視され、コマンドは通常どおり対話形式の初期化に進みます。レプリカは、そこでの回答によって決まります。どのディレクトリも、すでに存在している必要があります。 |
 | `--max-concurrency <number>` | 正の整数 | 共有設定の `maxConcurrency`。ない場合は、レプリカの数に 1 を加えた値 | ローカル設定の `maxConcurrency` に書き込まれ、ワークフローファイルに同時実行数の上限が書かれていない場合に使われます。どちらの方法でも使えます。 |
 | `--default-agent <agent>` | `claude`（Claude Code）または `codex`（Codex） | [デフォルトのエージェントの決定ルール](#default-agent)に従います | このコンピューターにインストール済みのエージェントでなければなりません。どちらの方法でも使えます。指定すると、デフォルトのエージェントは尋ねられなくなります。 |
 | `--no-install-guide-plugins` | なし | 非対話形式の初期化は、このコンピューターにインストール済みで、まだプラグインが入っていない各エージェントに、User スコープでプラグインをインストールします | 非対話形式の初期化で、プラグインのステップをスキップします。プラグインをインストールせず、インストール済みのプラグインの修復も行いません。対話形式の初期化には効果がありません。 |
@@ -51,7 +51,7 @@ cdg init --primary-workdir <プライマリリポジトリのパス> [オプシ�
 
 `--max-concurrency` が受け付けるのは正の整数だけで、0、負の数、小数を指定すると初期化は失敗します。プロジェクトのデフォルトとして同時実行数の上限を設けないようにしたい場合は、初期化のあとで、ローカル設定の `maxConcurrency` を 0 に変更します。[`maxConcurrency`](/ja/docs/reference/settings#max-concurrency) を参照してください。
 
-初期化がローカル設定 `.codedag/local/settings.local.jsonc` に書き込むのは、チームの共有設定と異なる値だけです。デフォルトのエージェント `defaultAgent` と同時実行数の上限 `maxConcurrency` は、共有設定 `.codedag/settings.jsonc` の値と同じであれば書き込まれません。そのため、あとでチームが共有設定を変更すると、このコンピューターの値も一緒に変わります。再初期化のときにこの 2 つのフィールドがどう更新されるかは、[再初期化と既存の設定の保持](#reinitialize)を参照してください。
+初期化がローカル設定 `.codedag/local/settings.local.jsonc` に書き込むのは、共有設定と異なる値だけです。デフォルトのエージェント `defaultAgent` と同時実行数の上限 `maxConcurrency` は、共有設定 `.codedag/settings.jsonc` の値と同じであれば書き込まれません。そのため、あとでチームが共有設定を変更すると、このコンピューターの値も一緒に変わります。再初期化のときにこの 2 つのフィールドがどう更新されるかは、[再初期化と既存の設定の保持](#reinitialize)を参照してください。
 
 初期化のあとでインストールしたエージェントも、そのままワークフローで使えます。初期化は、プロジェクトで使えるエージェントのリスト `availableAgents` を書き込まないからです。このフィールドは、プロジェクトで使えるエージェントを意図的に制限するためだけのもので、書かれていない場合は、サポートされているすべてのエージェントを使えます。[`availableAgents`](/ja/docs/reference/settings#available-agents) を参照してください。
 
@@ -64,20 +64,8 @@ cdg init --primary-workdir <プライマリリポジトリのパス> [オプシ�
 | `--default-agent` を指定した | 指定したエージェント。インストールされていない場合、初期化は失敗します |
 | このコンピューターにどちらか一方だけがインストールされている | そのエージェント |
 | 両方がインストールされていて、対話形式の初期化である | どちらにするかを尋ねられます |
-| 両方がインストールされていて、非対話形式の初期化であり、共有設定の `defaultAgent` がこのコンピューターにインストールされている | チームのデフォルトのエージェント |
+| 両方がインストールされていて、非対話形式の初期化であり、共有設定に `defaultAgent` が書かれている | 共有設定のデフォルトのエージェント |
 | 上のどれにも当てはまらない | Codex |
-
-対話形式の初期化の質問では、チームのデフォルトのエージェントが 1 番目に並び、もう一方には、このコンピューターだけの上書きであることが示されます。
-
-```bash title="Terminal"
-Both Claude Code and Codex are installed.
-The team default agent in .codedag/settings.jsonc is Claude Code.
-Which agent would you like to use as your default for this project?
-1. Claude Code (team default)
-2. Codex (override for this machine only)
-```
-
-チームと同じほうを選ぶと、ローカル設定に `defaultAgent` は書き込まれず、あとでチームが共有設定を変更したときに、自分の側も一緒に変わります。
 
 スクリプトで初期化する場合は、`--default-agent` を明記すると、どのコンピューターでも同じデフォルトのエージェントになります。書かない場合、結果は、各コンピューターにどのエージェントがインストールされているかによって変わります。
 
@@ -98,28 +86,13 @@ Which agent would you like to use as your default for this project?
 | 回答 | 登録されるレプリカ |
 |---|---|
 | `1. I have set up git worktrees for this project` | 続いて表示される質問でチェックを付けた worktree。[登録する worktree を選ぶ](#select-worktrees)を参照してください |
-| `2. I have cloned this repository into multiple directories` | 入力した clone のディレクトリ。まずプライマリリポジトリのパスの確認を求められます。デフォルト値は現在のディレクトリから推定され、書き換えられます。続いて、各 clone のパスをスペースで区切って入力します。何も入力せずに Enter を押すと、レプリカは登録されません |
-| `3. I haven't configured any replicas yet, and I need help` | この時点では決まりません。worktree と clone の簡単な説明が表示されたあと、この質問がもう一度表示され、そのまま続けて 1、2、4 のいずれかを選べます。レプリカは、別のターミナルでその場で作ることもできます。作り終えたら戻って、1 または 2 を選びます |
+| `2. I have cloned this repository into multiple directories` | 続いて入力した clone のディレクトリ。1 つも入力しない場合、レプリカは登録されません |
+| `3. I haven't configured any replicas yet, and I need help` | この時点では決まりません。worktree と clone の簡単な説明が表示されたあと、この質問にもう一度答えます。レプリカは、別のターミナルでその場で作ることもできます。作り終えたら戻って、1 または 2 を選びます |
 | `4. I don't need concurrent tasks, only sequential execution` | レプリカは登録されず、プライマリリポジトリだけが使われます |
 
 ### 登録する worktree を選ぶ [#select-worktrees]
 
-worktree 方式を選ぶと、コマンドは、プライマリリポジトリ以外のすべての worktree を `git worktree list{:sh}` の順に一覧表示します。各行には、チェックの状態、番号、パス、括弧付きのブランチ名が表示されます（detached HEAD の場合、括弧内は `detached HEAD` になります）。
-
-```bash title="Terminal"
-? Select the worktrees to register as replicas:
-  CodeDAG runs concurrent tasks in the selected worktrees.
-  Worktrees created by Claude Code or Codex for their own sessions are not selected by default.
-◉ 1. /work/project-wt-1 (feature-a)
-◯ 2. /work/project/.claude/worktrees/fix-bug (worktree-fix-bug, created by Claude Code)
-◯ 3. /home/me/.codex/worktrees/ab12/project (codex/task, created by Codex)
-
-↑↓ navigate • Space toggle • a toggle all • 1-9 jump • ⏎ confirm • Esc cancel
-```
-
-Claude Code や Codex が自身のセッション用に作った worktree には、デフォルトではチェックが付いておらず、括弧内にどちらが作ったかが示されます。それ以外の worktree には、デフォルトでチェックが付いています。キー操作は、質問の最後の行に表示されています。このうち Esc は初期化全体をキャンセルするもので、ファイルは何も書き込まれません。1 つもチェックを付けなかった場合、プロジェクトにレプリカは登録されず、プライマリリポジトリだけが使われます。一覧表示できる worktree がない場合は、この質問は表示されず、結果は同じです。
-
-ローカル設定を新しく作成する場合、同時実行数の上限はチェックの結果から計算され、チェックを付けたレプリカの数に 1 を加えた値になります。
+worktree 方式を選ぶと、プライマリリポジトリ以外のすべての worktree が一覧表示され、パスを入力することなく、登録したいものにチェックを付けられます。Claude Code や Codex が自身のセッション用に作ったものを除き、ほかの worktree にはデフォルトでチェックが付いています。ほかの worktree がない場合や、1 つもチェックを付けなかった場合は、プロジェクトにレプリカは登録されず、プライマリリポジトリだけが使われます。この質問で Esc を押すと、前の質問に戻るのではなく、初期化全体がキャンセルされ、ファイルは何も書き込まれません。
 
 ### 非対話形式で登録する [#register-non-interactive]
 
@@ -138,22 +111,13 @@ cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-ap
 - **非対話形式の初期化：** 既存のファイルはすべてそのまま残され、質問は一切表示されません。初期化が完了したかどうかは、終了コードでわかります。
 - **対話形式の初期化：** `.codedag` リポジトリにコミット済みのファイルは自動的に残され、それ以外の既存のファイルについては、1 つずつ尋ねられます。`.codedag` にまだコミットが 1 つもない場合は、すべての既存のファイルについて尋ねられます。
 
+そのため、チームで共有している設定とワークフローが再初期化で上書きされることはなく、新しいメンバーがクローンしてきた `.codedag` で初期化するときも、1 つずつ答える必要はありません。残されたファイルを初期化テンプレートに戻したい場合は、そのファイルを削除してから `cdg init{:sh}` をもう一度実行します。
+
 対象になるファイルは、`.gitignore`、`settings.jsonc`、`local/settings.local.jsonc`、`dags/untitled_dag.yaml` と、`templates/` にある 2 つの空のテンプレートです。自分で書いたワークフローと、`.codedag/` にあるそのほかのファイルは対象外で、変更されません。`.codedag` リポジトリそのものが初期化し直されることもなく、コミット履歴もリモートの URL も元のままです。
-
-自動的に残されるファイルは、ファイルの競合についての質問の前に一覧表示され、括弧内に残された理由が示されます。
-
-```bash title="Terminal"
-Existing files kept (committed in the .codedag repository and shared with your team):
-  - .codedag/.gitignore
-  - .codedag/settings.jsonc
-To replace a file with the CodeDAG default, delete it and rerun `cdg init`.
-```
-
-そのため、チームで共有している設定とワークフローが再初期化で上書きされることはなく、新しいメンバーがクローンしてきた `.codedag` で初期化するときも、1 つずつ答える必要はありません。
 
 ### 1 つずつ尋ねられるときの 6 つの選択肢 [#file-conflicts]
 
-対話形式の初期化は、質問の対象として残ったファイルについて、`File conflicts detected.` の一覧のあとで 1 つずつ尋ねます。どの質問にも、6 つの選択肢があります。
+対話形式の初期化は、質問の対象として残ったファイルについて 1 つずつ尋ねます。どの質問にも、6 つの選択肢があります。
 
 | 選択肢 | 効果 |
 |---|---|
@@ -170,31 +134,20 @@ Abort 以外の選択肢では、いずれも初期化が完了し、今回の�
 
 | ファイル | 残した場合 | 置き換えた場合 |
 |---|---|---|
-| `local/settings.local.jsonc`（ローカル設定） | デフォルトのエージェントと同時実行数の上限は元の値のままで、初期化でデフォルトのエージェントを尋ねられることもありません。今回指定した `--default-agent` と `--max-concurrency` は、この場合もファイル内の該当するフィールドにそのまま書き込まれます。[ローカル設定を残した場合](#kept-local-settings)を参照してください | 今回の初期化に従って生成し直されます。デフォルトのエージェントは[決定ルール](#default-agent)に従い、同時実行数の上限は、`--max-concurrency` の値、共有設定の値、現在のレプリカの数に 1 を加えた値のいずれかになります。このファイルに手作業で追加したそのほかの設定は失われます |
+| `local/settings.local.jsonc`（ローカル設定） | デフォルトのエージェントと同時実行数の上限は元の値のままで、初期化でデフォルトのエージェントを尋ねられることもありません。今回指定した `--default-agent` と `--max-concurrency` は、この場合もファイル内の該当するフィールドにそのまま書き込まれます。[ローカル設定を残した場合](#kept-local-settings)を参照してください | 今回の初期化に従って生成し直されます。デフォルトのエージェントは[決定ルール](#default-agent)に従います。同時実行数の上限は `--max-concurrency` が優先され、指定しない場合は共有設定の値、共有設定にもない場合は現在のレプリカの数に 1 を加えた値になります。このファイルに手作業で追加したそのほかの設定は失われます |
 | `settings.jsonc`（共有設定） | 元のままです | 空のオブジェクト `{}` になり、元の共有設定はすべて失われます |
 
 そのほかのファイルは、置き換えるとどれも初期化テンプレートの内容に戻ります。自分で書き換えた `dags/untitled_dag.yaml` も元に戻されます。`.gitignore` を残すことを選んだ場合でも、CodeDAG は、`local/` を無視する行がその中に必ずあるようにします。
 
 ### ローカル設定を残した場合 [#kept-local-settings]
 
-ローカル設定を残した場合、初期化はこのファイルを書き直しません。ただし、今回指定したオプションに従って、ファイル内のフィールドをその場で更新します。コメント、そのほかの設定、書式は変わりません。`--default-agent` と `--max-concurrency` は、それぞれ確認のメッセージを 1 行出力します。
+ローカル設定を残した場合、初期化はこのファイルを書き直しません。ただし、今回指定した `--default-agent` と `--max-concurrency` はファイル内の該当するフィールドにその場で書き込まれ、コメント、そのほかの設定、書式は変わりません。
 
-```bash title="Terminal"
-✓ Updated maxConcurrency to 3 in .codedag/local/settings.local.jsonc.
-```
-
-`--max-concurrency` を指定しなかった場合、初期化は、実際に適用される同時実行数の上限が、現在のワークスペースの数、つまりプライマリリポジトリとレプリカの合計より小さくないかを確認します。レプリカを追加してローカル設定を残した場合が、まさにこれに当たります。対話形式の初期化では、上限をその数に引き上げるかどうかを尋ねられ、デフォルトは Yes です。
-
-```bash title="Terminal"
-maxConcurrency in .codedag/local/settings.local.jsonc is 1, but this project now has 3 workspaces (1 primary + 2 replicas).
-Update maxConcurrency to 3?
-```
-
-この確認が行われないのは、共有設定に `maxConcurrency` が書かれていて、ローカル設定がそれを上書きしていない場合だけです。その値は、チームが意図して決めたデフォルト値だからです。
+`--max-concurrency` を指定しなかった場合、同時実行数の上限は元の値のままで、レプリカの数に合わせて自動的に変わることはありません。レプリカを追加したあとは、上限が現在のワークスペースの数（プライマリリポジトリとレプリカの合計）より小さくなることがあります。この場合、対話形式の初期化では上限をワークスペースの数に合わせるかどうかを尋ねられ（デフォルトは変更する）、非対話形式の初期化では案内を表示するだけで値は変更しません。共有設定に `maxConcurrency` が書かれていて、ローカル設定がそれを上書きしていない場合は、この確認は行われません。チームが意図して決めたデフォルト値だからです。
 
 ## デフォルトのエージェントまたは同時実行数を変更する [#change-defaults]
 
-プロジェクトを初期化したあとで、デフォルトのエージェントを変えたい場合や、同時実行数の上限を調整したい場合は、ローカル設定 `.codedag/local/settings.local.jsonc` の `defaultAgent` または `maxConcurrency` を直接変更します。再初期化する必要はありません。`--default-agent` または `--max-concurrency` を付けて、`cdg init{:sh}` をもう一度実行することもできます。この 2 つのオプションの値は、ローカル設定が新しく作成された場合にも、置き換えられた場合にも、残された場合にも書き込まれます。[ローカル設定を残した場合](#kept-local-settings)を参照してください。
+プロジェクトを初期化したあとで、デフォルトのエージェントを変えたい場合や、同時実行数の上限を調整したい場合は、ローカル設定 `.codedag/local/settings.local.jsonc` の `defaultAgent` または `maxConcurrency` を直接変更します。再初期化する必要はありません。`--default-agent` または `--max-concurrency` を付けて、`cdg init{:sh}` をもう一度実行することもできます。この 2 つのオプションの値は、ローカル設定が新しく作成された場合にも、置き換えられた場合にも、残された場合にも書き込まれます。
 
 ```jsonc title=".codedag/local/settings.local.jsonc"
 {

@@ -24,8 +24,8 @@ const translations: Record<'en' | 'zh' | 'ja', DocsPageTranslations> = {
   en: {
     betaNotice: {
       before:
-        "The private beta opens soon, and CodeDAG isn't available to install yet. ",
-      after: ' to get in line for an invite.',
+        'The private beta opens soon, and signing in to CodeDAG requires an invite. ',
+      after: ' to get in line for one.',
     },
     reportIssue: {
       label: 'Report an issue with this page',
@@ -35,7 +35,7 @@ const translations: Record<'en' | 'zh' | 'ja', DocsPageTranslations> = {
   },
   zh: {
     betaNotice: {
-      before: '内测即将开始，CodeDAG 暂未开放安装。可以先',
+      before: '内测即将开始，登录 CodeDAG 需要邀请。可以先',
       after: '，邀请会分批通过邮件发出。',
     },
     reportIssue: {
@@ -47,7 +47,7 @@ const translations: Record<'en' | 'zh' | 'ja', DocsPageTranslations> = {
   ja: {
     betaNotice: {
       before:
-        'プライベートベータはまもなく開始します。CodeDAG はまだインストールできません。',
+        'プライベートベータはまもなく開始します。CodeDAG へのログインには招待が必要です。',
       after: 'しておくと、招待を順次メールでお送りします。',
     },
     reportIssue: {

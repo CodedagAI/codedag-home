@@ -43,13 +43,15 @@ export const twoSmallChangesChart = `flowchart LR
 - [クイックスタート](/ja/docs/get-started/quickstart)を最後まで実行していること。このチュートリアルでは、クイックスタートで使ったリポジトリを引き続き使います。プロジェクトはすでに初期化されています。別のリポジトリを使ってもかまいませんが、その場合は先に、そのリポジトリでクイックスタートの「準備」とステップ 1 を済ませてください。
 - プライマリリポジトリでメインブランチをチェックアウトしていること。以下では、メインブランチの名前を `main` とします。`master` など別の名前の場合は、以降のコマンドの `main` をその名前に読み替えてください。ワークフローは、実行開始時にプライマリリポジトリでチェックアウトされているコミットをベースにします。
 - プライマリリポジトリのワークスペースがクリーンであること。分離ブランチモードでは、クリーンなワークスペースでしかブランチを切り替えません。`git status` に未コミットの変更や未追跡のファイルが残っていると、タスクは `on-hold` で止まり、対処を待ちます。クイックスタートで作られた `docs/codedag-reports/` もこれに含まれるので、先にコミットするか、`git stash -u{:sh}` で退避しておきます。
-- Claude Code を使う場合は、フルアクセスの警告に同意済みであること。このチュートリアルのタスクは `bypassPermissions` で実行されますが、クイックスタートで使ったのは `auto` なので、この警告をまだ見ていないかもしれません。ターミナルで `claude --permission-mode bypassPermissions{:sh}` を一度実行し、「Yes, I accept」を選んで終了してください。詳しくは [Claude Code のフルアクセスの警告にあらかじめ同意する](/ja/docs/guides/agents-and-permission-modes#accept-bypass-warning)を参照してください。
+- Claude Code を使う場合は、フルアクセスの警告に同意済みであること。このチュートリアルのタスクは `bypassPermissions` で実行されますが、クイックスタートで使ったのは `auto` なので、この警告をまだ見ていないかもしれません。ターミナルで `claude --permission-mode bypassPermissions{:sh}` を一度実行し、「Yes, I accept」を選んで終了してください。あらかじめ済ませていなかった場合、タスク 1 は `on-hold` で止まります。上記の手順で警告に同意してから `cdg task recover 1 -w two-small-changes{:sh}` を実行すると、タスクが改めて開始されます。
 
 ## 1. worktree を用意する
 
+[クイックスタート](/ja/docs/get-started/quickstart#init-project)の `Select your repository setup method` で 1 または 2 を選び、すでに worktree や clone を登録してある場合は、このステップとステップ 2 の両方を飛ばしてステップ 3 に進めます。
+
 開発に使っていて、プロジェクトを動かしたことのある worktree がこのリポジトリにすでにある場合は、そのままステップ 2 に進んでください。
 
-まだない場合は、ここで 1 つ作ります。2 つのタスクを同時に実行するには、タスクごとにワークスペースが 1 つ必要です。プライマリリポジトリが 1 つ分になるので、git worktree をもう 1 つ追加すれば足ります。理由は[ワークスペース](/ja/docs/concepts/workspaces-and-branches#workspaces)を参照してください。
+まだない場合は、ここで 1 つ作ります。2 つのタスクが同じディレクトリで同時にコードを書き換えてテストを実行すると互いに干渉してしまうため、タスクごとにワークスペースが必要です。プライマリリポジトリが 1 つ分になるので、git worktree をもう 1 つ追加すれば足ります。
 
 プライマリリポジトリのルートで次のコマンドを実行します。`my-app` は、自分のプロジェクトのディレクトリ名に置き換えてください。
 
@@ -63,9 +65,7 @@ git worktree add ../my-app-wt-1 -b wt-1
 
 ## 2. worktree を CodeDAG に登録する
 
-[クイックスタート](/ja/docs/get-started/quickstart#init-project)の `Select your repository setup method` で 1 または 2 を選んでいた場合は、このステップも省略できます。
-
-4 を選んでいた場合は、プライマリリポジトリのルートに戻り、もう一度初期化を実行します。
+プライマリリポジトリのルートに戻り、もう一度初期化を実行します。
 
 ```bash title="Terminal"
 cdg init
@@ -73,11 +73,11 @@ cdg init
 
 いくつかの質問が順に表示されます。最初の質問への答えが、クイックスタートのときとは異なります。
 
-1. `Select your repository setup method`：`1. I have set up git worktrees for this project` を選びます。CodeDAG がこのリポジトリの worktree を自動的に見つけるので、パスを入力する必要はありません。続いて、レプリカとして登録する worktree にチェックを付ける画面になります。先ほど作った `my-app-wt-1` にはデフォルトでチェックが付いているので、Enter で確定します。Claude Code や Codex が自身のセッション用に作った worktree には、デフォルトではチェックが付いていません。
-2. `File ".codedag/.gitignore" already exists. How would you like to handle this file?`：`3. Keep All` を選びます。`.codedag/` にある設定ファイルとテンプレートファイルはクイックスタートのときに生成されたもので、Keep All を選ぶと、すべてそのまま残ります。ローカル設定のファイルも残るため、今回はデフォルトのエージェントを尋ねられません。
-3. `Update maxConcurrency to 2?`：このプロジェクトのワークスペースは 2 つになりましたが、残した設定では同時実行数の上限が 1 のままです。そのため、2 に変更するかどうかを尋ねられます。デフォルトは Yes なので、そのまま Enter を押します。
+1. `Select your repository setup method`：`1. I have set up git worktrees for this project` を選び、表示された worktree の一覧でステップ 1 で用意したものにチェックが付いていることを確認して Enter を押します。Claude Code や Codex が自身のセッション用に作った worktree にはデフォルトでチェックが付いていません。そのままチェックを外しておけばよく、レプリカとして登録する必要はありません。
+2. `File ".codedag/.gitignore" already exists. How would you like to handle this file?`：`3. Keep All` を選び、クイックスタートのときに生成された設定ファイルとテンプレートファイルを残します。
+3. `Update maxConcurrency to 2?`：Enter を押して、デフォルトの Yes を選びます。これで今後、`maxConcurrency` を書かないワークフローでも 2 つのワークスペースを使ってタスクを同時に実行できます。
 
-クイックスタートのときに CodeDAG Guide プラグインをインストールしなかった場合は、インストールするかどうかをもう一度尋ねられます。必要に応じて答えてください。完了すると、出力の冒頭は次のようになります。
+クイックスタートのときに CodeDAG Guide プラグインをインストールしなかった場合は、最後にインストールするかどうかをもう一度尋ねられます。このチュートリアルでは使わないので、必要に応じて答えてください。完了すると、出力の冒頭は次のようになります。
 
 ```bash title="Terminal"
 ✔ Project initialized successfully!
@@ -88,9 +88,7 @@ cdg init
     - /Users/you/my-app-wt-1
 ```
 
-`Associated Replica Repositories` の下に worktree のパスが表示されていれば、このプロジェクトのワークスペースとして登録されています。
-
-同時実行数の上限についての質問に Yes と答えると、プロジェクト設定の上限がワークスペースの数に揃います。それでも、次のステップのワークフローファイルには `maxConcurrency: 2` を明記します。こうしておけば、プロジェクト設定の値にかかわらず、このワークフローでは 2 つのタスクを同時に実行できます。worktree の代わりに clone を使う方法、レプリカをさらに用意する方法、ローカル設定の同時実行数を直接変更する方法は、[並列実行とワークスペース](/ja/docs/guides/parallel-workspaces)を参照してください。
+このチュートリアルのワークフローファイルにも `maxConcurrency: 2` を書くため、3 つ目の質問で No を選んでも、このワークフローでは 2 つのタスクを同時に実行できます。worktree の代わりに clone を使う方法、レプリカをさらに用意する方法、ローカル設定の同時実行数を直接変更する方法は、[並列実行とワークスペース](/ja/docs/guides/parallel-workspaces)を参照してください。
 
 ## 3. ワークフローファイルを書く
 
@@ -287,8 +285,6 @@ Queue position:
 [Task   3] [2026-09-30 10:39:36] START: 2つ目を実装
 ```
 
-これ以降は、2 つのタスクのログが入り混じって流れます。クイックスタートのときと同じく、Ctrl+C を押しても、ターミナルがログを追うのをやめるだけで、ワークフローはバックグラウンドで実行を続けます。
-
 ## 5. 並列に動く 2 つのタスクを監視する
 
 別のターミナルを開いてプライマリリポジトリに移動し、このワークフローのステータスボードを表示します。
@@ -307,6 +303,9 @@ Workflow: .codedag/dags/two-small-changes.yaml
   Queue Position: 1
   Status: 🟢 in-progress
   Substatus: working
+  Integration Workspace: /Users/you/my-app
+  Integration Branch: cdg/two-small-changes/integration
+  Base Commit: 7c41d0e9b5a2f8c63e1d4b0a9f7e2c5d8b3a6f14
 
 Submitted Tasks (2):
   🟢 [in-progress] [working]  Task 2: 1つ目を実装
@@ -318,7 +317,7 @@ Reviewed Tasks (1):
 Progress: 1/3 tasks completed (33%), 1 reviewed
 ```
 
-タスク 1 はすでに自動承認され、`Reviewed Tasks` に移っています。タスク 2 とタスク 3 はどちらも `[in-progress] [working]` で、それぞれワークスペースを 1 つずつ使っています。それぞれがどこで実行されているかを確かめるには、各ワークスペースで現在チェックアウトされているブランチを見ます。
+タスク 2 とタスク 3 が同時に実行されており、それぞれワークスペースを 1 つずつ使っています。それぞれがどこで実行されているかを確かめるには、各ワークスペースで現在チェックアウトされているブランチを見ます。
 
 ```bash title="Terminal"
 git worktree list
@@ -329,7 +328,7 @@ git worktree list
 /Users/you/my-app-wt-1  9a2b3bc [cdg/two-small-changes/t3-2つ目を実装]
 ```
 
-プライマリリポジトリはタスク 2 のブランチに、worktree はタスク 3 のブランチに切り替わっています。タスクブランチの名前は、`cdg/<ワークフロー名>/t<タスク ID>-<タイトル>` の形式です。2 行のコミットは同じで、どちらも CodeDAG がタスク 1 を承認したときに作成したコミットです。つまり、2 つのタスクはどちらも、タスク 1 の結果から作業を始めています。
+タスクブランチの名前は、`cdg/<ワークフロー名>/t<タスク ID>-<タイトル>` の形式です。2 行のコミットは同じで、どちらもステータスボードに表示されている `Base Commit`（ワークフロー開始時に `main` が指していたコミット）ではなく、CodeDAG がタスク 1 を承認したときに作成したコミットです。つまり、2 つのタスクはどちらも、タスク 1 の結果から作業を始めています。
 
 ## 6. 結果を確認してメインブランチにマージする
 
@@ -352,7 +351,7 @@ d6077f1 2つ目を実装
 9a2b3bc TODOを2つ選ぶ
 ```
 
-CodeDAG は、タスクを承認するときに、そのタスクが残した変更をタスクブランチにコミットします。コミットメッセージは、タスクのタイトルそのものです。一番上のマージコミットは、CodeDAG がタスク 3 のブランチを統合ブランチにマージしたときのものです。次に、どのファイルが変更されたかを確認します。
+CodeDAG は、タスクを承認するときに、そのタスクが残した変更をタスクブランチにコミットします。コミットメッセージは、タスクのタイトルそのものです。どちらのタスクのコミットも統合ブランチに入っています。タスク 2 のブランチは fast-forward マージされてマージコミットが作られないため、後からマージされたタスク 3 の分だけマージコミットが残っています。次に、どのファイルが変更されたかを確認します。
 
 ```bash title="Terminal"
 git diff main...HEAD --stat
@@ -399,15 +398,17 @@ git checkout main
     # agent、mode、prompt はそのまま
 ```
 
-変更したファイルは、もう一度投入しないと反映されません。`two-small-changes` は今回すでにレビューが終わっているため、そのままでは再投入できません。まず `cdg dag review clear two-small-changes{:sh}` を実行して投入できる状態に戻し、それからステップ 4 と同じように投入します。これは新しい実行になるので、同じく 3 クレジットを消費します。前回の `cdg/two-small-changes/` ブランチをまだ削除していない場合、今回のブランチ名には、名前が重ならないようにタイムスタンプが付きます。再実行について詳しくは、[もう一度実行する](/ja/docs/guides/finish-and-merge#run-again)を参照してください。
+変更したファイルは、もう一度投入しないと反映されません。`two-small-changes` は今回すでにレビューが終わっているため、そのままでは再投入できません。まず `cdg dag review clear two-small-changes{:sh}` を実行して投入できる状態に戻し、それからステップ 4 と同じように投入します。これは新しい実行になるので、新たに 3 クレジットを消費します。前回の `cdg/two-small-changes/` ブランチをまだ削除していない場合、今回のブランチ名には、名前が重ならないようにタイムスタンプが付きます。再実行について詳しくは、[もう一度実行する](/ja/docs/guides/finish-and-merge#run-again)を参照してください。
 
-再投入した後は、タスク 1 は完了しても自動承認されず、`done` で止まります。ステータスボードには `[done] [done]` と表示され、タスク 2 とタスク 3 は `[pending] [blocked]` のままです。このときプライマリリポジトリはタスク 1 のブランチをチェックアウトしているので、そこにある `docs/plans/two-small-changes.md` を開けば、タスク 1 が書いた計画を読めます。問題がないことを確認したら、タスク 1 を承認します。
+再投入した後は、タスク 1 は完了しても自動承認されず、`done` で止まってレビューを待ちます。タスク 2 とタスク 3 も開始されません。このときプライマリリポジトリはタスク 1 のブランチをチェックアウトしているので、そこにある `docs/plans/two-small-changes.md` を開けば、タスク 1 が書いた計画を読めます。
+
+問題がないことを確認したら、タスク 1 を承認します。ステップ 4 のように `--attach` を付けていた場合、ログを追っているターミナルはこの時点でレビューメニュー `Task 1 is ready for review (done).` で止まっているので、そこで `accept` を選びます。どのターミナルからでも次のコマンドで同様に承認できます。その場合、メニューは自動的に閉じ、ターミナルは再びログを追い始めます。
 
 ```bash title="Terminal"
 cdg task review accept 1 -w two-small-changes
 ```
 
-承認すると、タスク 2 とタスク 3 がすぐに開始され、以降の流れはこれまでと同じです。投入時に `--attach` を付けていた場合は、ログを追っているターミナルにも `Task 1 is ready for review (done).` というメニューが表示され、そこで `accept` を選んでも同じ結果になります。計画に納得できない場合は、タスク 1 に修正を続けさせることも、自分で直接修正することもできます。方法は[判断に応じてアクションを選ぶ](/ja/docs/guides/review-tasks#choose-action)を参照してください。自動承認がデフォルトになっている理由と、どのノードで止める価値があるかは、[自動承認](/ja/docs/concepts/review-gates#auto-accept)を参照してください。
+承認すると、タスク 2 とタスク 3 がすぐに開始され、以降の流れはこれまでと同じです。計画に納得できない場合は、タスク 1 に修正を続けさせることも、自分で直接修正することもできます。方法は[判断に応じてアクションを選ぶ](/ja/docs/guides/review-tasks#choose-action)を参照してください。自動承認がデフォルトになっている理由と、どのノードで止める価値があるかは、[自動承認](/ja/docs/concepts/review-gates#auto-accept)を参照してください。
 
 ## 次のステップ
 

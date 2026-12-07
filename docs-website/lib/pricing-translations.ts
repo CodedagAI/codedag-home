@@ -96,7 +96,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     },
     free: {
       title: '先用免费额度',
-      body: '注册即送 800 点，30 天内有效，无需绑卡，每个账号一次。免费期间与订阅之后能用的功能完全相同；订阅后，剩余的额度并入第一个付费周期。',
+      body: '注册即送 800 点，30 天内有效，无需绑卡，每个账号一次。免费期间与订阅之后能用的功能完全相同；订阅后，剩余的额度并入订阅的第一个月。',
     },
     charge: {
       title: '额度在什么时候扣',
@@ -122,7 +122,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '免费额度是什么？',
           answer: [
-            '新账号注册即送 800 点 CodeDAG 额度，从注册那天起 30 天内有效，不需要绑定信用卡，每个账号一次。免费期间与订阅之后能用的功能完全相同。订阅后，剩余的免费额度并入第一个付费周期。',
+            '新账号注册即送 800 点 CodeDAG 额度，从注册那天起 30 天内有效，不需要绑定信用卡，每个账号一次。免费期间与订阅之后能用的功能完全相同。订阅后，剩余的免费额度并入订阅的第一个月。',
           ],
         },
         {
@@ -154,7 +154,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '可以取消吗？能退款吗？',
           answer: [
-            '订阅随时可以取消，在当前付款周期结束时生效，在此之前额度照常可用。在第一次订阅的第一笔付款或任何一笔年付款项后 14 天内申请，可以无理由全额退款，订阅随即结束。细则见',
+            '订阅随时可以取消，在当前付款周期结束时生效，在此之前额度照常可用。退款条件与申请方式见',
             { text: '退款政策', href: '/refund' },
             '。',
           ],
@@ -162,7 +162,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '税费怎么算？',
           answer: [
-            '价格以美元计，不含税。结账时，你需要选择账单地区：所在的国家或地区；在美国还要填写邮政编码（ZIP code），在加拿大还要选择省或地区。适用的税费据此计算，并在付款前显示。详见',
+            '价格以美元计，不含税。结账时，你需要选择账单地区：所在的国家或地区；在美国还要填写邮政编码（ZIP code）。适用的税费据此计算，并在付款前显示。详见',
             { text: '服务条款', href: '/terms#subscription' },
             '。',
           ],
@@ -239,7 +239,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     },
     free: {
       title: 'Start with free credits',
-      body: 'New accounts get 800 credits, valid for 30 days, with no card required. One grant per account. You get the same features on free credits as on a subscription, and when you subscribe, whatever is left carries into your first paid period.',
+      body: 'New accounts get 800 credits, valid for 30 days, with no card required. One grant per account. You get the same features on free credits as on a subscription, and when you subscribe, whatever is left carries into your first paid month.',
     },
     charge: {
       title: 'When credits are deducted',
@@ -274,7 +274,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: 'What are the free credits?',
           answer: [
-            'Every new account starts with 800 CodeDAG credits. They are valid for 30 days from the day you sign up, need no credit card, and are granted once per account. You get the same features on free credits as on a subscription. When you subscribe, any free credits you have left carry into your first paid period.',
+            'Every new account starts with 800 CodeDAG credits. They are valid for 30 days from the day you sign up, need no credit card, and are granted once per account. You get the same features on free credits as on a subscription. When you subscribe, any free credits you have left carry into your first paid month.',
           ],
         },
         {
@@ -306,15 +306,15 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: 'Can I cancel? Can I get a refund?',
           answer: [
-            'You can cancel any time. Cancellation takes effect at the end of the current billing period, and your credits stay usable until then. If you ask within 14 days of the first payment of your first subscription or of any yearly payment, you can get a full refund, no reason needed; the subscription then ends. See the ',
+            'You can cancel any time. Cancellation takes effect at the end of the current billing period, and your credits stay usable until then. For refund conditions and how to ask, see the ',
             { text: 'refund policy', href: '/refund' },
-            ' for details.',
+            '.',
           ],
         },
         {
           question: 'What about taxes?',
           answer: [
-            'Prices are in US dollars and exclude tax. At checkout, you choose your billing region: your country or region, plus a ZIP code in the United States or a province or territory in Canada. Any applicable tax is calculated from it and shown before you pay. See the ',
+            'Prices are in US dollars and exclude tax. At checkout, you choose your billing region: your country or region, plus a ZIP code in the United States. Any applicable tax is calculated from it and shown before you pay. See the ',
             { text: 'Terms of Service', href: '/terms#subscription' },
             ' for details.',
           ],
@@ -391,7 +391,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     },
     free: {
       title: 'まずは無料クレジットで',
-      body: '登録すると 800 クレジットが付与されます。30 日間有効で、カードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りのクレジットは最初の有料期間に引き継がれます。',
+      body: '登録すると 800 クレジットが付与されます。30 日間有効で、カードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りのクレジットはサブスクリプションの最初の 1 か月に引き継がれます。',
     },
     charge: {
       title: 'クレジットが差し引かれるタイミング',
@@ -426,7 +426,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '無料クレジットとは何ですか？',
           answer: [
-            '新しいアカウントには、登録時に CodeDAG クレジットが 800 付与されます。登録日から 30 日間有効で、クレジットカードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りの無料クレジットは最初の有料期間に引き継がれます。',
+            '新しいアカウントには、登録時に CodeDAG クレジットが 800 付与されます。登録日から 30 日間有効で、クレジットカードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りの無料クレジットはサブスクリプションの最初の 1 か月に引き継がれます。',
           ],
         },
         {
@@ -458,7 +458,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '解約や返金はできますか？',
           answer: [
-            'サブスクリプションはいつでも解約できます。解約後も、現在の請求期間が終わるまではクレジットを通常どおり使えます。初めてのサブスクリプションの最初のお支払い、または年払いのお支払いから 14 日以内にお申し込みいただければ、理由を問わず全額を返金し、サブスクリプションはその時点で終了します。詳しくは',
+            'サブスクリプションはいつでも解約できます。解約後も、現在の請求期間が終わるまではクレジットを通常どおり使えます。返金の条件や申請方法については、',
             { text: '返金ポリシー', href: '/refund' },
             'をご覧ください。',
           ],
@@ -466,7 +466,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '税金はどうなりますか？',
           answer: [
-            '料金は米ドル建てで、税抜きです。決済時に請求先地域を選んでいただきます。国または地域に加え、米国の場合は郵便番号、カナダの場合は州または準州を指定します。適用される税金はこれをもとに計算され、お支払いの前に表示されます。詳しくは',
+            '料金は米ドル建てで、税抜きです。決済時に請求先地域を選んでいただきます。国または地域に加え、米国の場合は郵便番号を指定します。適用される税金はこれをもとに計算され、お支払いの前に表示されます。詳しくは',
             { text: '利用規約', href: '/terms#subscription' },
             'をご覧ください。',
           ],

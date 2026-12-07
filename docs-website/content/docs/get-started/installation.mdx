@@ -1,7 +1,97 @@
 ---
 title: Installation and Sign-In
-description: Installation and sign-in instructions for CodeDAG will be published when the private beta begins.
+description: Install CodeDAG on macOS or Linux and sign in to your account.
 icon: Download
 ---
 
-Installation and sign-in instructions for CodeDAG will be published when the private beta begins.
+## Prerequisites
+
+CodeDAG handles orchestration, while Claude Code or Codex executes tasks locally on your machine. Before you start, you need:
+
+- **Operating system:**
+  - **macOS:** Apple silicon or Intel. Verified on macOS 15; earlier versions are unverified.
+  - **Linux:** x64 or arm64, glibc 2.28 or later (musl-based distributions such as Alpine aren't supported).
+  - **Windows:** Not supported during the public beta.
+- **Desktop browser:** Sign-in requires a browser on the same machine that runs CodeDAG. Headless environments such as remote SSH servers and containers aren't supported yet; see [Without a desktop browser](/docs/account/login-and-account#no-browser).
+- **Git.**
+- **Claude Code (2.1.196 or later) or Codex:** At least one installed and signed in.
+
+## Install
+
+Choose one installation method. Homebrew is recommended on macOS; on Linux, use npm, Homebrew, or a direct download.
+
+<Tabs items={['Homebrew', 'npm', 'Direct download (Linux)']}>
+<Tab value="Homebrew">
+
+```bash title="Terminal"
+brew install codedagai/tap/codedag
+```
+
+</Tab>
+<Tab value="npm">
+
+```bash title="Terminal"
+npm install -g codedag
+```
+
+</Tab>
+<Tab value="Direct download (Linux)">
+
+For Linux x64 (for arm64, replace `linux-x64` with `linux-arm64`):
+
+```bash title="Terminal"
+cd "$(mktemp -d)"
+curl -fLO https://github.com/CodedagAI/codedag-home/releases/latest/download/codedag-linux-x64.tar.gz
+curl -fLO https://github.com/CodedagAI/codedag-home/releases/latest/download/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Once the checksum is verified, extract and install:
+
+```bash title="Terminal"
+tar -xzf codedag-linux-x64.tar.gz
+sudo install -m 755 codedag /usr/local/bin/codedag
+sudo ln -sf /usr/local/bin/codedag /usr/local/bin/cdg
+```
+
+You can also place `codedag` in any directory on your `PATH` with a `cdg` symlink alongside it. Direct downloads aren't available for macOS yet (not yet notarized by Apple); use Homebrew or npm instead.
+
+</Tab>
+</Tabs>
+
+Installation provides both `cdg` and `codedag` (these docs use `cdg` throughout). Run `cdg --version{:sh}` to verify the installation.
+
+## Sign in
+
+```bash title="Terminal"
+cdg auth login
+```
+
+This opens your browser. Only Google accounts are supported for now. Your first sign-in creates a CodeDAG account and grants free credits with no credit card required; see [Free credits](/docs/account/credits-and-subscription#free-credits) for details. Afterward, run `cdg auth status{:sh}` to check your account and credits.
+
+Workflows still run locally on your machine, and your code and task logs are never sent to CodeDAG. See [Where your data goes](/docs/account/login-and-account#data-boundary) for what the service receives.
+
+## Upgrade [#upgrade]
+
+Upgrade using the same method you installed with:
+
+| Installation method | How to upgrade |
+|---|---|
+| Homebrew | `brew upgrade codedag{:sh}` |
+| npm | `npm install -g codedag@latest{:sh}` |
+| Direct download (Linux) | Download the latest release and overwrite the existing `codedag` binary |
+
+You don't need to stop running workflows before upgrading: workflows that have already started finish on the old version, while workflows submitted afterward run on the new version.
+
+Upgrading the CLI doesn't update the CodeDAG Guide plugin. If you have it installed, run `cdg plugin update{:sh}` afterward (for project- or local-scope installations, run it in each repository where it's installed).
+
+## Uninstall [#uninstall]
+
+If you stop using CodeDAG later, uninstall the CLI using the same method you installed with (run `brew uninstall codedag{:sh}`, run `npm uninstall -g codedag{:sh}`, or delete the `codedag` binary and `cdg` symlink if you installed via direct download).
+
+For a complete cleanup, run `cdg auth logout{:sh}` to sign out and `cdg plugin uninstall{:sh}` to remove the plugin before uninstalling the CLI (for project- or local-scope installations, run it in each repository; see [cdg plugin uninstall](/docs/reference/cli/plugin#uninstall)). Afterward, remove the global directory `~/.codedag`.
+
+## Next steps
+
+- [Quickstart: Your First Workflow](/docs/get-started/quickstart): Initialize a project in your own repository and run a workflow that only adds new files without changing existing code.
+- [Let Your Agent Orchestrate](/docs/get-started/let-your-agent-orchestrate): If you'd rather not write workflow files by hand, pass your goal to Claude Code or Codex with the CodeDAG Guide plugin installed.

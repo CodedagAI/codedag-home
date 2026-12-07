@@ -59,7 +59,7 @@ The items below are CodeDAG's current limitations. Each one is slated to be lift
 | Limitation | Explanation | Workaround |
 |---|---|---|
 | No conditional branches or loops | Tasks and dependencies are fixed at submission. CodeDAG doesn't decide which tasks to run based on results, and it doesn't go back and rerun earlier tasks. | Lay out every task you might need ahead of time, and state the conditions in the prompts. Put work that needs repeated attempts inside a single task. See the [FAQ](/docs/troubleshooting/faq#conditions-and-loops). |
-| Can't add or remove tasks during execution | A workflow runs to the end with the content it had at submission. | Split the work into two workflows, one after the other. The first writes its conclusions to a file, and then you or an [orchestrating agent](/docs/get-started/let-your-agent-orchestrate) writes and submits the next one based on them. |
+| Can't add or remove tasks during execution | A workflow runs to the end with the content it had at submission. | Split the work into two workflows, one after the other. The first writes its conclusions to a file, and then you or an agent with the CodeDAG Guide plugin installed writes and submits the next one based on them. |
 | No graphical interface | You view status and logs in the terminal. | Use `cdg status{:sh}` to see the whole project's queue and `cdg dag status{:sh}` to see every task in a workflow. Add `--watch` to keep the output refreshing. See [Check what's happening: three levels of status](/docs/guides/run-and-monitor#status). |
 
 ## Next steps

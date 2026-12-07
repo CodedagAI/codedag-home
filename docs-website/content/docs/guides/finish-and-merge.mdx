@@ -29,7 +29,7 @@ When a workflow sets `dagAutoAccepted: none` and has stopped to wait for your de
 
 ## Merge into the main branch [#merge]
 
-When and how to merge is your decision, and you do it yourself. You can push to the remote and open a pull request, merge locally, or take the results of only a few tasks. CodeDAG itself never pushes to your remote repository or pulls from it.
+When and how to merge is your decision, and you do it yourself. You can push to the remote and open a pull request, merge locally, or take the results of only a few tasks. CodeDAG itself doesn't push to your remote repository or pull from it.
 
 On a team, you'd usually create a new branch from the integration branch, named according to your team's conventions, then push it and open a pull request:
 
@@ -72,7 +72,7 @@ To keep the primary repository from being switched during the run as well, set `
 
 ## Run the workflow again [#run-again]
 
-A workflow that has already been reviewed can't be submitted again as is. `cdg dag submit{:sh}` tells you that it's in the `reviewed` phase. Clear its review first, which returns it to `planning`, and then submit it:
+A workflow that has already been reviewed can't be submitted again as is. Clear its review first to return it to `planning`, and then submit it:
 
 ```bash title="Terminal"
 cdg dag review clear <workflow-name>
@@ -81,7 +81,7 @@ cdg dag submit <workflow-name>
 
 Resubmitting starts a new run. The run uses the workflow file as it is at the moment you submit, and when it starts running, it uses CodeDAG credits again, based on the number of tasks. For the details, see [When credits are deducted](/docs/account/credits-and-subscription#when-deducted). You can't clear the review of a workflow that's still in the queue. Give it a workflow-level review decision first. For the steps, see [Modify a submitted workflow](/docs/reference/cli/validate-and-submit#modify-submitted).
 
-Before you submit, check where the new run will start. Without `baseRef`, it starts from the commit that's checked out in the primary repository at that moment. If the primary repository is still on the previous run's integration branch, or you've already merged the previous results into `main`, the new run builds on the previous results either way, and the tasks work on code that has already been changed. To redo the work from the original code, run `git checkout main` before you merge, or set `baseRef: main` in the workflow file.
+Before you submit, check where the new run will start. Resubmitting doesn't automatically return to the previous run's base: without `baseRef`, it starts from whichever commit is checked out in the primary repository when the run begins (by default, the primary repository stays on the previous integration branch). To redo the work from the code before the previous changes, either return the primary repository to that state first (switch back to the original branch if you haven't merged yet, or undo the previous changes with Git if you have), or set [`baseRef`](/docs/reference/workflow-file#base-ref) to specify the base explicitly.
 
 If the branches from the previous run still exist, the new run's branch names include the time the run started so that the names don't collide, as in `cdg/add-notes-20260930-105924/integration`. The workflow's name doesn't change, and you still write `add-notes` in commands.
 
@@ -116,7 +116,7 @@ A task you accept before submitting doesn't run this time, while the tasks that 
 
 **Write a new workflow.** Write the tasks you need into a new workflow file and submit it separately. The original upstream tasks aren't in the new workflow, so you can't list them in `dependencies`. But their results are already in the base, so you only need to name the files to read in the prompt. The new workflow is a different workflow, so you can submit it without waiting for the original workflow's review to finish.
 
-Either way, this run has to start from the results that were already accepted. That's because accepting a task before you submit only keeps it from running this time. It doesn't bring in the result from its previous run. Without `baseRef`, the run starts from the commit that's checked out in the primary repository at that moment. So if the primary repository is still on the previous run's integration branch, or you've merged the results into `main` and switched back to it, this run builds on those results. You can also set `baseRef: cdg/<workflow-name>/integration` to start from the integration branch explicitly. Conversely, if the base is still the original `main`, the tasks you run can't see the upstream results that were already accepted.
+Either way, make sure this run's base includes the results that were already accepted—accepting a task before submitting only skips running it this time and doesn't automatically carry over its previous result. Leave the primary repository on a commit that contains those results before you submit, or set `baseRef: cdg/<workflow-name>/integration` to start directly from the previous integration branch.
 
 If the workflow is still running but has become hard to continue partway through, first keep the results that are already done (for the steps, see [A workflow is partway through and hard to continue](/docs/troubleshooting/troubleshooting#start-over)), and then carry on as described above.
 
@@ -126,7 +126,7 @@ Once a workflow has been reviewed and the results you need have been merged, you
 
 ### Delete branches
 
-All the branches a workflow leaves behind start with `cdg/<workflow-name>/`. They include the task branches, the integration branch, and the snapshot branches under `cdg/<workflow-name>/snapshots/`. Git doesn't let you delete a branch that's checked out in a workspace, and after a workflow finishes, the primary repository is on the integration branch and each worktree replica is on the branch of the last task it ran. So move them off these branches first. Otherwise, the deletion fails with a `cannot delete branch ... used by worktree` error:
+All the branches a workflow leaves behind start with `cdg/<workflow-name>/`. They include the task branches, the integration branch, and the snapshot branches under `cdg/<workflow-name>/snapshots/`. After a workflow finishes, the primary repository is on the integration branch and each worktree replica is on the branch of the last task it ran, so move them off these branches before deleting:
 
 ```bash title="Terminal"
 git checkout main
@@ -147,7 +147,7 @@ A workflow that has been run again also has the set of branches with the time in
 
 ### Delete old logs
 
-Each workflow's logs are written to a single `.log` file under `.codedag/local/logs/`. For the path, see [Log file locations](/docs/reference/branches-and-files#log-files). When you run the workflow again, the new logs are appended to the end of the same file. When you no longer need the file, just delete it.
+Each workflow's logs are written under `.codedag/local/logs/` in the primary repository, mirroring the workflow file's path under `.codedag/dags/` with a `.log` extension—for example, the logs for `.codedag/dags/add-notes.yaml` go to `.codedag/local/logs/add-notes.log`. When you run the workflow again, new logs are appended to the end of the same file. When you no longer need the file, just delete it.
 
 ### Remove replicas you no longer use
 
@@ -158,7 +158,7 @@ git worktree remove ../<project-name>-wt-1
 cdg init
 ```
 
-For how to keep your existing configuration when you reinitialize, see [Reinitialize and keep existing configuration](/docs/reference/cli/init#reinitialize).
+When reinitializing, choose `1. I have set up git worktrees for this project` as usual and select the worktrees you still want to use from the list. That replaces the registered replicas with your new selection. If no worktrees remain, choose `4. I don't need concurrent tasks, only sequential execution` instead. When asked what to do with existing files, choose `3. Keep All` so your existing settings stay unchanged.
 
 ## Finish in shared-workspace mode [#shared-workspace]
 

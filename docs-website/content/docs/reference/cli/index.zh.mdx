@@ -30,9 +30,7 @@ icon: Terminal
 
 暂停、中断与恢复各自适合什么情况，见[干预与控制](/zh/docs/guides/intervene-and-control)；几个审核动作之间怎么选，见[按你的判断选择动作](/zh/docs/guides/review-tasks#choose-action)。
 
-`cdg` 与 `codedag` 是同一个命令行工具的两个名字，文档中一律写作 `cdg`。在任何命令后加 `--help` 都能看到它的完整参数，例如 `cdg task pause --help{:sh}`。
-
-也可以用 `cdg help <命令...>{:sh}`：把命令名逐级写出，就能定位到任意一层子命令，例如 `cdg help dag review clear{:sh}`。`dag`、`task`、`dag review`、`task review`、`plugin`、`branch`、`auth` 这几个命令组下也各有 `help`，所以 `cdg dag help review clear{:sh}` 输出的是同一份帮助。
+`cdg` 与 `codedag` 是同一个命令行工具的两个名字，文档中一律写作 `cdg`。
 
 ## 指定工作流 [#specify-workflow]
 
@@ -50,18 +48,18 @@ icon: Terminal
 
 不论用哪种写法，命令本身都要在项目内执行，也就是主仓库或某个已登记的工作区之内；在项目之外，即使写了正确的绝对路径，命令也找不到所属的项目。
 
-同一目录下只有扩展名不同的两个文件，例如 `feature.yaml` 与 `feature.yml`，共用同一个日志文件和同一套分支名，不适合用来放两个不同的工作流，见[文件位置与格式](/zh/docs/reference/workflow-file#file-location)。
+同一目录下只有扩展名不同的两个文件，例如 `feature.yaml` 与 `feature.yml`，共用同一个日志文件和同一套分支名，不适合用来放两个不同的工作流。
 
 ### 位置参数与 `-w` [#workflow-option]
 
-`cdg dag{:sh}` 下的命令把工作流写成位置参数，`cdg task{:sh}` 下的命令把位置参数留给任务 ID，工作流改用 `-w` 指定。`-w`、`--workflow-file` 与 `--dag` 是同一个选项的三种写法，取值规则与上表相同。
+`cdg dag{:sh}` 下的命令把工作流写成位置参数，`cdg task{:sh}` 下的命令把位置参数留给任务 ID，工作流改用 `-w` 指定。`-w` 的完整写法是 `--workflow-file`，`--dag` 是它的别名，三者作用相同，取值规则与上表相同。
 
 ```bash title="Terminal"
 cdg dag status feature
 cdg task status 2 -w feature
 ```
 
-有三个命令两种方式都接受：`cdg dag status{:sh}` 与 `cdg dag logs{:sh}` 既可以用位置参数，也可以用 `-w`；`cdg task ls{:sh}` 的位置参数本身就是工作流，同样接受 `-w`。它们每次只操作一个工作流，位置参数、`-w` 与 `--dag` 只能给出一种，同时给出两种以上时命令报错、不输出状态或日志，即使这些写法指向的是同一个工作流。
+有三个命令两种方式都接受：`cdg dag status{:sh}` 与 `cdg dag logs{:sh}` 既可以用位置参数，也可以用 `-w`；`cdg task ls{:sh}` 的位置参数本身就是工作流，同样接受 `-w`。同一条命令里只能用其中一种方式指定，同时使用会报错。
 
 `cdg dag{:sh}` 下的校验、提交、控制与审核命令可以一次写多个工作流，用空格分隔，例如 `cdg dag validate feature docs{:sh}`。一条 `cdg task{:sh}` 命令则只操作一个工作流中的任务。
 

@@ -4,7 +4,7 @@ description: Why CodeDAG requires you to sign in, how to sign in, sign out, and 
 icon: KeyRound
 ---
 
-To use CodeDAG, you need to sign in to a CodeDAG account. You sign in with a Google account in your browser, and your CodeDAG account is created the first time you do. Signing in only tells CodeDAG which account is submitting a workflow and how many credits that account has left. Workflows still run on your own computer. The CodeDAG service receives only the workflow file and a small amount of environment information, which it needs to calculate credits. It doesn't receive your code or logs.
+To use CodeDAG, you need to sign in to a CodeDAG account. You sign in with a Google account in your browser, and your CodeDAG account is created the first time you do. The CodeDAG service receives only the workflow file and a small amount of environment information, which it needs to calculate credits. It doesn't receive your code or logs.
 
 ## Why you need to sign in [#why-sign-in]
 
@@ -35,7 +35,7 @@ You currently can't sign in from an SSH remote session, a container, or a server
 The reason is how sign-in works. After you complete sign-in in the browser, the browser has to hand the result back to the CLI that's waiting on this computer, so the browser and the CLI must be on the same computer. Neither of these workarounds works:
 
 - **Opening the sign-in link on another computer.** This includes a URL printed with `--no-browser`. The browser on that computer can't find the CLI that's waiting for the result, so sign-in can't complete.
-- **Signing in on another computer and copying the credentials over.** Once the copied credentials are used, every CLI sign-in for the account is revoked, on all computers.
+- **Signing in on another computer and copying the credentials over.** The copied credentials are the same set as on the original computer, and the two computers can't use them at the same time. Once both computers have connected to the CodeDAG service (for example, to submit a workflow or check account status), every CLI sign-in for the account is revoked on all computers.
 
 Support for signing in to and using CodeDAG in environments without a browser, such as remote servers, is planned for a later release.
 
@@ -43,7 +43,7 @@ Support for signing in to and using CodeDAG in environments without a browser, s
 
 A sign-in on this computer is valid for 90 days. Submitting a workflow or checking your account status restarts the 90 days, so on a computer you use regularly you rarely need to sign in again.
 
-After the sign-in expires, commands that require it ask you to sign in, just like the first time. A queued workflow that hasn't started yet stops at `on-hold` when its turn comes. Sign in again and run `cdg dag recover <name>{:sh}` to continue.
+After the sign-in expires, commands that require it ask you to sign in, just like the first time. A queued workflow that hasn't started yet stops at `on-hold` when its turn comes. Sign in again and run `cdg dag recover <workflow>{:sh}` to continue.
 
 ## Sign out, use multiple computers, and switch accounts [#sign-out]
 
@@ -53,11 +53,11 @@ cdg auth logout
 
 Signing out ends only the CLI sign-in on this computer. The CLI and the web console (app.codedag.com) are signed in independently. Signing out on the web doesn't sign the CLI out, and signing out of the CLI doesn't affect the web console or your other computers.
 
-You sign in once on each computer, and all computers on the same account share the same credits. You can't share a sign-in between computers by copying credentials. As soon as copied credentials are used again, every CLI sign-in for the account is revoked, on all computers, and you have to sign in again on each one.
+You sign in once on each computer, and all computers on the same account share the same credits. You can't share a sign-in between computers by copying credentials: both computers end up with the same credentials, and once both have connected to the CodeDAG service, every CLI sign-in for the account is revoked on all computers and you have to sign in again on each one.
 
 To switch to another account, run `cdg auth login{:sh}` and sign in with a different Google account. You don't need to sign out first: once the new sign-in succeeds, it replaces the existing sign-in on this computer.
 
-Neither signing out nor switching accounts affects workflows that have already started running. A queued workflow that hasn't started uses this computer's sign-in only when its turn comes. If you aren't signed in at that point, or you're signed in to an account other than the one that submitted it, it stops at `on-hold`. Sign in again or switch back to the original account, then run `cdg dag recover <name>{:sh}` to continue.
+Neither signing out nor switching accounts affects workflows that have already started running. A queued workflow that hasn't started uses this computer's sign-in only when its turn comes. If you aren't signed in at that point, or you're signed in to an account other than the one that submitted it, it stops at `on-hold`. Sign in again or switch back to the original account, then run `cdg dag recover <workflow>{:sh}` to continue.
 
 ## Where your data goes [#data-boundary]
 
@@ -83,6 +83,6 @@ When the CodeDAG service is temporarily unreachable, commands that don't require
 
 - `cdg auth login{:sh}` and `cdg auth status{:sh}` fail. The problem may also be on this computer's side, such as its network or proxy, so check [Sign-in fails or you keep being asked to sign in](/docs/troubleshooting/troubleshooting#sign-in-problems) first.
 - `cdg dag submit{:sh}` fails, and the workflow doesn't enter the queue. Submit it again once the service is back.
-- When a queued workflow's turn comes, its credits can't be deducted, so it stops at `on-hold` with the reason shown as `startup-gate-blocked`. Once the service is back, run `cdg dag recover <name>{:sh}`. The credits are then deducted and the workflow starts running.
+- When a queued workflow's turn comes, its credits can't be deducted, so it stops at `on-hold` with the reason shown as `startup-gate-blocked`. Once the service is back, run `cdg dag recover <workflow>{:sh}`. The credits are then deducted and the workflow starts running.
 
 A workflow that's already running also stops at `on-hold` if it has to be recovered during the outage, for example after the computer restarts. Handle it the same way.

@@ -43,13 +43,15 @@ While this workflow runs, CodeDAG switches branches in your repository. The prim
 - You've completed the [quickstart](/docs/get-started/quickstart). This tutorial continues in the repository you used there, where the project is already initialized. You can use a different repository if you first go through the quickstart's "Before you begin" section and step 1 in that repository.
 - The primary repository has the main branch checked out. This tutorial assumes it's called `main`. If yours is `master` or something else, substitute that name for `main` in the commands below. When the workflow starts running, it takes the commit checked out in the primary repository as its base.
 - The primary repository's workspace is clean. Isolated-branches mode switches branches only in a clean workspace. If `git status` still shows uncommitted changes or untracked files, the task stops at `on-hold` and waits for you to deal with them. That includes the `docs/codedag-reports/` directory left over from the quickstart, so commit it or stash it with `git stash -u{:sh}` first.
-- If you use Claude Code, you've already accepted its full-access warning. The tasks in this tutorial run with `bypassPermissions`, and the quickstart used `auto`, so you may not have seen this warning yet. To accept it, run `claude --permission-mode bypassPermissions{:sh}` once in a terminal, choose "Yes, I accept", and then exit. See [Accept Claude Code's full-access warning in advance](/docs/guides/agents-and-permission-modes#accept-bypass-warning).
+- If you use Claude Code, you've already accepted its full-access warning. The tasks in this tutorial run with `bypassPermissions`, and the quickstart used `auto`, so you may not have seen this warning yet: run `claude --permission-mode bypassPermissions{:sh}` once in a terminal, choose "Yes, I accept", and then exit. If you skip this, task 1 stops at `on-hold`; after accepting the warning that way, run `cdg task recover 1 -w two-small-changes{:sh}` and the task starts again.
 
 ## 1. Set up a worktree
 
+If you chose 1 or 2 for `Select your repository setup method` in the [quickstart](/docs/get-started/quickstart#init-project) and already registered a worktree or clone, you can skip both this step and step 2 and go straight to step 3.
+
 If this repository already has a worktree that you develop in and have run the project in, skip to step 2.
 
-If not, create one now. Two tasks running at the same time each need a workspace. The primary repository counts as one, so one more git worktree is enough. For the reasoning, see [Workspaces](/docs/concepts/workspaces-and-branches#workspaces).
+If not, create one now. Two tasks editing code and running tests in the same directory would interfere with each other, so each needs its own workspace: the primary repository counts as one, and one more git worktree is enough.
 
 From the root of the primary repository, run the following command, replacing `my-app` with the name of your project directory:
 
@@ -63,9 +65,7 @@ The new directory contains only version-controlled files. If your project needs 
 
 ## 2. Register the worktree with CodeDAG
 
-If you chose 1 or 2 for `Select your repository setup method` in the [quickstart](/docs/get-started/quickstart#init-project), you can skip this step too.
-
-If you chose 4, go back to the root of the primary repository and run initialization again:
+Go back to the root of the primary repository and run initialization again:
 
 ```bash title="Terminal"
 cdg init
@@ -73,11 +73,11 @@ cdg init
 
 It asks a few questions in order, and your answer to the first one differs from the quickstart:
 
-1. `Select your repository setup method`: Choose `1. I have set up git worktrees for this project`. CodeDAG finds this repository's worktrees automatically, so you don't type any paths, and then asks you to select the ones to register as replicas. The `my-app-wt-1` worktree you just created is selected by default, so press Enter to confirm. Worktrees that Claude Code and Codex created for their own sessions aren't selected by default.
-2. `File ".codedag/.gitignore" already exists. How would you like to handle this file?`: Choose `3. Keep All`. The settings and template files in `.codedag/` were generated during the quickstart, and Keep All leaves them all as they are. The local settings file is kept as well, so this time you aren't asked about a default agent.
-3. `Update maxConcurrency to 2?`: The project now has two workspaces, but the concurrency limit you kept is still 1, so initialization asks whether to change it to 2. The default is Yes, so press Enter.
+1. `Select your repository setup method`: Choose `1. I have set up git worktrees for this project`, confirm in the list of worktrees that the one you set up in step 1 is selected, and press Enter. Worktrees that Claude Code and Codex created for their own sessions aren't selected by default. Leave them unselected, since they don't need to be registered as replicas.
+2. `File ".codedag/.gitignore" already exists. How would you like to handle this file?`: Choose `3. Keep All` to keep the settings and template files generated during the quickstart.
+3. `Update maxConcurrency to 2?`: Press Enter to choose the default Yes. That way, future workflows that don't set `maxConcurrency` can also use both workspaces to run tasks at the same time.
 
-If you didn't install the CodeDAG Guide plugin during the quickstart, you're asked once more whether to install it. Answer whichever way suits you. When initialization finishes, the output begins like this:
+If you didn't install the CodeDAG Guide plugin during the quickstart, you're asked once more at the end whether to install it. This tutorial doesn't need it, so answer whichever way suits you. When initialization finishes, the output begins like this:
 
 ```bash title="Terminal"
 ✔ Project initialized successfully!
@@ -88,9 +88,7 @@ If you didn't install the CodeDAG Guide plugin during the quickstart, you're ask
     - /Users/you/my-app-wt-1
 ```
 
-The worktree's path is listed under `Associated Replica Repositories`, which means it's now registered as a workspace for this project.
-
-Answering Yes to the concurrency question brings the limit in the project settings in line with the number of workspaces. The workflow file in the next step still sets `maxConcurrency: 2` explicitly, so this workflow allows two tasks to run at once no matter what the project settings say. To use clones instead of worktrees, set up more replicas, or edit the concurrency value in your local settings directly, see [Run in Parallel with Workspaces](/docs/guides/parallel-workspaces).
+The workflow file in this tutorial also sets `maxConcurrency: 2`, so even if you answered No to the third question, this workflow still allows two tasks to run at the same time. To use clones instead of worktrees, set up more replicas, or edit the concurrency value in your local settings directly, see [Run in Parallel with Workspaces](/docs/guides/parallel-workspaces).
 
 ## 3. Write the workflow file
 
@@ -287,8 +285,6 @@ Task 1 runs first, in the primary repository. After it finishes and is auto-acce
 [Task   3] [2026-09-30 10:39:36] START: Implement the second item
 ```
 
-From then on, the logs from the two tasks are interleaved. As in the quickstart, pressing Ctrl+C only stops the terminal from following the logs, and the workflow keeps running in the background.
-
 ## 5. Watch two tasks run in parallel
 
 Open another terminal, go to the primary repository, and view the status board for this workflow:
@@ -307,6 +303,9 @@ Workflow: .codedag/dags/two-small-changes.yaml
   Queue Position: 1
   Status: 🟢 in-progress
   Substatus: working
+  Integration Workspace: /Users/you/my-app
+  Integration Branch: cdg/two-small-changes/integration
+  Base Commit: 7c41d0e9b5a2f8c63e1d4b0a9f7e2c5d8b3a6f14
 
 Submitted Tasks (2):
   🟢 [in-progress] [working]  Task 2: Implement the first item
@@ -318,7 +317,7 @@ Reviewed Tasks (1):
 Progress: 1/3 tasks completed (33%), 1 reviewed
 ```
 
-Task 1 has been auto-accepted and moved to `Reviewed Tasks`. Tasks 2 and 3 are both `[in-progress] [working]`, each in its own workspace. To confirm where each one is running, look at the branch currently checked out in each workspace:
+Tasks 2 and 3 are running at the same time, each in its own workspace. To confirm where each one is running, look at the branch currently checked out in each workspace:
 
 ```bash title="Terminal"
 git worktree list
@@ -329,7 +328,7 @@ git worktree list
 /Users/you/my-app-wt-1  9a2b3bc [cdg/two-small-changes/t3-implement-the-second-item]
 ```
 
-The primary repository has been switched to task 2's branch, and the worktree to task 3's branch. Task branches are named `cdg/<workflow-name>/t<task-id>-<title>`. Both lines show the same commit, the one CodeDAG created for task 1 when it accepted that task. In other words, both tasks start from task 1's result.
+Task branches are named `cdg/<workflow-name>/t<task-id>-<title>`. Both lines show the same commit: the one CodeDAG created for task 1 when it accepted that task, not the `Base Commit` on the status board (which is the commit `main` was on when the workflow started). In other words, both tasks start from task 1's result.
 
 ## 6. Check the result and merge into the main branch
 
@@ -352,7 +351,7 @@ d6077f1 Implement the second item
 9a2b3bc Pick two TODOs
 ```
 
-When CodeDAG accepts a task, it commits the changes the task left behind to that task's branch, with the task title as the commit message. The merge commit at the top is the one CodeDAG created when it merged task 3's branch into the integration branch. Next, look at which files changed:
+When CodeDAG accepts a task, it commits the changes the task left behind to that task's branch, with the task title as the commit message. Both tasks' commits are on the integration branch: task 2's branch was fast-forward merged, which creates no merge commit, so only task 3, merged after it, left one. Next, look at which files changed:
 
 ```bash title="Terminal"
 git diff main...HEAD --stat
@@ -368,7 +367,7 @@ git push -u origin feat/two-small-changes
 git checkout main
 ```
 
-Pushing is up to you: CodeDAG itself never pushes to your remote repository or pulls from it. The last command puts the primary repository back on `main`, and it also determines where the next workflow starts. When a workflow starts running, it takes the commit checked out in the primary repository as its base, so if the primary repository is still on the integration branch or on this new branch, the next workflow builds on this run's result. See [Task branches, the integration branch, and the base](/docs/concepts/workspaces-and-branches#branches).
+Pushing is up to you: CodeDAG itself doesn't push to your remote repository or pull from it. The last command puts the primary repository back on `main`, and it also determines where the next workflow starts. When a workflow starts running, it takes the commit checked out in the primary repository as its base, so if the primary repository is still on the integration branch or on this new branch, the next workflow builds on this run's result. See [Task branches, the integration branch, and the base](/docs/concepts/workspaces-and-branches#branches).
 
 If you don't need code review, as in a personal project, you can also merge locally: run `git checkout main{:sh}` to switch back to the main branch, then run `git merge cdg/two-small-changes/integration{:sh}`. For other ways to merge, see [Merge into the main branch](/docs/guides/finish-and-merge#merge).
 
@@ -399,15 +398,17 @@ To make sure the TODOs that task 1 picked are suitable before tasks 2 and 3 star
     # agent, mode, and prompt stay the same
 ```
 
-The edited file takes effect only when you submit it again. This run of `two-small-changes` has already been reviewed, so it can't be submitted again as is. First run `cdg dag review clear two-small-changes{:sh}` to return it to a state where it can be submitted, then submit it as you did in step 4. This is a new run, and it uses 3 credits just like the first. If the `cdg/two-small-changes/` branches from the previous run haven't been deleted, the branch names for this run include a timestamp so they don't collide. For more on rerunning, see [Run the workflow again](/docs/guides/finish-and-merge#run-again).
+The edited file takes effect only when you submit it again. This run of `two-small-changes` has already been reviewed, so it can't be submitted again as is. First run `cdg dag review clear two-small-changes{:sh}` to return it to a state where it can be submitted, then submit it as you did in step 4. This is a new run, so it uses another 3 credits. If the `cdg/two-small-changes/` branches from the previous run haven't been deleted, the branch names for this run include a timestamp so they don't collide. For more on rerunning, see [Run the workflow again](/docs/guides/finish-and-merge#run-again).
 
-After you resubmit, task 1 isn't auto-accepted when it finishes. It stops at `done` instead: the board shows it as `[done] [done]`, and tasks 2 and 3 stay at `[pending] [blocked]`. At this point the primary repository is on task 1's branch, so you can open `docs/plans/two-small-changes.md` there and read the plan it wrote. Once you've confirmed the plan is fine, accept task 1:
+After you resubmit, task 1 isn't auto-accepted when it finishes; it stops at `done` to wait for your review, and tasks 2 and 3 don't start either. At this point the primary repository is on task 1's branch, so you can open `docs/plans/two-small-changes.md` there and read the plan it wrote.
+
+Once you've confirmed the plan is fine, accept task 1. If you passed `--attach` as in step 4, the terminal following the logs stops at the review menu `Task 1 is ready for review (done).`, where you can choose `accept`. You can also run the command below in any terminal for the same effect; when you do, that menu closes on its own and the terminal goes back to following the logs:
 
 ```bash title="Terminal"
 cdg task review accept 1 -w two-small-changes
 ```
 
-Once task 1 is accepted, tasks 2 and 3 start right away, and the rest goes as before. If you submitted with `--attach`, the terminal following the logs also shows a `Task 1 is ready for review (done).` menu, and choosing `accept` there has the same effect. If you aren't happy with the plan, you can also have task 1 keep revising it, or edit it yourself. See [Choose an action based on your assessment](/docs/guides/review-tasks#choose-action). For why auto-accept is the default and which nodes are worth stopping at, see [Auto-accept](/docs/concepts/review-gates#auto-accept).
+Once task 1 is accepted, tasks 2 and 3 start right away, and the rest goes as before. If you aren't happy with the plan, you can also have task 1 keep revising it, or edit it yourself. See [Choose an action based on your assessment](/docs/guides/review-tasks#choose-action). For why auto-accept is the default and which nodes are worth stopping at, see [Auto-accept](/docs/concepts/review-gates#auto-accept).
 
 ## Next steps
 

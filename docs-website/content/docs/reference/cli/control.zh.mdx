@@ -17,11 +17,11 @@ icon: CirclePause
 | 中断 | `cdg dag kill [工作流...]{:sh}` | `cdg task kill <任务> [-w <工作流>]{:sh}` | `working`、`draining` 与 `on-hold` 的任务立即中断，变为 `killed`；还没开始的 `blocked` 任务变为 `paused` |
 | 恢复 | `cdg dag recover [工作流...]{:sh}` | `cdg task recover <任务> [-w <工作流>]{:sh}` | `killed` 的 Agent 任务在原会话中继续，没有可恢复会话的重新准备并启动；`paused` 与 `draining` 的任务效果同 `unpause`；`on-hold` 的任务在你处理完搁置原因后继续 |
 
-`<任务>` 写一个或多个任务 ID，或任务选择器；工作流与任务省略时指向什么，见[指定范围与批量控制](#control-scope)。工作流级命令除工作流外没有其他参数；`cdg task kill{:sh}` 与 `cdg task recover{:sh}` 各有一个处理异常情况的选项，见[恢复受阻时使用的选项](#recovery-options)。
+`<任务>` 写一个或多个任务 ID，或任务选择器，不能省略；工作流省略时为队首工作流。工作流级命令除工作流外没有其他参数；`cdg task kill{:sh}` 与 `cdg task recover{:sh}` 各有一个处理异常情况的选项，见[恢复受阻时使用的选项](#recovery-options)。
 
 控制命令只作用于已经提交、仍在队列中的工作流，也就是处在 `submitted` 阶段的工作流。还没提交的工作流，以及审核已经结束、离开队列的工作流，控制命令不会执行；想让审核结束的工作流重新执行，先清除审核记录再提交，见[清除审核记录与重新提交](/zh/docs/reference/cli/review#clear-and-resubmit)。队列中的工作流里，已经执行完、等待审核的 `done` 任务和已经单独审核过的任务也不受这些命令影响，`done` 任务用[审核命令](/zh/docs/reference/cli/review)处理。
 
-隔离分支模式下，已经开始执行的任务在审核之前一直占着自己的工作区和一个并发名额，暂停或中断不会把它们交还出来；命令处理完这样的任务后会输出一行占用说明。想让其他独立任务先跑，让这个任务做完后审核，或者用 `cdg task review cancel{:sh}` / `defer` 结束它。
+隔离分支模式下，已经开始执行的任务在审核之前一直占着自己的工作区和一个并发名额，暂停或中断不会把它们交还出来。想让其他独立任务先跑，让这个任务做完后审核，或者用 `cdg task review cancel{:sh}` / `defer` 结束它。
 
 ### 任务或工作流已被搁置、中断时 [#held-or-killed]
 
@@ -32,9 +32,9 @@ icon: CirclePause
 
 工作流级控制命令一次可以处理多个工作流，任务级控制命令一次处理同一个工作流中的一个或多个任务；省略目标时，两者都作用于队首工作流。
 
-工作流级命令的 `[工作流...]` 可以省略，也可以写一个或多个工作流，用空格分隔，写法见[指定工作流](/zh/docs/reference/cli#specify-workflow)。写出的工作流可以是队列中的任何一个，包括还在排队、尚未开始的工作流。对这样的工作流执行 `pause` 或 `kill`，效果相同：它的任务全部变为 `paused`，轮到它时不会启动，而是一直停在队首，排在它后面的工作流也跟着等待，直到你恢复它，或用审核命令结束它。
+工作流级命令的 `[工作流...]` 可以省略，也可以写一个或多个工作流，用空格分隔，写法见[指定工作流](/zh/docs/reference/cli#specify-workflow)。写出的工作流可以是队列中的任何一个，包括还在排队、尚未开始的工作流。对这样的工作流执行 `pause` 或 `kill`，效果相同：它的任务全部变为 `paused`，轮到它时不会启动，而是一直停在队首，排在它后面的工作流也跟着等待，直到你用 `unpause` 或 `recover` 让它继续，或用审核命令结束它。
 
-写出的工作流里有找不到、没有提交或状态改不动的，不影响其余工作流：命令为每个这样的工作流输出一条错误，照常处理剩下的，最后以退出码 1 结束。成功摘要会写出成功数与目标总数，例如 `Paused successfully for 1 of 2 workflows:`，只列成功的工作流；全部成功时为 `Paused successfully for all 2 workflows:`，退出码为 0。`unpause` 与 `kill` 的摘要形式相同。
+一次指定多个工作流时，各工作流相互独立。如果其中某个工作流不在队列中，或者无法对它执行这项操作，命令会为它报错，但仍会继续处理其余工作流。只要有一个工作流处理失败，命令就以退出码 1 结束；全部成功时退出码为 0。
 
 任务级命令一次只处理一个工作流中的任务，这个工作流用 `-w` 指定，省略时为队首工作流。任务本身没有默认值，必须写出：可以写一个或多个任务 ID，也可以用任务选择器按依赖关系圈定一组任务。每个选择器都能跟多个任务 ID，结果取并集；具体写法见[指定一个或多个任务](/zh/docs/reference/cli#task-ids)与[任务选择器](/zh/docs/reference/cli#task-selectors)。
 
@@ -47,12 +47,12 @@ icon: CirclePause
 | 暂停队首工作流 | `cdg dag pause{:sh}` | `feature` 中执行中的任务在 Agent 停下后暂停，尚未开始的任务不再启动 |
 | 让排在后面的工作流轮到时先不启动 | `cdg dag pause docs{:sh}` | `docs` 的任务全部变为 `paused` |
 | 立即中断任务 3，其后的任务也不再启动 | `cdg task kill --downfrom 3 -w feature{:sh}` | 任务 3、4、5：执行中的任务 3 变为 `killed`，尚未开始的任务 4、5 变为 `paused` |
-| 恢复之前用 `--below 2` 暂停的下游 | `cdg task unpause --below 2 -w feature{:sh}` | 任务 4、5 回到等待，条件满足后照常启动 |
+| 让之前用 `--below 2` 暂停的下游继续 | `cdg task unpause --below 2 -w feature{:sh}` | 任务 4、5 回到等待，条件满足后照常启动 |
 | 一次恢复两个工作流中停下的任务 | `cdg dag recover feature docs{:sh}` | `feature` 与 `docs` 中所有可以恢复的任务 |
 
 ## cdg task view [#task-view]
 
-`cdg task view{:sh}` 把当前终端接到任务 Agent 的原生会话上，可以按任务定位，也可以直接按会话 ID 定位。进入会话后怎样发 prompt、怎样退出，见[进入会话、修改与退出](/zh/docs/guides/intervene-and-control#task-view)。
+`cdg task view{:sh}` 把当前终端接到任务 Agent 的原生会话上，可以按任务定位，也可以直接按会话 ID 定位。进入之后的操作和平时使用 Agent 一样，想打断它当前的动作就按 Esc。只有 Ctrl+C 不交给 Agent：按下它只是离开会话，不会打断 Agent，任务照常继续。
 
 ### 语法与会话定位
 
@@ -69,7 +69,7 @@ cdg task view --session-id <会话 ID>
 
 会话还在运行时，命令直接连上它；会话已经结束时，命令把这段会话重新打开再连上，之前的对话都还在。进入之后任务怎样变化，见[进入之后，任务状态怎样变化](#view-and-task-state)。
 
-重新打开已结束的会话需要会话 ID。CodeDAG 通常会自动记录它；没能记录时，命令会提示你补上 `--session-id`，Codex 任务的日志中也会出现一条无法自动提取会话 ID 的警告。会话 ID 可以从 Agent 自己的记录中找到，例如 Codex 退出时打印的 `codex resume <会话 ID>` 提示。
+重新打开已结束的会话需要会话 ID。CodeDAG 通常会自动记录它；没能记录时，命令会提示你补上 `--session-id`。会话 ID 可以从 Agent 自己的记录中找到，例如 Codex 退出时打印的 `codex resume <会话 ID>` 提示。
 
 ```bash title="Terminal"
 # 任务 3 的会话 ID 没有被记录时，手动补上
@@ -94,7 +94,7 @@ cdg task view --session-id <会话 ID>
 
 进入会话不会让 Agent 做任何事。被中断、暂停或搁置的任务，在你发出消息之前一直保持原状，什么都不说就退出，它还是原来的状态。
 
-你发出消息之后，任务就按执行中的任务处理：Agent 停下即算完成，哪怕你只是问了它一句话，怎样让它继续做完见[想立刻停下：kill](/zh/docs/guides/intervene-and-control#kill)。被暂停的任务例外，Agent 停下后它仍回到 `paused`，要继续时执行 `unpause`。自动接受要等你退出会话后才进行。
+你发出消息之后，任务就按执行中的任务处理：Agent 停下即算完成，哪怕你只是问了它一句话。不过只要你还连着会话，任务就不会结束，自动接受也要等你退出会话后才进行，所以 Agent 停下之后再发消息仍然有效。想让它把原来的任务做完，退出前明确告诉它接着完成原来的任务、全部做完再停下。被暂停的任务例外，Agent 停下后它仍回到 `paused`，要继续时执行 `unpause`。
 
 有两种搁置，在会话里让 Agent 接着做也不会解除，处理完仍要执行 `cdg task recover{:sh}`。一种是 CodeDAG 无法从会话记录判断 Agent 进行到了哪一步，例如记录读不到，或者 Claude Code 的版本过低；另一种是有一条用 `request-changes` 或 `rework` 提出的修改要求没能交给 Agent，它要由 `recover` 重新投递，你在会话里发的消息代替不了它。
 
@@ -112,7 +112,7 @@ cdg task recover <任务 ID> -w <工作流> --acknowledge-unconfirmed
 
 这个选项只用于 Codex 任务，用来放行那些结局无从查证的子 Agent。CodeDAG 要确认任务派出的每个子 Agent 都已经结束，才会判定任务完成；某个子 Agent 没有留下 CodeDAG 能读取的会话记录时，它是否结束、做了什么都无从确认，任务就会被搁置。不带选项的 `recover` 只放行有记录可查的子 Agent，不会放行这一个。
 
-遇到这种情况时，`cdg task status <任务 ID> -w <工作流>{:sh}` 的 `Diagnostic:` 中会列出这个子 Agent，并标为 `state=unconfirmed`；执行不带选项的 `cdg task recover{:sh}` 后，任务仍然停在 `on-hold`，命令会提示你核实后使用这个选项。
+遇到这种情况时，`cdg task status <任务 ID> -w <工作流>{:sh}` 的 `Diagnostic:` 中会列出这个子 Agent，并标为 `state=unconfirmed`；执行不带选项的 `cdg task recover{:sh}` 后，任务仍然停在 `on-hold`。
 
 确认之前，先核实这个子 Agent 上一次执行留下了什么：
 
@@ -138,7 +138,7 @@ cdg task recover <任务 ID> -w <工作流>
 - 用 `cdg task logs <任务 ID> -w <工作流> -f{:sh}` 观察一段时间，日志没有新的输出。
 - 任务所在工作区中的文件不再变化，可以隔一段时间再用 `git status` 对比。
 
-执行后，任务变为 `killed`。CodeDAG 不会向原来的进程发送任何信号，也不会启动新的执行，只是不再等待确认那个进程，命令会提醒你原进程可能仍在运行。随后执行 `cdg task recover{:sh}`，CodeDAG 在新的进程中恢复原来的 Agent 会话，任务接着执行。
+执行后，任务变为 `killed`。CodeDAG 不会向原来的进程发送任何信号，也不会启动新的执行，只是不再等待确认那个进程。随后执行 `cdg task recover{:sh}`，CodeDAG 在新的进程中恢复原来的 Agent 会话，任务接着执行。
 
 加上这个选项后，`cdg task kill{:sh}` 只处理停在这个原因的任务，同一条命令圈中的其他任务不会被中断。
 
@@ -152,9 +152,9 @@ cdg branch release <分支名...>
 
 `cdg branch release{:sh}` 释放被 CodeDAG 的同步仓库占着的分支名。用 clone 做副本的项目通过同步仓库（远程 `codedag-mirror`）在各个工作区之间共享分支；留在那里的分支与某个任务的 [`branchName`](/zh/docs/reference/workflow-file#tasks-branch-name) 同名时，工作流不能用这个名字，执行到这个任务时任务会停在 `on-hold`（`branch-name-conflict`）。
 
-释放时，命令删除同步仓库中的这条分支，再清掉各个已登记工作区里对它的远程跟踪引用。各工作区中的同名本地分支不在释放范围内，仍要你自己[删除或改名](/zh/docs/reference/branches-and-files#branch-name)，命令会逐个列出还留着本地分支的工作区。队列与任务状态都不改动。
+释放时，命令删除同步仓库中的这条分支，再清掉各个已登记工作区里对它的远程跟踪引用。各工作区中的同名本地分支不在释放范围内，仍要你自己[删除或改名](/zh/docs/reference/branches-and-files#branch-name)。队列与任务状态都不改动。
 
-一次可以写多个分支名，用空格分隔，重复的名字只处理一次；命令在项目内的任一已登记工作区中执行。这一批分支先整体检查，其中有一个不能释放就都不释放。命中下面任一条的分支不释放：
+一次可以写多个分支名，用空格分隔；命令在项目内的任一已登记工作区中执行。这一批分支先整体检查，其中有一个不能释放就都不释放。命中下面任一条的分支不释放：
 
 - **还在用的分支：** 队列中某个工作流的集成分支，或者队列中某个任务已经检出的任务分支。要等那个工作流审核结束、离开队列。
 - **快照分支：** 某次审核保存的快照分支，不论那个工作流是否还在队列中。它保存着当时的代码，释放之后就取不回来了。
@@ -162,7 +162,7 @@ cdg branch release <分支名...>
 
 因同名分支而停住的任务不算“还在用”，释放正是为它让出名字。释放成功，或者同步仓库里本来就没有这个分支时，退出码为 0，所以同一条命令可以重复执行；命中上面的拒绝条件、分支名不合法，或者命令不在已初始化的项目中时，退出码为 1，任何引用都不改动。
 
-释放之后，命令对因这个分支名停住的任务给出 `cdg task recover{:sh}` 提示，照着执行，任务就会在这条分支上重新启动；某个工作区里还留着同名的本地分支时，命令不给这个提示，先把本地分支删掉或改名。
+释放之后，用 `cdg task recover{:sh}` 恢复因这个分支名停住的任务，它会在这条分支上重新启动；某个工作区里还留着同名的本地分支时，先把本地分支删掉或改名，再恢复。
 
 ## 相关
 

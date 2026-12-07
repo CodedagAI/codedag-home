@@ -14,9 +14,9 @@ Claude Code or Codex with the CodeDAG Guide plugin installed can write the workf
 
 Workflow files go in the `.codedag/dags/` directory of the primary repository, which is the repository that contains `.codedag/`. CodeDAG reads workflows only from there. The file name without its extension is the workflow's name, and commands take just the name. For example, you validate `.codedag/dags/testing-docs.yaml` with `cdg dag validate testing-docs{:sh}`. The name also appears in task branch names and log file names, so a short, lowercase English name is the most convenient choice.
 
-The file can be YAML (`.yaml`, `.yml`) or JSON (`.json`), and the fields are identical in both formats. We recommend YAML because multiline prompts are more natural to write in it and you can add comments. The `untitled_dag.yaml` file that `cdg init` generates in `.codedag/dags/` is a blank template with comments. Copy it, rename the copy, and start from there.
+The file can be YAML (`.yaml`, `.yml`) or JSON (`.json`), and the fields are identical in both formats. We recommend YAML because multiline prompts are more natural to write in it and you can add comments. The `untitled_dag.yaml` file that `cdg init{:sh}` generates in `.codedag/dags/` is a blank template with comments. Copy it, rename the copy, and start from there.
 
-`.codedag/` is a [sidecar repository](/docs/concepts/how-it-works#sidecar-repo) that's separate from the project repository, so new workflow files don't show up in the project repository's `git status`. To keep a version history for them, see [Save workflows and shared configuration separately](/docs/reference/branches-and-files#save-config).
+`.codedag/` is a [sidecar repository](/docs/concepts/how-it-works#sidecar-repo) separate from the project repository, so new workflow files don't show up in the project repository's `git status`. To keep a version history for them, commit them separately with Git inside `.codedag/`.
 
 ## Minimal structure [#minimal-structure]
 
@@ -51,16 +51,16 @@ There's a field for each of the common things you might want to control. Fields 
 
 | What you want to do | Field | When omitted | Notes |
 |---|---|---|---|
-| Choose which agent runs a task | `agent` (task) | The project's default agent, set during `cdg init` | `claude` means Claude Code, and `codex` means Codex. To split work between the two, see [Mix Claude Code and Codex](/docs/guides/mixing-agents). |
+| Choose which agent runs a task | `agent` (task) | The project's default agent, set during `cdg init{:sh}` | `claude` means Claude Code, and `codex` means Codex. To split work between the two, see [Mix Claude Code and Codex](/docs/guides/mixing-agents). |
 | Choose the model or reasoning effort | `model`, `effort` (task) | The defaults configured in the agent itself | Passed to the agent as is. That agent's documentation defines the valid values. |
 | Decide whether a task stops to wait for your approval while it runs | `mode` (task) | The agent's own permission settings | The two agents use different values. Unattended runs usually use full access: `bypassPermissions` for Claude Code and `yolo` for Codex. For the tradeoffs, see [Decide between unattended and attended runs](/docs/guides/agents-and-permission-modes#unattended-or-attended). |
 | Make a particular task stop when it finishes and wait for your review | `autoAccepted: none` (task) | Auto-accept | The task's downstream tasks start only after you accept its result. For how to review, see [Review Tasks and Workflows](/docs/guides/review-tasks). |
 | Make every task stop when it finishes and wait for your review | `taskAutoAccepted: none` (workflow) | Auto-accept | Equivalent to setting `autoAccepted: none` on every task. A task that sets its own `autoAccepted` uses its own value. |
 | Have the whole workflow wait for your decision before it ends | `dagAutoAccepted: none` (workflow) | Auto-accept | After all tasks are done, you decide whether to accept, cancel, or defer the result of the whole workflow. |
-| Limit how many tasks run at once | `maxConcurrency` (workflow) | The value in project settings, which `cdg init` sets to 1 plus the number of replicas; 1 if project settings don't have it either | In isolated-branches mode, the actual concurrency also never exceeds the number of available workspaces. See [What determines how many tasks run at once](/docs/guides/parallel-workspaces#concurrency). |
+| Limit how many tasks run at once | `maxConcurrency` (workflow) | The value in project settings, which `cdg init{:sh}` sets to 1 plus the number of replicas; 1 if project settings don't have it either | In isolated-branches mode, the actual concurrency also never exceeds the number of available workspaces. See [What determines how many tasks run at once](/docs/guides/parallel-workspaces#concurrency). |
 | Run all tasks directly in the same workspace, with no branches and no commits | `executionMode: shared-workspace` (workflow) | `isolated-branches`: each task runs on its own branch | Shared-workspace mode runs in the primary repository by default and suits tasks that don't compile or run tests, such as documentation and research. For how the two modes differ, see [Execution modes](/docs/concepts/workspaces-and-branches#execution-modes). |
 
-The "When omitted" column shows what you get when nothing else sets the value. Project settings and `cdg dag submit` options can also set some of these. When the same setting appears in more than one place, a submit option overrides a field in the file, a task field overrides a workflow field, and a field in the file overrides project settings. For the full order, see [Defaults and precedence](/docs/reference/workflow-file#precedence).
+The "When omitted" column shows what you get when nothing else sets the value. Project settings and `cdg dag submit{:sh}` options can also set some of these. When the same setting appears in more than one place, a submit option overrides a field in the file, a task field overrides a workflow field, and a field in the file overrides project settings. For the full order, see [Defaults and precedence](/docs/reference/workflow-file#precedence).
 
 Here's the example from the minimal structure, filled out the way you'd actually submit it. Pick the version for the agent you use.
 
@@ -125,24 +125,17 @@ When task 1 finishes, the workflow stops and waits for you. Look over what it wr
 
 ## Validate [#validate]
 
-`cdg dag validate` checks a workflow file's format, field values, and dependencies locally. It doesn't require you to sign in and doesn't use credits, so you can run it as often as you like while you write. You can also pass several workflow names to validate them in one run.
+`cdg dag validate{:sh}` checks a workflow file's format, field values, and dependencies locally. It doesn't require you to sign in and doesn't use credits, so you can run it as often as you like while you write. You can also pass several workflow names to validate them in one run.
 
 ```bash title="Terminal"
 cdg dag validate testing-docs
-```
-
-There are three possible results: passed, passed with warnings, and failed. When validation fails, the output lists each error. In this example, task 2 depends on a task 3 that doesn't exist:
-
-```bash title="Terminal"
-✗ Validation failed: .codedag/dags/testing-docs.yaml
-  [dag] Task 2: depends on non-existent task 3
 ```
 
 For field values, `mode` is checked against the syntax of the agent the task actually uses, while values that are passed to the agent as is, such as `model` and `effort`, aren't checked. For exactly what's checked for each field, see [Workflow File Reference](/docs/reference/workflow-file).
 
 Warnings don't fail validation, but each one is worth reading. The most common is `unsupported-field`: CodeDAG ignores fields it doesn't recognize in a workflow file, so a misspelled field name isn't an error. It just has no effect. Field names are always camelCase. A snake_case name such as `auto_accepted` is ignored in the same way, and a separate `naming` warning tells you to change it to `autoAccepted`.
 
-`cdg dag submit` validates the file again when you submit and doesn't submit it if there are errors. To troubleshoot a failed validation or submission, see [Submission rejected](/docs/troubleshooting/troubleshooting#submit-rejected).
+`cdg dag submit{:sh}` validates the file again when you submit and doesn't submit it if there are errors. To troubleshoot a failed validation or submission, see [Submission rejected](/docs/troubleshooting/troubleshooting#submit-rejected).
 
 ## Related
 

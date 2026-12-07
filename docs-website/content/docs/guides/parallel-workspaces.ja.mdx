@@ -52,20 +52,18 @@ cdg init
 
 最初の質問 `Select your repository setup method` への答えで、レプリカの種類が決まります。
 
-- worktree を使う場合は、`1. I have set up git worktrees for this project` を選びます。続いて、プライマリリポジトリ以外の worktree が一覧表示されるので、登録するものにチェックを付けます。パスを入力する必要はありません。Claude Code や Codex が自身のセッション用に作った worktree には、デフォルトではチェックが付いておらず、それ以外にはデフォルトでチェックが付いています。チェックを付けた worktree はタスクの実行に使われ、ブランチも切り替えられます。CodeDAG に任せたくないものは、スペースキーでチェックを外してください。[登録する worktree を選ぶ](/ja/docs/reference/cli/init#select-worktrees)を参照してください。
-- clone を使う場合は、`2. I have cloned this repository into multiple directories` を選びます。まずプライマリリポジトリのパスを確認し、続いて各 clone のパスをスペースで区切って入力します。
+- worktree を使う場合は、`1. I have set up git worktrees for this project` を選び、登録する worktree にチェックを付けます。一覧では、プライマリリポジトリ以外の worktree がデフォルトですべて選択されており、Claude Code や Codex が自身のセッション用に作ったものだけが除外されています。
+- clone を使う場合は、`2. I have cloned this repository into multiple directories` を選び、各 clone のパスを入力します。
 
-完了すると、出力の冒頭の `Associated Replica Repositories` の下に、登録されたレプリカが一覧表示されます。
-
-非対話形式では、引数でパスを直接指定します。書き方は worktree でも clone でも同じで、パスはすべて絶対パスで書きます。
+非対話形式では、オプションでパスを直接指定します。書き方は worktree でも clone でも同じです。
 
 ```bash title="Terminal"
-cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-app-wt-1 /Users/you/my-app-wt-2
+cdg init --primary-workdir . --replica-workdirs ../my-app-wt-1 ../my-app-wt-2
 ```
 
 実行するたびに、登録済みのレプリカは、そのとき指定したリストにまるごと置き換えられます。そのため、引き続き使うレプリカはすべて書いておきます。そのほかのオプションは、[「プロジェクトを初期化する」のオプション](/ja/docs/reference/cli/init#options)を参照してください。
 
-タスクが実際に同時に実行されるには、同時実行数の上限 `maxConcurrency` もワークスペースの数に合わせておく必要があります。初めて初期化するとき、`cdg init{:sh}` はこの値として、レプリカの数に 1 を加えた数を書き込みます。クイックスタートを済ませたあとなど、プロジェクトがすでに初期化されていて、元のローカル設定を残した場合は、`cdg init{:sh}` が、その設定にある同時実行数の上限がワークスペースの数より小さいことを検出して、`Update maxConcurrency to 3?` と尋ねます。デフォルトは Yes なので、そのまま Enter を押します。再初期化のときに既存のファイルがどう扱われるかは、[再初期化と既存の設定の保持](/ja/docs/reference/cli/init#reinitialize)を参照してください。
+タスクが実際に同時に実行されるには、同時実行数の上限 `maxConcurrency` もワークスペースの数に合わせておく必要があります。初めて初期化するとき、`cdg init{:sh}` はこの値として、レプリカの数に 1 を加えた数を書き込みます。プロジェクトがすでに初期化されていて、元のローカル設定を残した場合（クイックスタートを済ませたあとなど）は、元の同時実行数の上限は自動では変わりません。対話形式では、ワークスペースの数より小さいことを検出して更新するかどうか尋ねてくるので、そのまま受け入れます。非対話形式では案内が出るだけなので、同時に更新するには `--max-concurrency` でワークスペースの数を指定します（上の例では `--max-concurrency 3`）。再初期化のときに既存のファイルがどう扱われるかは、[再初期化と既存の設定の保持](/ja/docs/reference/cli/init#reinitialize)を参照してください。
 
 レプリカを取り除くときは、まず `git worktree remove{:sh}` で削除し、それから `cdg init{:sh}` をもう一度実行して登録を更新します。
 
@@ -85,17 +83,9 @@ cdg init --primary-workdir /Users/you/my-app --replica-workdirs /Users/you/my-ap
 
 利用できるワークスペースとは、登録済みのプライマリリポジトリとレプリカから、ワークフローが `excludeWorkspaces` で除外したものを除いたものです。分離ブランチモードのワークフローに `maxConcurrency: 0` と書くと、上限を別に設けないという意味になり、利用できるワークスペースの数だけタスクが同時に実行されます。あとでレプリカを増減しても、この値を書き換える必要はありません。共有ワークスペースモードは例外です。すべてのタスクが同じワークスペースで実行されるため、同時に実行されるタスクの数は `maxConcurrency` だけで決まり、0 と書くと、開始できるタスクがすべて一斉に始まります。[`maxConcurrency`](/ja/docs/reference/workflow-file#max-concurrency) を参照してください。
 
-例として、プライマリリポジトリと worktree 2 つを登録した、ワークスペースが合計 3 つのプロジェクトを考えます。ワークフロー `four-notes` には互いに依存しないタスクが 4 つあり、`maxConcurrency: 4` と書かれています。これらのタスクは互いにつながっていないため、検証では `disconnected-dag` の警告が 1 件出て、依存関係の書き漏れがないか確認するよう促されます。書き漏れがないことを確かめたら、投入時の `Submit anyway?` に Yes と答えます。投入後、`cdg dag status four-notes{:sh}` は次のように表示します。
+例として、プライマリリポジトリと worktree 2 つを登録した、ワークスペースが合計 3 つのプロジェクトを考えます。ワークフロー `four-notes` には互いに依存しないタスクが 4 つあり、`maxConcurrency: 4` と書かれています。これらのタスクは互いにつながっていないため、検証では `disconnected-dag` の警告が 1 件出て、依存関係の書き漏れがないか確認するよう促されます。書き漏れがないことを確かめたら、投入時の `Submit anyway?` に Yes と答えます。投入後、`cdg dag status four-notes{:sh}` の出力にあるタスク一覧は次のようになります。
 
 ```bash title="Terminal"
-[TZ: -04:00] 2026-09-30 11:24:31
-
-Workflow: .codedag/dags/four-notes.yaml
-  Phase: 📤 submitted
-  Queue Position: 1
-  Status: 🟢 in-progress
-  Substatus: working
-
 Submitted Tasks (4):
   🟢 [in-progress] [working]  Task 1: Write note one
   🟢 [in-progress] [working]  Task 2: Write note two
@@ -137,7 +127,7 @@ baseRef: main              # ワークフローの実行開始時に main が指
 
 ### 同時実行数がずっと 1 のまま
 
-特に多い原因は 3 つあります。1 つ目は、プライマリリポジトリしか登録していないことです。2 つ目は、レプリカを追加して再初期化したときに、同時実行数の上限を更新するかどうかの質問に No と答えたため、ローカル設定の `maxConcurrency` が 1 のままになっていることです。3 つ目は、タスク同士に依存関係があり、もともと同時には実行できないことです。最初の 2 つは、[CodeDAG に登録する](#register)の手順で対処します。原因を調べる順序の全体は、[同時実行数が 1 にしかならない](/ja/docs/troubleshooting/troubleshooting#concurrency-one)を参照してください。
+特に多い原因は 3 つあります。1 つ目は、プライマリリポジトリしか登録していないことです。2 つ目は、レプリカを追加して再初期化したときに同時実行数の上限を更新しなかったため、ローカル設定の `maxConcurrency` が 1 のままになっていることです。3 つ目は、タスク同士に依存関係があり、もともと同時には実行できないことです。最初の 2 つは、[CodeDAG に登録する](#register)の手順で対処します。原因を調べる順序の全体は、[同時実行数が 1 にしかならない](/ja/docs/troubleshooting/troubleshooting#concurrency-one)を参照してください。
 
 ### プライマリリポジトリのブランチが切り替わっている
 
@@ -155,4 +145,4 @@ baseRef: main              # ワークフローの実行開始時に main が指
 
 - [ワークスペースとブランチ](/ja/docs/concepts/workspaces-and-branches)：ワークスペースがなぜ並列実行の前提になるのか、タスクブランチと統合ブランチがどのように構成されるのか。
 - [2 つ目のワークフロー：コードを変更させる](/ja/docs/get-started/second-workflow)：プライマリリポジトリと worktree 1 つを使って、2 つのタスクを並列に実行する一連の流れ。
-- [プロジェクトを初期化する](/ja/docs/reference/cli/init)：`cdg init` のすべてのオプションと、再初期化のルール。
+- [プロジェクトを初期化する](/ja/docs/reference/cli/init)：`cdg init{:sh}` のすべてのオプションと、再初期化のルール。

@@ -23,7 +23,7 @@ Before you run it, you need the following:
 
 - The primary repository is a Git repository. For tasks to run in parallel, the replicas also have to be created with Git beforehand. CodeDAG doesn't create them for you. A project's replicas must be either all git worktrees or all clones, and the two can't be mixed.
 - At least one of Claude Code and Codex is installed on this machine, and the `claude` or `codex` command can be found directly in the current terminal. If Claude Code is installed, it must be version 2.1.196 or later. With an older version, initialization warns you but completes as usual, and every task assigned to Claude Code stops at `on-hold` with the reason `agent-version-unsupported` until you upgrade it.
-- You're signed in to your CodeDAG account. If you aren't, `cdg init{:sh}` takes you through sign-in first. See [Sign in](/docs/account/login-and-account#sign-in).
+- You're signed in to your CodeDAG account. If you aren't, `cdg init{:sh}` opens your browser so you can sign in with a Google account first, then continues with initialization.
 
 ### Where to run it [#where-to-run]
 
@@ -32,7 +32,7 @@ Run `cdg init{:sh}` from the root of the primary repository. In non-interactive 
 When you run interactive initialization from some other directory, it finds the primary repository from the Git repository that contains the current directory:
 
 - From a subdirectory of the primary repository or from the `.codedag/` directory, it finds the enclosing project repository, the same as running from the root.
-- From a registered replica, worktree and clone replicas behave the same. The command first tells you which project this directory is a replica of (`is registered as a replica of the CodeDAG project at`) and then initializes starting from that project's primary repository. It still sets up the original project, and the replica doesn't get a `.codedag/` of its own.
+- From a registered replica, worktree and clone replicas behave the same. The command initializes starting from that project's primary repository, so it still sets up the original project, and the replica doesn't get a `.codedag/` of its own.
 - From a clone that isn't registered yet, the result is different. A clone is an independent Git repository in its own right, so CodeDAG treats it as a primary repository and creates a separate project.
 
 A directory that's registered as a replica of one project can't also serve as the primary repository of another.
@@ -42,7 +42,7 @@ A directory that's registered as a replica of one project can't also serve as th
 | Option | Value | When omitted | Description |
 |---|---|---|---|
 | `--primary-workdir <path>` | Path to the root of the primary repository | Runs interactively | When given, initialization runs non-interactively. The path must be the root of the repository. If it points to a subdirectory, initialization fails. |
-| `--replica-workdirs <paths...>` | One or more replica directories, separated by spaces | No replicas are registered | Takes effect only together with `--primary-workdir`. If you give it without `--primary-workdir`, the command first prints a warning that it's being ignored, then goes into interactive initialization as usual, where your selections determine the replicas. Every directory must already exist. |
+| `--replica-workdirs <paths...>` | One or more replica directories, separated by spaces | No replicas are registered | Takes effect only together with `--primary-workdir`. If you give it without `--primary-workdir`, it's ignored and the command runs interactive initialization as usual, where your answers determine the replicas. Every directory must already exist. |
 | `--max-concurrency <number>` | A positive integer | `maxConcurrency` from the shared settings, or 1 plus the number of replicas if that isn't set | Written to `maxConcurrency` in the local settings, which is used when a workflow file doesn't set a concurrency limit. Works with both interactive and non-interactive initialization. |
 | `--default-agent <agent>` | `claude` (Claude Code) or `codex` (Codex) | Determined by the [rules for the default agent](#default-agent) | Must be an agent installed on this machine. Works with both interactive and non-interactive initialization. When given, you aren't asked about the default agent. |
 | `--no-install-guide-plugins` | None | Non-interactive initialization installs the plugin at the user scope for every agent on this machine that doesn't have it yet | Skips the plugin step in non-interactive initialization: the plugin is neither installed nor repaired if it's already installed. Has no effect on interactive initialization. |
@@ -51,7 +51,7 @@ The paths you give to `--primary-workdir` and `--replica-workdirs`, and the path
 
 `--max-concurrency` accepts only a positive integer. With 0, a negative number, or a decimal, initialization fails. To have the project default to no concurrency limit, change `maxConcurrency` to 0 in the local settings after initialization. See [`maxConcurrency`](/docs/reference/settings#max-concurrency).
 
-Initialization writes only the values that differ from the team's settings to the local settings, `.codedag/local/settings.local.jsonc`. When the default agent (`defaultAgent`) or the concurrency limit (`maxConcurrency`) is the same as the value in the shared settings, `.codedag/settings.jsonc`, it isn't written, so when the team later changes the shared settings, this computer follows. For how these two fields are updated when you reinitialize, see [Reinitialize and keep existing configuration](#reinitialize).
+Initialization writes only the values that differ from the shared settings to the local settings, `.codedag/local/settings.local.jsonc`. When the default agent (`defaultAgent`) or the concurrency limit (`maxConcurrency`) is the same as the value in the shared settings, `.codedag/settings.jsonc`, it isn't written, so when the team later changes the shared settings, this computer follows. For how these two fields are updated when you reinitialize, see [Reinitialize and keep existing configuration](#reinitialize).
 
 An agent you install after initialization can be used in workflows right away. Initialization doesn't write `availableAgents`, the list of agents available to the project. That field exists only for deliberately restricting which agents a project can use, and when it isn't set, every supported agent is available. See [`availableAgents`](/docs/reference/settings#available-agents).
 
@@ -64,20 +64,8 @@ Tasks that don't set the `agent` field are run by the default agent. Initializat
 | `--default-agent` is given | The agent you specify. If it isn't installed, initialization fails |
 | Only one of the two agents is installed on this machine | That agent |
 | Both are installed, interactive initialization | You're asked which one to use |
-| Both are installed, non-interactive initialization, and the `defaultAgent` in the shared settings is installed on this machine | The team's default agent |
+| Both are installed, non-interactive initialization, and `defaultAgent` is set in the shared settings | The default agent from the shared settings |
 | None of the above | Codex |
-
-In the interactive prompt, the team's default agent is listed first, and the other choice is marked as an override for this computer only:
-
-```bash title="Terminal"
-Both Claude Code and Codex are installed.
-The team default agent in .codedag/settings.jsonc is Claude Code.
-Which agent would you like to use as your default for this project?
-1. Claude Code (team default)
-2. Codex (override for this machine only)
-```
-
-If you choose the same agent as the team, `defaultAgent` isn't written to the local settings, and when the team later changes the shared settings, your default changes with them.
 
 When you initialize from a script, give `--default-agent` explicitly so that every computer gets the same default agent. Without it, the result varies with which agents each computer has installed.
 
@@ -98,28 +86,13 @@ In interactive initialization, your answer to the first question, `Select your r
 | Answer | Replicas registered |
 |---|---|
 | `1. I have set up git worktrees for this project` | The worktrees you select in the prompt that follows. See [Select the worktrees to register](#select-worktrees) |
-| `2. I have cloned this repository into multiple directories` | The clone directories you enter. You first confirm the primary repository's path. Its default is inferred from the current directory, and you can change it. You then enter the path of each clone, separated by spaces. Pressing Enter without entering anything registers no replicas |
-| `3. I haven't configured any replicas yet, and I need help` | Nothing is decided yet. The command shows a brief explanation of worktrees and clones and then shows this question again, so you can go straight on to choose 1, 2, or 4. You can also create the replicas in another terminal right then and come back to choose 1 or 2 once they're ready |
+| `2. I have cloned this repository into multiple directories` | The clone directories you enter next. If you don't enter any, no replicas are registered |
+| `3. I haven't configured any replicas yet, and I need help` | Nothing is decided yet; after a brief explanation of worktrees and clones, you answer this question again. You can also create the replicas in another terminal right then and come back to choose 1 or 2 once they're ready |
 | `4. I don't need concurrent tasks, only sequential execution` | No replicas are registered. Only the primary repository is used |
 
 ### Select the worktrees to register [#select-worktrees]
 
-After you choose the worktree setup, the command lists every worktree other than the primary repository, in the order of `git worktree list{:sh}`. Each line shows whether the worktree is selected, its number, its path, and its branch name in parentheses (or `detached HEAD` when the worktree has a detached HEAD):
-
-```bash title="Terminal"
-? Select the worktrees to register as replicas:
-  CodeDAG runs concurrent tasks in the selected worktrees.
-  Worktrees created by Claude Code or Codex for their own sessions are not selected by default.
-◉ 1. /work/project-wt-1 (feature-a)
-◯ 2. /work/project/.claude/worktrees/fix-bug (worktree-fix-bug, created by Claude Code)
-◯ 3. /home/me/.codex/worktrees/ab12/project (codex/task, created by Codex)
-
-↑↓ navigate • Space toggle • a toggle all • 1-9 jump • ⏎ confirm • Esc cancel
-```
-
-Worktrees that Claude Code and Codex created for their own sessions aren't selected by default, and the parentheses note which of them created each one. All other worktrees are selected by default. The keys are listed on the last line of the prompt. Note that Esc cancels the whole initialization, and no files are written. If you select nothing, the project registers no replicas and uses only the primary repository. If there are no worktrees to list, the prompt doesn't appear, and the result is the same.
-
-When the local settings are newly created, the concurrency limit is calculated from your selection: 1 plus the number of replicas you selected.
+After you choose the worktree setup, the command lists every worktree other than the primary repository so you can select which ones to register, without having to enter paths. Every worktree except those that Claude Code or Codex created for its own sessions is selected by default. If there are no other worktrees, or if you select none, the project registers no replicas and uses only the primary repository. Pressing Esc at this prompt cancels the whole initialization without writing any files, rather than going back to the previous question.
 
 ### Register non-interactively [#register-non-interactive]
 
@@ -138,22 +111,13 @@ When a project has already been initialized, what happens to the files in `.code
 - **Non-interactive initialization:** Every existing file is kept as is, nothing is asked, and the exit code tells you whether initialization completed.
 - **Interactive initialization:** Files already committed to the `.codedag` repository are kept automatically, and you're asked about each of the other existing files. When `.codedag` has no commits yet, you're asked about every existing file.
 
+As a result, reinitializing doesn't overwrite the settings and workflows your team shares, and a new member who initializes on a cloned `.codedag` doesn't have to answer for each file. To replace a kept file with the initialization template, delete it and run `cdg init{:sh}` again.
+
 The files involved are `.gitignore`, `settings.jsonc`, `local/settings.local.jsonc`, `dags/untitled_dag.yaml`, and the two blank templates under `templates/`. The workflows you wrote yourself and the other files in `.codedag/` aren't among them and aren't changed. The `.codedag` repository itself isn't reinitialized either, so its commit history and remote URL stay as they are.
-
-The files kept automatically are listed before the conflict questions, with the reason they were kept in parentheses:
-
-```bash title="Terminal"
-Existing files kept (committed in the .codedag repository and shared with your team):
-  - .codedag/.gitignore
-  - .codedag/settings.jsonc
-To replace a file with the CodeDAG default, delete it and rerun `cdg init`.
-```
-
-As a result, reinitializing doesn't overwrite the settings and workflows your team shares, and a new member who initializes on a cloned `.codedag` doesn't have to answer for each file.
 
 ### The six choices for each file [#file-conflicts]
 
-For the files it still has to ask about, interactive initialization asks one file at a time, after the `File conflicts detected.` list. Each question offers six choices:
+For the files it still has to ask about, interactive initialization asks one file at a time. Each question offers six choices:
 
 | Choice | Effect |
 |---|---|
@@ -170,31 +134,20 @@ The local settings file, `local/settings.local.jsonc`, isn't under version contr
 
 | File | When kept | When replaced |
 |---|---|---|
-| `local/settings.local.jsonc` (local settings) | The default agent and concurrency limit keep their existing values, and initialization doesn't ask about the default agent. A `--default-agent` or `--max-concurrency` given in this run is still written in place. See [When the local settings are kept](#kept-local-settings) | Regenerated from this run. The default agent follows the [rules for determining it](#default-agent), and the concurrency limit is `--max-concurrency`, the value in the shared settings, or 1 plus the current number of replicas. Any other settings you added to the file by hand are lost |
+| `local/settings.local.jsonc` (local settings) | The default agent and concurrency limit keep their existing values, and initialization doesn't ask about the default agent. A `--default-agent` or `--max-concurrency` given in this run is still written in place. See [When the local settings are kept](#kept-local-settings) | Regenerated from this run. The default agent follows the [rules for determining it](#default-agent). The concurrency limit uses `--max-concurrency` first, falls back to the value in the shared settings if omitted, and otherwise defaults to 1 plus the current number of replicas. Any other settings you added to the file by hand are lost |
 | `settings.jsonc` (shared settings) | Stays as it is | Becomes an empty object, `{}`, and all the existing shared settings are lost |
 
 The other files all return to the contents of the initialization templates when replaced, and a `dags/untitled_dag.yaml` that you've edited is reset as well. When you choose to keep `.gitignore`, CodeDAG still makes sure it contains the line that ignores `local/`.
 
 ### When the local settings are kept [#kept-local-settings]
 
-When the local settings are kept, initialization doesn't rewrite the file, but it still updates fields in place according to the options you give in this run. Comments, other settings, and formatting stay unchanged. `--default-agent` and `--max-concurrency` each print a confirmation line:
+When the local settings are kept, initialization doesn't rewrite the file, but it still writes `--default-agent` and `--max-concurrency` from this run into their fields in place. Comments, other settings, and formatting stay unchanged.
 
-```bash title="Terminal"
-✓ Updated maxConcurrency to 3 in .codedag/local/settings.local.jsonc.
-```
-
-When you don't give `--max-concurrency`, initialization checks whether the effective concurrency limit is lower than the current number of workspaces, which is the primary repository plus the replicas. That's exactly the situation when you've added replicas and kept the local settings. Interactive initialization asks whether you want to raise it, and the default is Yes:
-
-```bash title="Terminal"
-maxConcurrency in .codedag/local/settings.local.jsonc is 1, but this project now has 3 workspaces (1 primary + 2 replicas).
-Update maxConcurrency to 3?
-```
-
-The check is skipped only when the shared settings set `maxConcurrency` and the local settings don't override it, because that's a default the team set deliberately.
+When you don't give `--max-concurrency`, the concurrency limit keeps its existing value and doesn't adjust automatically to the number of replicas. After you add replicas, it may end up lower than the current number of workspaces, which is the primary repository plus the replicas. In that case, interactive initialization asks whether to update it to the workspace count (defaulting to yes), while non-interactive initialization only prints a notice without changing it. This check is skipped when the shared settings set `maxConcurrency` and the local settings don't override it, because that's a default the team set deliberately.
 
 ## Change the default agent or concurrency limit [#change-defaults]
 
-After a project is initialized, you can change the default agent or adjust the concurrency limit by editing `defaultAgent` or `maxConcurrency` directly in the local settings, `.codedag/local/settings.local.jsonc`. You don't need to reinitialize. You can also run `cdg init{:sh}` again with `--default-agent` or `--max-concurrency`. Both options are written whether the local settings are newly created, replaced, or kept. See [When the local settings are kept](#kept-local-settings).
+After a project is initialized, you can change the default agent or adjust the concurrency limit by editing `defaultAgent` or `maxConcurrency` directly in the local settings, `.codedag/local/settings.local.jsonc`. You don't need to reinitialize. You can also run `cdg init{:sh}` again with `--default-agent` or `--max-concurrency`. Both options are written whether the local settings are newly created, replaced, or kept.
 
 ```jsonc title=".codedag/local/settings.local.jsonc"
 {

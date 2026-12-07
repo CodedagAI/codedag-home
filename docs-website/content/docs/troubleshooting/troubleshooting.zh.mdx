@@ -23,6 +23,8 @@ icon: Wrench
 | 登记了副本，任务仍然一个接一个地执行 | [并发只有 1](#concurrency-one) |
 | 主仓库的当前分支变了 | [主仓库分支被切走](#branch-switched) |
 | `cdg task view{:sh}` 进不去，或按键没有反应 | [task view 连不上或没反应](#task-view-problems) |
+| 用 Homebrew 安装时提示 `untrusted tap` | [Homebrew 安装提示 untrusted tap](#homebrew-untrusted-tap) |
+| 在 Mac 上运行从浏览器下载的 `codedag`，系统说无法验证它不含恶意软件 | [从浏览器下载的 macOS 程序被拦下](#macos-download-blocked) |
 | `cdg init{:sh}` 失败，或提示设置文件有误 | [初始化与配置](#init-and-settings) |
 | 登录失败，或总是要求重新登录 | [登录失败或反复要求登录](#sign-in-problems) |
 | 提示 CLI、Claude Code 或插件的版本不合适 | [版本相关](#versions) |
@@ -46,7 +48,7 @@ icon: Wrench
 
 `on-hold` 表示 CodeDAG 遇到了它不能自行处理的情况，停下来等你处理。处理的顺序总是一样的：先读原因，再按原因处理，最后恢复。
 
-任务的原因要单独查看一个任务才能看到：`cdg task status <任务 ID> -w <工作流>{:sh}` 只写一个任务 ID 时，输出里有 `Reason:` 行，有些原因还会附带一行 `Diagnostic:`，说明更具体的情况和建议的做法；其后的 `Docs:` 行给出本页对应小节的链接。一次写多个任务 ID 时，输出只是一张列表，不显示原因。
+任务的原因要单独查看一个任务才能看到：`cdg task status <任务 ID> -w <工作流>{:sh}` 只写一个任务 ID 时，输出里有 `Reason:` 行，有些原因还会附带一行 `Diagnostic:`，说明更具体的情况和建议的做法。一次写多个任务 ID 时，输出只是一张列表，不显示原因。
 
 ```bash title="Terminal"
 cdg task status 2 -w feature
@@ -67,7 +69,7 @@ Workspace: /Users/you/my-app
 Branch: cdg/feature/t2-实现登录接口
 ```
 
-工作流本身也会被搁置，这时原因显示在 `cdg dag status <工作流>{:sh}` 输出开头的 `Reason:` 行，例如 `Reason: DAG startup failed (dag-startup-failed)`，有些原因同样附带 `Diagnostic:`，最后也是一行 `Docs:`。哪些任务被搁置，看同一个输出里各任务那一行的 `[pending] [on-hold]`。
+工作流本身也会被搁置，这时原因显示在 `cdg dag status <工作流>{:sh}` 输出开头的 `Reason:` 行，例如 `Reason: DAG startup failed (dag-startup-failed)`，有些原因同样附带 `Diagnostic:`。哪些任务被搁置，看同一个输出里各任务那一行的 `[pending] [on-hold]`。
 
 处理完原因之后，任务用 `cdg task recover <任务 ID> -w <工作流>{:sh}` 恢复，工作流用 `cdg dag recover <工作流>{:sh}` 恢复；后者同时恢复这个工作流里所有能恢复的任务。原因没有真正消除时，任务或工作流会再次停在 `on-hold`。要在会话里处理的原因，用 `cdg task view{:sh}` 进入会话处理完后，直接让 Agent 接着做，任务就会继续，不必再执行 `recover`；只处理了问题就退出时，退出后再执行 `recover`。少数几种原因下，在会话里让 Agent 接着做也不会解除搁置，见[进入之后，任务状态怎样变化](/zh/docs/reference/cli/control#view-and-task-state)。
 
@@ -207,7 +209,7 @@ cdg dag submit <工作流>
 
 ## 任务停在 done 不继续 [#stuck-in-done]
 
-任务停在 `done`，说明它已经执行完，正在等你审核；在你给出结论之前，依赖它的下游任务不会开始。这时 `cdg dag status <工作流>{:sh}` 里这个任务显示为 `[done] [done]`，工作流可能显示为 `[pending] [blocked]`，看上去像是在等待，其实不会自己继续执行，见[工作流的状态与子状态](/zh/docs/reference/states#shared-substatus)。
+任务停在 `done`，说明它已经执行完，正在等你审核；在你给出结论之前，依赖它的下游任务不会开始。这时 `cdg dag status <工作流>{:sh}` 里这个任务显示为 `[done] [done]`，工作流可能显示为 `[pending] [blocked]`，看上去像是在等待，其实不会自己继续执行。
 
 任务停在这里有两种原因：
 
@@ -237,12 +239,12 @@ cdg dag submit <工作流>
 
 ## 任务刚启动就停住 [#agent-start-failed]
 
-Agent 在开放普通输入之前可能显示一个要人应答的界面，任务启动时没有人在终端前，它就停在那里。目录信任和外部 CLAUDE.md 导入的询问由 CodeDAG 代你应答，不会让任务停下，见[CodeDAG 代你应答的询问](/zh/docs/guides/agents-and-permission-modes#auto-answered)。
+Agent 在开放普通输入之前可能显示一个要人应答的界面，任务启动时没有人在终端前，它就停在那里。目录信任、外部 CLAUDE.md 导入，以及 Claude Code 建议把 auto 设为默认权限模式的询问，由 CodeDAG 代你应答，不会让任务停下，见[CodeDAG 代你应答的询问](/zh/docs/guides/agents-and-permission-modes#auto-answered)。
 
 其他界面要你本人决定。下面几种 CodeDAG 认得出，它不替你按键，而是让任务停下，在 `Diagnostic:` 行说明情况：
 
 - **Claude Code 的完全授权警告。** 以 `bypassPermissions`（CodeDAG 里的别名 `yolo`）运行的任务，在这台电脑上还没接受过这个模式的警告时，任务停在 `[pending] [on-hold]`，原因为 `agent-bypass-permissions-unaccepted`，`Diagnostic:` 行给出在终端接受警告的做法。接受警告与恢复任务的步骤见[提前接受 Claude Code 的完全授权警告](/zh/docs/guides/agents-and-permission-modes#accept-bypass-warning)。
-- **Claude Code 的其他选择框。** Claude Code 启动时显示的选择框不是 CodeDAG 代答的那两种时，CodeDAG 不按键，也不写入 prompt。启动约 30 秒后，任务停在 `[pending] [on-hold]`，原因为 `agent-startup-prompt-unconfirmed`，`Diagnostic:` 行写出这个界面的标题和任务的工作区。在那个工作区里运行一次 `claude{:sh}`，应答这个界面后退出，再执行 `cdg task recover{:sh}`，任务重新启动。
+- **Claude Code 的其他选择框。** Claude Code 启动时显示的选择框不是 CodeDAG 代答的那三种时，CodeDAG 不会把 prompt 交给它。启动约 30 秒后，任务停在 `[pending] [on-hold]`，原因为 `agent-startup-prompt-unconfirmed`，`Diagnostic:` 行写出这个界面的标题和任务的工作区。在那个工作区里运行一次 `claude{:sh}`，应答这个界面后退出，再执行 `cdg task recover{:sh}`，任务重新启动。
 - **Codex 的登录等启动界面。** 还没登录时，Codex 停在登录引导上，任务停在 `[pending] [on-hold]`，原因为 `agent-lifecycle-state-unavailable`，`Diagnostic:` 行附上当前屏幕，便于你认出它停在什么界面。用 `cdg task view <任务 ID> -w <工作流>{:sh}` 进入会话，在里面完成登录，退出后执行 `cdg task recover{:sh}`；也可以先用 `cdg task kill{:sh}` 停下任务，在终端里单独运行 `codex{:sh}` 处理好，再 `cdg task recover{:sh}` 让任务重新启动，不必重新提交。
 
 启动时也可能出别的状况，或者 Agent 停在 CodeDAG 认不出的其他界面上，这时任务不一定给出搁置原因或界面的标题：
@@ -254,7 +256,7 @@ Agent 在开放普通输入之前可能显示一个要人应答的界面，任�
 
 任务显示 `working`，日志末尾却停在 Agent 的确认界面上，例如 Claude Code 询问是否创建某个文件，下面列着 `1. Yes`、`3. No` 等选项和 `Esc to cancel` 的提示，说明任务 Agent 在等人批准一个操作；Agent 向你提出问题、等你回答时，看起来也是这样。无人应答时，它会一直等下去。
 
-在真实的终端里用 `cdg task view <任务 ID> -w <工作流>{:sh}` 进入会话，在 Agent 原生的界面里作出选择或回答问题，然后按 Ctrl+C 退出会话，任务会接着执行。在 Agent 的命令工具这类没有交互终端的环境里，这一步要借助 tmux，编排 Agent 就是这样应答的，见[编排 Agent 会做什么](/zh/docs/get-started/let-your-agent-orchestrate#what-it-does)。
+在真实的终端里用 `cdg task view <任务 ID> -w <工作流>{:sh}` 进入会话，在 Agent 原生的界面里作出选择或回答问题，然后按 Ctrl+C 退出会话，任务会接着执行。由编排 Agent 替你操作时，它执行命令的环境没有交互终端，要借助 tmux 才能进入会话应答，所以本机需要装有 tmux；它会代你应答哪些审批、哪些交给你决定，见[编排 Agent 会做什么](/zh/docs/get-started/let-your-agent-orchestrate#what-it-does)。
 
 这一次执行里，任务的权限模式已经定下，之后遇到的审批仍要一次次应答。想让以后的工作流无人值守地跑完，在工作流文件里给每个任务显式写上完全授权的 `mode`，例如 Claude Code 的 `bypassPermissions` 或 Codex 的 `yolo`，取舍见[决定无人值守还是有人值守](/zh/docs/guides/agents-and-permission-modes#unattended-or-attended)。即使是完全授权，Claude Code 仍会对少数操作坚持询问，例如你在权限规则里明确设为需要询问的工具、Agent 主动向你提出的问题，以及删除根目录或主目录这类关键路径，详见 Claude Code 官方文档的 [Permission modes](https://code.claude.com/docs/en/permission-modes)。
 
@@ -306,7 +308,7 @@ cdg dag recover <工作流>
 
 | 输出中的提示 | 原因 | 处理 |
 |---|---|---|
-| `✗ Validation failed`，下面列出若干 `[类型] 说明` | 工作流文件有错误。 | 按说明逐条修改。输出的读法见[编写工作流文件的校验一节](/zh/docs/guides/writing-workflows#validate)，字段写法见[工作流文件参考](/zh/docs/reference/workflow-file)。 |
+| `✗ Validation failed`，下面列出若干 `[类型] 说明` | 工作流文件有错误。 | 按说明逐条修改，字段写法见[工作流文件参考](/zh/docs/reference/workflow-file)。 |
 | `[unsupported-location]` | 文件不在 `.codedag/dags/` 目录下。 | 把文件移到 `.codedag/dags/` 或它的子目录里，见[文件位置与格式](/zh/docs/reference/workflow-file#file-location)。 |
 | `[agent-not-installed]`，说明里有 `is not installed on this machine` | 任务要用的 Agent 没有装在这台电脑上，`claude` 或 `codex` 命令不在 `PATH` 里。报错的 `Used by:` 列出用到它的任务，隔离分支模式下的合并冲突 Agent 记作 `mergeConflictAgent`。 | 装上它并确认在同一个终端里能直接运行，或者把这些任务改用已安装的 Agent。它同时是项目默认 Agent 时，报错还写明怎样为这台电脑改掉默认 Agent。 |
 | `[workspace-not-found]` | 这个工作流会用到的已登记工作区，目录已经不存在了。全部不存在时是错误，只有一部分不存在时是警告，工作流照常在其余工作区上运行。 | 重新运行 `cdg init{:sh}` 更新登记的工作区，见[登记到 CodeDAG](/zh/docs/guides/parallel-workspaces#register)。 |
@@ -324,7 +326,7 @@ cdg dag recover <工作流>
 
 - **任务之间有依赖。** 只有互不依赖的任务才能同时执行，先确认工作流的依赖关系确实允许并行。
 - **可用的工作区不够。** 默认的隔离分支模式下，每个同时执行的任务都要占用一个工作区，主仓库算一个，其余靠登记的副本。只登记了主仓库时，并发就是 1。[准备副本](/zh/docs/guides/parallel-workspaces#prepare-replicas)并用 `cdg init{:sh}` 登记；工作流的 [`excludeWorkspaces`](/zh/docs/reference/workflow-file#exclude-workspaces) 排除掉的工作区也不算在内。
-- **`maxConcurrency` 没有跟着更新。** 并发上限取工作流文件里的 [`maxConcurrency`](/zh/docs/reference/workflow-file#max-concurrency)，没写时取项目设置，都没有时是 1。第一次运行 `cdg init{:sh}` 会把它写成 1 加副本数；新增副本之后重新运行 `cdg init{:sh}`，它发现生效的上限低于工作区数量时会问要不要改成新的数字，默认改，也可以直接传 `--max-concurrency{:sh}` 写进去。上限只写在团队设置 `.codedag/settings.jsonc` 里时，初始化把它当成团队的决定，不会询问。当时选了不改、或者要绕过团队的取值，就在工作流文件里写上 `maxConcurrency`，或者修改 `.codedag/local/settings.local.jsonc`，见[项目设置的 `maxConcurrency`](/zh/docs/reference/settings#max-concurrency)。
+- **`maxConcurrency` 没有跟着更新。** 并发上限取工作流文件里的 [`maxConcurrency`](/zh/docs/reference/workflow-file#max-concurrency)，没写时取项目设置，都没有时是 1。第一次运行 `cdg init{:sh}` 会把它写成 1 加副本数；新增副本之后重新运行 `cdg init{:sh}`，它发现生效的上限低于工作区数量时会问要不要改成新的数字，默认改，也可以直接传 `--max-concurrency` 写进去。上限只写在共享设置 `.codedag/settings.jsonc` 里时，初始化把它当作团队定下的值，不会询问。当时选了不改、或者想在这台电脑上用别的上限，就在工作流文件里写上 `maxConcurrency`，或者修改本机设置 `.codedag/local/settings.local.jsonc`，见[项目设置的 `maxConcurrency`](/zh/docs/reference/settings#max-concurrency)。
 - **工作区被已开始的任务占着。** 隔离分支模式下，一个任务开始之后，直到审核结束前都占着它的工作区和并发名额；停在 `done` 等审核、被暂停或被中断的任务也不例外。让它跑完并审核，或者用 `cdg task review cancel{:sh}` / `defer` 结束它，工作区才会腾出来。
 
 项目设置在提交时读取，修改设置只对之后提交的工作流生效。共享工作区模式不需要副本，同时执行的任务数只由 `maxConcurrency` 决定。
@@ -347,6 +349,20 @@ cdg dag recover <工作流>
 - **提示 `Session socket not found` 或 `Connection refused`。** 命令此刻连接不上任务的会话，例如任务刚刚开始、会话还没准备好。稍等片刻再试；仍然不行时，用 `cdg task status{:sh}` 看任务是不是已经停下，再按它的状态处理。
 
 退出会话按 Ctrl+C，任务会接着执行；交流完之后及时退出，一直连着可能让任务迟迟不能自然结束，见[进入会话、修改与退出](/zh/docs/guides/intervene-and-control#task-view)。
+
+## Homebrew 安装提示 untrusted tap [#homebrew-untrusted-tap]
+
+在旧版 Homebrew 上运行 `brew install codedagai/tap/codedag{:sh}` 时，安装可能报错中止，提示 `Refusing to load formula codedagai/tap/codedag-next from untrusted tap codedagai/tap`。这是因为 `codedag` 不能与同一个 tap 中的 `codedag-next` 同时安装，而旧版 Homebrew 在检查这项冲突时尚未信任 `codedagai/tap`，因此拒绝加载后者。
+
+先运行 `brew update{:sh}` 更新 Homebrew，或者运行 `brew trust codedagai/tap{:sh}` 信任这个 tap，再重新执行 `brew install codedagai/tap/codedag{:sh}`。
+
+## 从浏览器下载的 macOS 程序被拦下 [#macos-download-blocked]
+
+在 Mac 上用浏览器从 GitHub Releases 下载 macOS 版的压缩包，解压后运行其中的 `codedag`（例如 `./codedag --version{:sh}`）时，命令停住不返回，同时系统弹出一个对话框，说 Apple 无法验证“codedag”不含恶意软件。系统语言为英文时，对话框的标题是 `“codedag” Not Opened`，正文以 `Apple could not verify “codedag” is free of malware` 开头。关掉对话框后，命令被系统结束，CodeDAG 没有任何输出；终端里只有 shell 打印的一行提示，例如 zsh 打印的以 `zsh: killed` 开头的一行，命令的退出码为 137。
+
+这是因为目前发布的 macOS 程序还没有经过 Apple 公证，而 macOS 会拦下从浏览器下载的未公证程序。GitHub Releases 上的 macOS 压缩包是供 Homebrew 安装时下载的，Mac 上的直接下载要等经过公证的版本发布之后才提供。macOS 不对 Homebrew 和 npm 下载的文件做这项检查，它们装上的又是同一个程序，所以不受影响。
+
+删掉解压出的 `codedag`，改用 Homebrew 或 npm 安装，做法见[安装与登录](/zh/docs/get-started/installation)。已经把它放进 PATH 中的目录、建了 `cdg` 链接的，先把程序和链接都删掉，再安装。
 
 ## 初始化与配置 [#init-and-settings]
 

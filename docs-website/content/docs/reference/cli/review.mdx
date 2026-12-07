@@ -22,9 +22,9 @@ The actions of the review commands fall into three groups. `accept`, `cancel`, a
 
 ```bash title="Terminal"
 cdg task review <action> <task> [-w <workflow>] [options]
-cdg dag review <action> [<workflow>...] [options]
+cdg dag review <action> [workflow...] [options]
 cdg task review clear <task> -w <workflow>
-cdg dag review clear <workflow>...
+cdg dag review clear <workflow...>
 ```
 
 All six task-level actions can be written without `review`, for example `cdg task request-changes 2 -w feature{:sh}`. The three workflow-level actions have the same shorthand, for example `cdg dag accept feature{:sh}`. The two `clear` commands have no shorthand.
@@ -44,7 +44,7 @@ A review command's arguments come in two parts. The tasks and workflows say what
 |---|---|---|
 | `<task>` | Every task-level action and `clear` | Required, with no default. One or more task IDs separated by spaces, or task selectors that pick a group of tasks |
 | `-w <workflow>` | Every task-level action and `clear` | The workflow the tasks belong to. Can also be written `--workflow-file` or `--dag`. When omitted, it defaults to the workflow at the head of the queue. Required for `cdg task review clear{:sh}` |
-| `[<workflow>...]` | Every workflow-level action and `clear` | One or more workflows separated by spaces. When omitted, it defaults to the workflow at the head of the queue. Required for `cdg dag review clear{:sh}` |
+| `[workflow...]` | Every workflow-level action and `clear` | One or more workflows separated by spaces. When omitted, it defaults to the workflow at the head of the queue. Required for `cdg dag review clear{:sh}` |
 | `--code <handling>` | Every action except `clear` | `commit`, `snapshot`, `none`, or `discard`. See [`--code`](#code) |
 | `--downstream <handling>` | `accept`, `cancel`, `defer` | `proceed`, `hold`, or `cascade`. See [`--downstream`](#downstream) |
 | `-m`, `--message <message>` | Every action except `clear` | A review note, or a request passed to the task agent. See [`-m` / `--message`](#message) |
@@ -78,7 +78,7 @@ Workflow-level review accepts `--code` too, with the values `commit`, `snapshot`
 | `hold` | Tasks that depend on it directly and haven't started stop at `on-hold` with the reason `downstream-hold`, and tasks further downstream wait behind them. Release them with `cdg task recover{:sh}` | Every workflow that's still waiting stops at `on-hold` with the reason `downstream-hold`. Release them with `cdg dag recover <workflow>{:sh}` |
 | `cascade` | Every task that depends on it directly or indirectly and hasn't started gets the same decision (`cancelled` or `deferred`) and doesn't run | Every later workflow gets the same decision and doesn't run |
 
-When you omit this option, `defer` defaults to `cascade`. `cancel` has no default: when there's anything downstream, the command asks you to choose in the terminal, and when there's nothing downstream, it uses `proceed`. In an environment without an interactive terminal, such as a script or an agent's shell tool, the question can't be answered. The command reports an error and exits with code 1 without changing anything, and it tells you to retry with `--downstream` set explicitly. For how downstream work continues after you release a hold, see [Downstream tasks or workflows put on hold](/docs/troubleshooting/troubleshooting#downstream-hold).
+When you omit this option, `defer` defaults to `cascade`. `cancel` has no default: when there's anything downstream, the command asks you to choose in the terminal, and when there's nothing downstream, it uses `proceed`. In an environment without an interactive terminal, such as a script or an agent's shell tool, the question can't be answered: the command reports an error and exits with code 1 without changing anything, so specify `--downstream` explicitly when canceling a target that has anything downstream. For how downstream work continues after you release a hold, see [Downstream tasks or workflows put on hold](/docs/troubleshooting/troubleshooting#downstream-hold).
 
 ### -m / --message [#message]
 
@@ -100,7 +100,7 @@ When the target of a review is still running, use `-k` or `-p` to stop it first 
 - **`-k`, `--kill`:** Kills immediately, with the same effect as `cdg task kill{:sh}` or `cdg dag kill{:sh}`. Whatever the task agent is doing is interrupted, and the session is kept. The changes it leaves may be only half done, so check them before you accept or commit.
 - **`-p`, `--pause`:** Pauses first, with the same effect as `cdg task pause{:sh}` or `cdg dag pause{:sh}`. The command waits for the task agent to finish what it's doing and stop, and then applies the review. It waits at most 60 seconds. If the agent hasn't stopped by then, the command exits with an error and the review isn't applied. The task is still `draining` (finishing its current step). Run the review again once it has stopped, and you don't need `-p` that time.
 
-Without either option, if the target is running (`working` or `draining`), `accept`, `defer`, and the three continuation actions fail right away without changing anything. `cancel` asks you in the terminal whether to kill first, pause first, or abandon the review. Without an interactive terminal, it reports an error, exits with code 1, and tells you to specify `-k` or `-p`. To cancel without anyone having to choose, specify both how to stop the target and what happens downstream:
+Without either option, if the target is running (`working` or `draining`), `accept`, `defer`, and the three continuation actions fail right away without changing anything. `cancel` asks you in the terminal whether to kill first, pause first, or abandon the review. Without an interactive terminal, it reports an error and exits with code 1. To cancel without anyone having to choose, specify both how to stop the target and what happens downstream:
 
 ```bash title="Terminal"
 # Kill task 3 first, then cancel it; the downstream tasks that depend on it run as usual
@@ -182,7 +182,7 @@ cdg task review defer 2 -w feature --code snapshot --downstream proceed
 cdg dag review defer feature --code snapshot --downstream proceed
 ```
 
-Both task-level and workflow-level `defer` cascade by default. For what counts as downstream, see [`--downstream`](#downstream). For how to restore from a snapshot branch, see [Restore some of the changes from a snapshot](/docs/reference/branches-and-files#restore-from-snapshot). To pick up the deferred work later, write it into a new workflow. See [Run only a few of the tasks](/docs/guides/finish-and-merge#continue-remaining).
+Both task-level and workflow-level `defer` cascade by default: at the task level, every task that depends on the deferred task directly or indirectly and hasn't started is deferred along with it; at the workflow level, every workflow queued behind the deferred workflow is deferred along with it. For how to restore from a snapshot branch, see [Restore some of the changes from a snapshot](/docs/reference/branches-and-files#restore-from-snapshot). To pick up the deferred work later, write it into a new workflow. See [Run only a few of the tasks](/docs/guides/finish-and-merge#continue-remaining).
 
 ### Use request-changes on a running task [#running-request-changes]
 
@@ -195,7 +195,7 @@ cdg task review request-changes 2 -w feature -k -m "<requested-changes>"
 cdg task review request-changes 2 -w feature -p -m "<requested-changes>"
 ```
 
-When `-m` is omitted, the built-in request is sent. For how the two ways of stopping differ, see [`-k` and `-p`](#stop-before-review). By default, the current changes are committed before the agent starts on the request. For the default and the other allowed values, see the [task-level combination table](#task-review-options). For when to use this approach and when to enter the session and talk to the agent directly, see [Choose how to observe and make changes](/docs/guides/intervene-and-control#choose-intervention).
+When `-m` is omitted, the built-in request is sent. By default, the current changes are committed before the agent starts on the request (`--code commit`); pass `--code none` to leave them uncommitted. For when to use this approach and when to enter the session and talk to the agent directly, see [Choose how to observe and make changes](/docs/guides/intervene-and-control#choose-intervention).
 
 With `-k`, the command waits briefly to confirm that the request has been delivered to the session, and it exits once delivery is confirmed. If the wait runs out while it's still confirming, the command exits anyway, and delivery continues in the background.
 
@@ -210,7 +210,7 @@ cdg task accept 2 3 -w feature
 cdg task defer --downfrom 4 -w feature
 ```
 
-Selectors pick tasks by their dependencies alone and don't look at their state, and final actions also apply to tasks that haven't started. So when you use `accept` with a range selector such as `--upto` or `--downfrom` and the selection includes tasks that haven't started, the command lists them first and then asks whether to accept them without running them. The default is not to accept. With `-y`, they're accepted without asking. Without an interactive terminal and without `-y`, the command reports an error and exits with code 1. The question doesn't come up when you write task IDs directly or name tasks one by one with `--only`. For the full selector syntax, see [Task selectors](/docs/reference/cli#task-selectors).
+Selectors pick tasks by their dependencies alone and don't look at their state, and final actions also apply to tasks that haven't started. So when you use `accept` with a range selector such as `--upto` or `--downfrom` and the selection includes tasks that haven't started, the command first asks whether to accept them without running them. The default is not to accept. With `-y`, they're accepted without asking. Without an interactive terminal and without `-y`, the command reports an error and exits with code 1. The question doesn't come up when you write task IDs directly or name tasks one by one with `--only`. For the full selector syntax, see [Task selectors](/docs/reference/cli#task-selectors).
 
 If some of the selected tasks already have a decision, the command skips them and first asks whether to go ahead with the rest. Without an interactive terminal, it reports an error and exits with code 1. With `-y`, it handles the rest without asking.
 
@@ -235,7 +235,7 @@ Resubmitting starts a new run, which uses CodeDAG credits again, by task count, 
 cdg task review clear <task> -w <workflow>
 ```
 
-`cdg task review clear{:sh}` clears the review of the selected tasks only. The tasks return to `planning` and don't run again. On a workflow whose review is finished, it doesn't make the workflow submittable again either, and the workflow stays at `reviewed`. The command's output says so and tells you to run `cdg dag review clear{:sh}` and then `cdg dag submit{:sh}`, that is, to clear the whole workflow as described above. So you can't use it to rerun a single task.
+`cdg task review clear{:sh}` clears the review of the selected tasks only. The tasks return to `planning` and don't run again. On a workflow whose review is finished, it doesn't make the workflow submittable again either—the workflow stays at `reviewed`, and to run it again you have to clear the whole workflow as described above. So you can't use it to rerun a single task.
 
 It handles only workflows that aren't in the queue. `-w` has no default and is required. Selected tasks that have no decision yet are skipped. Tasks are specified the same way as in the other review commands.
 
@@ -254,7 +254,7 @@ The downstream handling you choose when reviewing still applies. For the values,
 
 - **`accept`, or `cancel` or `defer` with `proceed`:** The downstream tasks run as usual and count toward this run.
 - **`cancel` or `defer` with `cascade`:** The downstream tasks get the same decision, so they don't run this time and use no credits.
-- **`cancel` or `defer` with `hold`:** The downstream tasks that depend directly on the reviewed task are put on hold. They don't have a decision yet, so they count toward this run, and credits are deducted for them as usual. After you submit, they stop at `on-hold` with the reason `downstream-hold`. To release them, run `cdg task recover <task-id>... -w <workflow>{:sh}`, and they run as part of the same run.
+- **`cancel` or `defer` with `hold`:** The downstream tasks that depend directly on the reviewed task are put on hold. They don't have a decision yet, so they count toward this run, and credits are deducted for them as usual. After you submit, they stop at `on-hold` with the reason `downstream-hold`. To release them, run `cdg task recover <task-id...> -w <workflow>{:sh}`, and they run as part of the same run.
 
 Once you've submitted, which tasks this run executes and how many credits it costs no longer change. Editing the workflow file afterward doesn't affect it, and if you review its tasks while it's in the queue, credits are still deducted based on what was submitted.
 

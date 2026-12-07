@@ -23,6 +23,8 @@ icon: Wrench
 | レプリカを登録したのに、タスクが 1 つずつ順番に実行される | [同時実行数が 1 にしかならない](#concurrency-one) |
 | プライマリリポジトリの現在のブランチが変わっている | [プライマリリポジトリのブランチが切り替わっている](#branch-switched) |
 | `cdg task view{:sh}` でセッションに入れない、またはキー入力に反応しない | [task view に接続できない、または反応しない](#task-view-problems) |
+| Homebrew でのインストール時に `untrusted tap` と表示される | [Homebrew でのインストール時に untrusted tap と表示される](#homebrew-untrusted-tap) |
+| Mac でブラウザーからダウンロードした `codedag` を実行すると、マルウェアが含まれていないことを検証できないと表示される | [ブラウザーからダウンロードした macOS 向けプログラムがブロックされる](#macos-download-blocked) |
 | `cdg init{:sh}` が失敗する、または設定ファイルに誤りがあると表示される | [初期化と設定](#init-and-settings) |
 | ログインに失敗する、または何度もログインし直すよう求められる | [ログインに失敗する、または繰り返しログインを求められる](#sign-in-problems) |
 | CLI、Claude Code、プラグインのいずれかのバージョンが合っていないと表示される | [バージョンに関する問題](#versions) |
@@ -46,7 +48,7 @@ icon: Wrench
 
 `on-hold` は、CodeDAG が自分では処理できない状況に行き当たり、止まってユーザーの対処を待っていることを表します。対処の手順はいつも同じです。まず理由を確認し、その理由に応じて対処してから、最後に復旧します。
 
-タスクの保留の理由は、タスクを 1 つだけ指定して確認したときにしか表示されません。`cdg task status <タスク ID> -w <ワークフロー>{:sh}` にタスク ID を 1 つだけ書くと、出力に `Reason:` 行が表示されます。理由によっては `Diagnostic:` 行も付き、より具体的な状況と、推奨される対処が示されます。その次の `Docs:` 行は、このページの該当する節へのリンクです。タスク ID を複数書いた場合、出力は一覧だけになり、理由は表示されません。
+タスクの保留の理由は、タスクを 1 つだけ指定して確認したときにしか表示されません。`cdg task status <タスク ID> -w <ワークフロー>{:sh}` にタスク ID を 1 つだけ書くと、出力に `Reason:` 行が表示されます。理由によっては `Diagnostic:` 行も付き、より具体的な状況と、推奨される対処が示されます。タスク ID を複数書いた場合、出力は一覧だけになり、理由は表示されません。
 
 ```bash title="Terminal"
 cdg task status 2 -w feature
@@ -67,7 +69,7 @@ Workspace: /Users/you/my-app
 Branch: cdg/feature/t2-ログインapiを実装
 ```
 
-ワークフローそのものが保留になることもあります。その場合、理由は `cdg dag status <ワークフロー>{:sh}` の出力の冒頭にある `Reason:` 行に表示されます。たとえば `Reason: DAG startup failed (dag-startup-failed)` です。理由によっては同じように `Diagnostic:` 行が付き、最後に `Docs:` 行が続きます。どのタスクが保留になっているかは、同じ出力の各タスクの行に `[pending] [on-hold]` と表示されているかどうかでわかります。
+ワークフローそのものが保留になることもあります。その場合、理由は `cdg dag status <ワークフロー>{:sh}` の出力の冒頭にある `Reason:` 行に表示されます。たとえば `Reason: DAG startup failed (dag-startup-failed)` です。理由によっては同じように `Diagnostic:` 行が付きます。どのタスクが保留になっているかは、同じ出力の各タスクの行に `[pending] [on-hold]` と表示されているかどうかでわかります。
 
 原因に対処したら、タスクは `cdg task recover <タスク ID> -w <ワークフロー>{:sh}` で、ワークフローは `cdg dag recover <ワークフロー>{:sh}` で復旧します。後者は、そのワークフローにある復旧できるタスクもすべて一緒に復旧します。原因が実際には解消されていなければ、タスクやワークフローは再び `on-hold` で止まります。セッションの中で対処する原因であれば、`cdg task view{:sh}` でセッションに入って対処し、そのままエージェントに作業を続けるよう伝えれば、タスクは続行されます。`recover` を実行する必要はありません。問題に対処しただけで抜けた場合は、抜けたあとで `recover` を実行します。一部の理由による保留は、セッションの中でエージェントに作業を続けさせても解除されません。[セッションに入ったあとのタスクの状態](/ja/docs/reference/cli/control#view-and-task-state)を参照してください。
 
@@ -207,7 +209,7 @@ cdg dag submit <ワークフロー>
 
 ## タスクが done で止まったまま進まない [#stuck-in-done]
 
-タスクが `done` で止まっているのは、実行が終わり、レビューを待っているからです。結論が出るまで、そのタスクに依存する下流のタスクは開始されません。このとき、`cdg dag status <ワークフロー>{:sh}` では、このタスクが `[done] [done]` と表示されます。ワークフローは `[pending] [blocked]` と表示されることがあり、待っているだけのように見えますが、自動的には続行されません。[ワークフローのステータスとサブステータス](/ja/docs/reference/states#shared-substatus)を参照してください。
+タスクが `done` で止まっているのは、実行が終わり、レビューを待っているからです。結論が出るまで、そのタスクに依存する下流のタスクは開始されません。このとき、`cdg dag status <ワークフロー>{:sh}` では、このタスクが `[done] [done]` と表示されます。ワークフローは `[pending] [blocked]` と表示されることがあり、待っているだけのように見えますが、自動的には続行されません。
 
 タスクがここで止まる原因は 2 つあります。
 
@@ -237,12 +239,12 @@ cdg dag submit <ワークフロー>
 
 ## タスクが起動直後に止まる [#agent-start-failed]
 
-エージェントは、通常の入力を受け付ける前に、人の応答が必要な画面を表示することがあります。タスクの起動時にはターミナルの前に誰もいないため、エージェントはその画面で止まります。ディレクトリの信頼と外部 CLAUDE.md のインポートについての確認には CodeDAG が代わりに応答するので、タスクが止まることはありません。[CodeDAG が代わりに応答する確認](/ja/docs/guides/agents-and-permission-modes#auto-answered)を参照してください。
+エージェントは、通常の入力を受け付ける前に、人の応答が必要な画面を表示することがあります。タスクの起動時にはターミナルの前に誰もいないため、エージェントはその画面で止まります。ディレクトリの信頼、外部 CLAUDE.md のインポート、さらに auto をデフォルトの権限モードにするよう Claude Code が提案する確認には、CodeDAG が代わりに応答するため、タスクが止まることはありません。[CodeDAG が代わりに応答する確認](/ja/docs/guides/agents-and-permission-modes#auto-answered)を参照してください。
 
 それ以外の画面は、ユーザー本人が判断する必要があります。次の画面は CodeDAG が検出できますが、代わりにキーを押すことはせず、タスクを止めて `Diagnostic:` 行で状況を説明します。
 
 - **Claude Code のフルアクセスの警告。** `bypassPermissions`（CodeDAG でのエイリアスは `yolo`）で実行するタスクは、このコンピューターでまだこのモードの警告に同意していない場合、`[pending] [on-hold]` で止まります。理由は `agent-bypass-permissions-unaccepted` で、`Diagnostic:` 行に、ターミナルで警告に同意する方法が示されます。警告に同意してタスクを復旧する手順は、[Claude Code のフルアクセスの警告にあらかじめ同意する](/ja/docs/guides/agents-and-permission-modes#accept-bypass-warning)を参照してください。
-- **Claude Code のそのほかのダイアログ。** Claude Code が起動時に表示したダイアログが、CodeDAG が代わりに応答する 2 つ以外のものだった場合、CodeDAG はキーを押さず、プロンプトも入力しません。起動から約 30 秒後に、タスクは `[pending] [on-hold]` で止まります。理由は `agent-startup-prompt-unconfirmed` で、`Diagnostic:` 行にそのダイアログのタイトルとタスクのワークスペースが示されます。そのワークスペースで `claude{:sh}` を一度実行し、ダイアログに応答して終了してから、`cdg task recover{:sh}` を実行すると、タスクが起動し直されます。
+- **Claude Code のそのほかのダイアログ。** Claude Code が起動時に表示したダイアログが、CodeDAG が代わりに応答する 3 つ以外のものだった場合、CodeDAG はプロンプトを渡しません。起動から約 30 秒後に、タスクは `[pending] [on-hold]` で止まります。理由は `agent-startup-prompt-unconfirmed` で、`Diagnostic:` 行にそのダイアログのタイトルとタスクのワークスペースが示されます。そのワークスペースで `claude{:sh}` を一度実行し、ダイアログに応答して終了してから、`cdg task recover{:sh}` を実行すると、タスクが起動し直されます。
 - **Codex のログインなどの起動画面。** まだログインしていない場合、Codex はログインの案内で止まり、タスクは `[pending] [on-hold]` で止まります。理由は `agent-lifecycle-state-unavailable` です。`Diagnostic:` 行には現在の画面の内容が添えられるので、どの画面で止まっているかを見分けられます。`cdg task view <タスク ID> -w <ワークフロー>{:sh}` でセッションに入り、その中でログインを済ませてから、セッションを抜けて `cdg task recover{:sh}` を実行します。先に `cdg task kill{:sh}` でタスクを止め、ターミナルで `codex{:sh}` を単独で実行して済ませてから、`cdg task recover{:sh}` でタスクを起動し直すこともできます。再投入する必要はありません。
 
 起動時にはほかの問題が起きることもあり、エージェントが、CodeDAG が検出できない画面で止まることもあります。この場合、タスクに保留の理由や画面のタイトルが表示されるとは限りません。
@@ -254,7 +256,7 @@ cdg dag submit <ワークフロー>
 
 タスクは `working` と表示されているのに、ログの末尾がエージェントの確認画面で止まっていることがあります。たとえば、Claude Code がファイルを作成してよいかを尋ね、その下に `1. Yes`、`3. No` などの選択肢と `Esc to cancel` という案内が並んでいる場合です。これは、タスクエージェントが操作の許可を待っていることを表します。エージェントが質問をして回答を待っているときも、同じように見えます。誰も応答しなければ、エージェントは待ち続けます。
 
-実際のターミナルで `cdg task view <タスク ID> -w <ワークフロー>{:sh}` を実行してセッションに入り、エージェントのネイティブ画面で選択するか、質問に答えます。そのあと Ctrl+C でセッションを抜けると、タスクは実行を続けます。エージェントのシェルツールのように対話型ターミナルのない環境では、この操作に tmux を使う必要があります。オーケストレーションエージェントも、この方法で応答します。[オーケストレーションエージェントが行うこと](/ja/docs/get-started/let-your-agent-orchestrate#what-it-does)を参照してください。
+実際のターミナルで `cdg task view <タスク ID> -w <ワークフロー>{:sh}` を実行してセッションに入り、エージェントのネイティブ画面で選択するか、質問に答えます。そのあと Ctrl+C でセッションを抜けると、タスクは実行を続けます。オーケストレーションエージェントに操作を任せている場合、コマンドを実行する環境に対話型ターミナルがないため、セッションに入って応答するのに tmux を使います。そのため、このコンピューターに tmux がインストールされている必要があります。どの許可リクエストに自動で応答し、どれをユーザーの判断に委ねるかは、[オーケストレーションエージェントが行うこと](/ja/docs/get-started/let-your-agent-orchestrate#what-it-does)を参照してください。
 
 今回の実行では、タスクの権限モードはすでに確定しているため、このあとに出る許可リクエストにも、その都度応答する必要があります。今後のワークフローを無人実行で最後まで進めたい場合は、ワークフローファイルで、各タスクにフルアクセスの `mode` を明記します。たとえば、Claude Code の `bypassPermissions` や Codex の `yolo` です。トレードオフは、[無人実行か有人実行かを決める](/ja/docs/guides/agents-and-permission-modes#unattended-or-attended)を参照してください。フルアクセスであっても、Claude Code は一部の操作については必ず確認を求めます。たとえば、権限ルールで確認が必要と明示的に設定したツール、エージェントが自分からユーザーに投げかける質問、ルートディレクトリやホームディレクトリのような重要なパスの削除です。詳しくは、Claude Code 公式ドキュメントの [Permission modes](https://code.claude.com/docs/en/permission-modes) を参照してください。
 
@@ -306,7 +308,7 @@ cdg dag recover <ワークフロー>
 
 | 出力されるメッセージ | 原因 | 対処方法 |
 |---|---|---|
-| `✗ Validation failed`。その下に `[種類] 説明` の形式の項目が並ぶ | ワークフローファイルに誤りがあります。 | 説明に従って、1 件ずつ修正します。出力の読み方は[「ワークフローファイルを書く」の検証の節](/ja/docs/guides/writing-workflows#validate)、フィールドの書き方は[ワークフローファイルリファレンス](/ja/docs/reference/workflow-file)を参照してください。 |
+| `✗ Validation failed`。その下に `[種類] 説明` の形式の項目が並ぶ | ワークフローファイルに誤りがあります。 | 説明に従って 1 件ずつ修正します。フィールドの書き方は[ワークフローファイルリファレンス](/ja/docs/reference/workflow-file)を参照してください。 |
 | `[unsupported-location]` | ファイルが `.codedag/dags/` ディレクトリの下にありません。 | ファイルを `.codedag/dags/` またはそのサブディレクトリに移動します。[ファイルの置き場所と形式](/ja/docs/reference/workflow-file#file-location)を参照してください。 |
 | `[agent-not-installed]`。説明に `is not installed on this machine` と表示される | タスクが使うエージェントがこのコンピューターにインストールされておらず、`claude` または `codex` コマンドが `PATH` にありません。エラーメッセージの `Used by:` に、そのエージェントを使うタスクが一覧表示されます。分離ブランチモードでマージコンフリクトを処理するエージェントは、`mergeConflictAgent` と表示されます。 | エージェントをインストールし、同じターミナルで直接実行できることを確認します。または、該当するタスクを、インストール済みのエージェントを使うように変更します。そのエージェントがプロジェクトのデフォルトのエージェントでもある場合は、このコンピューターでデフォルトのエージェントを変更する方法も、エラーメッセージに示されます。 |
 | `[workspace-not-found]` | このワークフローが使う登録済みのワークスペースのディレクトリが、存在しなくなっています。すべて存在しない場合はエラーになります。一部だけが存在しない場合は警告になり、ワークフローは残りのワークスペースで通常どおり実行されます。 | `cdg init{:sh}` をもう一度実行して、登録済みのワークスペースを更新します。[CodeDAG に登録する](/ja/docs/guides/parallel-workspaces#register)を参照してください。 |
@@ -324,7 +326,7 @@ cdg dag recover <ワークフロー>
 
 - **タスクの間に依存関係がある。** 同時に実行できるのは、互いに依存しないタスクだけです。まず、ワークフローの依存関係が、実際に並列実行できる形になっていることを確認します。
 - **使えるワークスペースが足りない。** デフォルトの分離ブランチモードでは、同時に実行するタスクごとにワークスペースが 1 つ必要です。プライマリリポジトリが 1 つ分で、残りは登録したレプリカでまかないます。プライマリリポジトリしか登録していなければ、同時実行数は 1 です。[レプリカを準備](/ja/docs/guides/parallel-workspaces#prepare-replicas)して、`cdg init{:sh}` で登録してください。ワークフローの [`excludeWorkspaces`](/ja/docs/reference/workflow-file#exclude-workspaces) で除外したワークスペースも、数に含まれません。
-- **`maxConcurrency` が更新されていない。** 同時実行数の上限には、ワークフローファイルの [`maxConcurrency`](/ja/docs/reference/workflow-file#max-concurrency) が使われます。書かれていなければプロジェクト設定の値が使われ、どちらにもなければ 1 になります。`cdg init{:sh}` を初めて実行したときは、レプリカの数に 1 を加えた値が書き込まれます。レプリカを追加したあとで `cdg init{:sh}` をもう一度実行すると、有効な上限がワークスペースの数より小さい場合に、新しい数に変更するかどうかを尋ねられます。デフォルトでは変更されます。`--max-concurrency{:sh}` を指定して、直接書き込むこともできます。上限がチームの共有設定 `.codedag/settings.jsonc` にしか書かれていない場合、初期化はそれをチームが決めた値として扱い、尋ねません。尋ねられたときに変更しないことを選んだ場合や、チームの値とは別の値を使いたい場合は、ワークフローファイルに `maxConcurrency` を書くか、`.codedag/local/settings.local.jsonc` を変更します。[プロジェクト設定の `maxConcurrency`](/ja/docs/reference/settings#max-concurrency) を参照してください。
+- **`maxConcurrency` が更新されていない。** 同時実行数の上限には、ワークフローファイルの [`maxConcurrency`](/ja/docs/reference/workflow-file#max-concurrency) が使われます。書かれていなければプロジェクト設定の値が使われ、どちらにもなければ 1 になります。`cdg init{:sh}` を初めて実行したときは、レプリカの数に 1 を加えた値が書き込まれます。レプリカを追加したあとで `cdg init{:sh}` をもう一度実行すると、有効な上限がワークスペースの数より小さい場合に、新しい数に変更するかどうかを尋ねられます。デフォルトでは変更されます。`--max-concurrency` を指定して直接書き込むこともできます。上限が共有設定 `.codedag/settings.jsonc` にしか書かれていない場合、初期化はそれをチームが決めた値として扱い、尋ねません。尋ねられたときに変更しないことを選んだ場合や、このコンピューターで別の値を使いたい場合は、ワークフローファイルに `maxConcurrency` を書くか、ローカル設定 `.codedag/local/settings.local.jsonc` を変更します。[プロジェクト設定の `maxConcurrency`](/ja/docs/reference/settings#max-concurrency) を参照してください。
 - **開始済みのタスクがワークスペースを占有している。** 分離ブランチモードでは、タスクは開始されてからレビューが終わるまで、自分のワークスペースと同時実行枠を占有し続けます。`done` で止まってレビューを待っているタスクも、一時停止または強制停止されたタスクも同じです。そのタスクを最後まで実行させてレビューするか、`cdg task review cancel{:sh}` または `defer` で終わらせると、ワークスペースが空きます。
 
 プロジェクト設定は投入時に読み込まれるため、設定の変更は、それ以降に投入するワークフローにだけ反映されます。共有ワークスペースモードではレプリカは不要で、同時に実行されるタスクの数は `maxConcurrency` だけで決まります。
@@ -347,6 +349,20 @@ cdg dag recover <ワークフロー>
 - **`Session socket not found` または `Connection refused` と表示される。** コマンドが、今はタスクのセッションに接続できません。たとえば、タスクが開始されたばかりで、セッションの準備がまだできていない場合です。少し待ってから、もう一度試してください。それでも接続できないときは、`cdg task status{:sh}` でタスクがすでに止まっていないかを確認し、その状態に応じて対処します。
 
 セッションから抜けるには Ctrl+C を押します。タスクはそのまま実行を続けます。やり取りが済んだら、早めにセッションから抜けてください。接続したままにしていると、タスクがいつまでも通常の流れで終了できないことがあります。[セッションに入る、修正する、抜ける](/ja/docs/guides/intervene-and-control#task-view)を参照してください。
+
+## Homebrew でのインストール時に untrusted tap と表示される [#homebrew-untrusted-tap]
+
+古いバージョンの Homebrew で `brew install codedagai/tap/codedag{:sh}` を実行すると、`Refusing to load formula codedagai/tap/codedag-next from untrusted tap codedagai/tap` というエラーが出てインストールが止まることがあります。これは、`codedag` が同じ tap の `codedag-next` と同時にはインストールできないためです。古い Homebrew はその競合を確認するときに `codedagai/tap` をまだ信頼しておらず、`codedag-next` の読み込みを拒否します。
+
+先に `brew update{:sh}` で Homebrew を更新するか、`brew trust codedagai/tap{:sh}` でこの tap を信頼してから、`brew install codedagai/tap/codedag{:sh}` をもう一度実行してください。
+
+## ブラウザーからダウンロードした macOS 向けプログラムがブロックされる [#macos-download-blocked]
+
+Mac でブラウザーを使って GitHub Releases から macOS 版のアーカイブをダウンロードし、展開した中の `codedag` を実行する（たとえば `./codedag --version{:sh}`）と、コマンドが戻らずに止まり、Apple は「codedag」にマルウェアが含まれていないことを検証できないというダイアログが表示されます。システム言語が英語の場合、ダイアログのタイトルは `“codedag” Not Opened`、本文は `Apple could not verify “codedag” is free of malware` で始まります。ダイアログを閉じると、コマンドはシステムによって終了させられ、CodeDAG からは何も出力されません。ターミナルにはシェルが出力する 1 行（たとえば zsh では `zsh: killed` で始まる行）だけが表示され、終了コードは 137 になります。
+
+これは、現在公開している macOS 向けのプログラムがまだ Apple の公証を受けておらず、macOS がブラウザーからダウンロードされた未公証のプログラムをブロックするためです。GitHub Releases にある macOS 向けのアーカイブは Homebrew がインストール時にダウンロードするためのもので、Mac 向けの直接ダウンロードは公証済みのバージョンがリリースされてから提供します。macOS は Homebrew や npm がダウンロードしたファイルにはこのチェックを行わず、インストールされるのも同じプログラムなので、影響を受けません。
+
+展開した `codedag` を削除し、代わりに Homebrew または npm でインストールしてください。手順は[インストールとログイン](/ja/docs/get-started/installation)を参照してください。すでに `codedag` を PATH の通ったディレクトリに置き、`cdg` のリンクを作っている場合は、プログラムとリンクの両方を削除してからインストールしてください。
 
 ## 初期化と設定 [#init-and-settings]
 

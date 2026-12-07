@@ -6,8 +6,6 @@ icon: Puzzle
 
 `cdg plugin{:sh}` has four subcommands, `install`, `status`, `update`, and `uninstall`, for installing, checking, updating, and uninstalling the CodeDAG Guide plugin. The plugin is published in the GitHub repository `CodedagAI/codedag-plugin-marketplace`. Both Claude Code and Codex add this repository as a marketplace named `codedag`, and in both agents the plugin's identifier is `codedag@codedag`. None of these commands require you to be signed in, and the current directory doesn't have to be a project initialized with `cdg init{:sh}`. For what the plugin does and how to manage it day to day, see [Manage the CodeDAG Guide Plugin](/docs/guides/guide-plugin).
 
-An installation or update takes effect only in agent sessions opened afterward. To use the new plugin in a session that's already open, exit it and resume it with `claude --resume{:sh}` or `codex resume{:sh}`.
-
 ## Choose the target agents [#targets]
 
 All four subcommands take the following options to select which agent's plugin to act on:
@@ -97,10 +95,10 @@ One Codex behavior can be surprising. Disabling the plugin in `/plugins` changes
 
 ### Version compatibility [#compatibility]
 
-The plugin and the CLI are released separately, and their version numbers don't have to match. The plugin declares the minimum CLI version it supports and the CLI version it has been verified against, and `CLI compatibility` uses them to show where the CLI on this machine falls. When it shows `compatible`, there's nothing to do. The other two values are:
+The plugin and the CLI are released separately, and their version numbers don't have to match. The plugin declares the minimum CLI version it supports and the CLI version it has been verified against, and `CLI compatibility` uses them to show where the CLI on this machine falls. Besides `compatible`, there are two other values:
 
-- **`CLI too old (requires <minimum-version> or later)`:** The CLI on this machine is older than the minimum version the plugin supports. [Upgrade the CLI](/docs/get-started/installation). Otherwise, the agent may use commands or arguments that the CLI on this machine doesn't support yet.
-- **`newer than verified (verified with <verified-version>)`:** The CLI on this machine is newer than the version the plugin has been verified against. There's nothing to do in this case, because a new CLI version keeps the commands, arguments, and meanings that released plugins rely on. If you want the agent to know about what the newer CLI adds, just update the plugin.
+- **`CLI too old (requires <minimum-version> or later)`:** [Upgrade the CLI](/docs/get-started/installation#upgrade). Otherwise, the agent may use commands or arguments that the CLI on this machine doesn't support yet.
+- **`newer than verified (verified with <verified-version>)`:** Nothing to do, because a new CLI version keeps the commands, arguments, and meanings that released plugins rely on. If you want the agent to know about what the newer CLI adds, just update the plugin.
 
 ## cdg plugin update [#update]
 
@@ -122,7 +120,7 @@ When the plugin's files have been edited, `update` keeps the edits by default an
 cdg plugin update --reset-local-changes
 ```
 
-Backups go in `plugin-backups/claude-code/` or `plugin-backups/codex/` under CodeDAG's global directory (`~/.codedag` by default). Each agent keeps only the most recent backup, which is overwritten the next time a backup is made, so move out any edits you still want before then. Orchestration requirements that you want to keep long term belong in CLAUDE.md or AGENTS.md. For the reason, see [Customize orchestration to the way you work](/docs/guides/guide-plugin#customize).
+Backups go in `plugin-backups/claude-code/` or `plugin-backups/codex/` under CodeDAG's global directory (`~/.codedag` by default). Each agent keeps only the most recent backup, which is overwritten the next time a backup is made, so move out any edits you still want before then. Orchestration requirements that you want to keep long term belong in CLAUDE.md or AGENTS.md, because rules written there aren't affected by plugin updates.
 
 ## cdg plugin uninstall [#uninstall]
 

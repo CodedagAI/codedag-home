@@ -12,7 +12,7 @@ icon: Send
 cdg dag validate <workflow...>
 ```
 
-`cdg dag validate{:sh}` checks the format, fields, and dependencies of workflow files locally. It reads the files without modifying anything, doesn't require you to sign in, and doesn't use any credits. It has no options other than `--help`. For how to read the results and for common warnings, see [Validate](/docs/guides/writing-workflows#validate) in Write a Workflow File.
+`cdg dag validate{:sh}` checks the format, fields, and dependencies of workflow files locally. It reads the files without modifying anything, doesn't require you to sign in, and doesn't use any credits. For common warnings and what they mean, see [Validate](/docs/guides/writing-workflows#validate) in Write a Workflow File.
 
 Give at least one workflow, and separate several with spaces. Each one can be a name or a path. For the syntax, see [Specify a workflow](/docs/reference/cli#specify-workflow).
 
@@ -24,9 +24,9 @@ cdg dag validate feature docs .codedag/dags/team/release.yaml
 
 Run the command inside the project, that is, within the primary repository or a registered workspace. That's because validation checks more than the file itself: it also checks the file against the project's settings and registered workspaces. For example, it checks whether the agents the tasks use are on the project's list of available agents and installed on this computer, whether a fixed task branch name collides with an existing branch, and whether the registered workspace directories still exist. So the same file can give different results on another computer or at a later time.
 
-When you validate several workflows at once, each file is checked and reported separately, and an error in one file doesn't affect the checks on the others. If any file has an error, the command exits with a nonzero exit code. With only warnings, the exit code is still 0, so a script can use it to tell whether everything passed.
+When you validate several workflows at once, each file is checked and reported separately, and an error in one file doesn't affect the checks on the others, so you see the issues in every file in a single pass. If any file has an error, the command exits with a nonzero exit code. With only warnings, the exit code is still 0, so a script can use it to tell whether everything passed.
 
-Passing validation doesn't guarantee that submission will succeed. Submission also confirms that the workflow isn't in the queue, that you're signed in, and that you have enough credits, and the server checks the file size and the number of tasks as well. `cdg dag validate{:sh}` checks none of these. See [What submission checks](/docs/guides/run-and-monitor#submit-checks).
+`cdg dag validate{:sh}` only checks workflow files locally. In addition to validating the files again, submission checks that the workflow is in a submittable phase, that you're signed in and have enough credits, and on the server side that the file size and task count are within the limits, so passing validation doesn't guarantee that submission will succeed.
 
 ## cdg dag submit [#submit]
 
@@ -36,7 +36,7 @@ cdg dag submit [options] <workflow...>
 
 `cdg dag submit{:sh}` adds workflows to this project's queue. It first validates the workflow file again and then confirms that the workflow can be queued, and it submits only if everything passes. The command returns as soon as the workflow is queued, and the workflow waits in the background to run. Workflows are given the same way as for `cdg dag validate{:sh}`. At least one is required, and the argument can't be omitted. To give several at once, see [Submit several workflows at once](#multiple).
 
-Submitting requires you to be signed in to your CodeDAG account. If you aren't signed in, the command takes you through sign-in first. See [Why you need to sign in](/docs/account/login-and-account#why-sign-in). At submission, your credits are only checked to see whether you have enough, not deducted. Credits are deducted by task count, at 1 credit per task, when the workflow reaches the head of the queue, before it starts running. See [When credits are deducted](/docs/account/credits-and-subscription#when-deducted). When a submission is rejected, find the matching message under [Submission rejected](/docs/troubleshooting/troubleshooting#submit-rejected) in Troubleshooting and follow the fix there.
+Submitting requires you to be signed in to your CodeDAG account. If you aren't signed in, the command walks you through sign-in first and then goes ahead with submitting. At submission, your credits are only checked to see whether you have enough, not deducted. Credits are deducted by task count, at 1 credit per task, when the workflow reaches the head of the queue, before it starts running. See [When credits are deducted](/docs/account/credits-and-subscription#when-deducted). When a submission is rejected, find the matching message under [Submission rejected](/docs/troubleshooting/troubleshooting#submit-rejected) in Troubleshooting and follow the fix there.
 
 Whether a workflow can be submitted depends on its current [phase](/docs/concepts/how-it-works#phases): only a workflow in `planning` can be submitted.
 
@@ -55,12 +55,11 @@ Whether a workflow can be submitted depends on its current [phase](/docs/concept
 | `--task-auto-accepted <value>` | `always`, `done`, `none` | Follows the configuration in the tasks, the workflow file, and project settings. When none of them sets it, the value is `always` | The review policy for every task in this submission. See [Adjust review settings for a single submission](#auto-accept-options) |
 | `--dag-auto-accepted <value>` | `always`, `done`, `none` | Follows the configuration in the workflow file and project settings. When neither sets it, the value is `done` | The review policy for the whole workflow in this submission. See [Adjust review settings for a single submission](#auto-accept-options) |
 
-`-y` affects only the confirmation of warnings. In an interactive terminal, when validation has warnings, the command lists them and then asks whether to submit anyway, and the default is not to submit. An answer written through a pipe works too, for example `printf 'y\n' | cdg dag submit feature{:sh}`. In an environment without an interactive terminal, such as a script, CI, or an agent's shell tool, what happens without `-y` depends on stdin:
+`-y` affects only the confirmation of warnings. When submitting from an environment without an interactive terminal, such as a script, CI, or an agent's shell tool, first review the warnings with `cdg dag validate{:sh}`, confirm that they don't affect the run, and then submit with `-y` for a predictable result. Without `-y`, what happens depends on stdin:
 
-- **stdin is closed or points to `/dev/null`:** The command doesn't ask. With ordinary warnings, it submits as usual. If the warnings include a `branchName` conflict warning, it cancels the submission, prints `⚠ Submission cancelled. Workflow was not submitted.`, and exits with code 1.
-- **stdin is a pipe with no data:** The command shows the question and waits for an answer. When the pipe closes, it reports an error saying that there's no interactive terminal to answer in and that the workflow wasn't submitted, and it exits with code 1.
-
-So for a predictable result when you submit in these environments, first read the warnings with `cdg dag validate{:sh}`, confirm that they don't affect the run, and then submit with `-y`.
+- **stdin is closed or points to `/dev/null`:** The command doesn't ask. With ordinary warnings, it submits as usual. If the warnings include a `branchName` conflict warning, it cancels the submission and exits with code 1.
+- **stdin is a pipe with no data:** The command shows the prompt and waits for an answer. When the pipe closes, it reports an error without submitting the workflow and exits with code 1.
+- **An answer is written through a pipe:** Works the same as answering in a terminal, for example `printf 'y\n' | cdg dag submit feature{:sh}`.
 
 One warning deserves separate attention. When a task's [`branchName`](/docs/reference/workflow-file#tasks-branch-name) is the same as the name of an existing branch, validation gives a `branch-name-conflict` warning. If you submit without dealing with it (by adding `-y`, or by choosing to continue when asked), the workflow is queued as usual, but the task stops at `on-hold` (`branch-name-conflict`) when the workflow reaches it. For how to deal with it, see [Use a fixed task branch name](/docs/reference/branches-and-files#branch-name).
 
@@ -70,7 +69,7 @@ One warning deserves separate attention. When a task's [`branchName`](/docs/refe
 
 `--task-auto-accepted` decides whether each task is auto-accepted when it finishes. It overrides the review policy of every task in the submission, including a task's own `autoAccepted`, the workflow's `taskAutoAccepted`, and project settings, and it can't be applied to only some of the tasks. `--dag-auto-accepted` decides whether the whole workflow is auto-accepted once every task has been reviewed. It overrides the workflow's `dagAutoAccepted` and project settings. When you omit one of the options, the corresponding review policy is still determined by the existing configuration. For the full order, see [Defaults and precedence](/docs/reference/workflow-file#precedence).
 
-Both options take the same values as the workflow-file fields of the same name. `none` means the process stops and waits for your review. `always` and `done` have the same effect in 0.1.0: both mean auto-accept. For what each value means for a task and for the whole workflow, and for the exception to auto-accept, see [Auto-accept values](/docs/reference/workflow-file#auto-accept-values).
+Both options take the same values as the `taskAutoAccepted` and `dagAutoAccepted` fields in a workflow file. `none` means the process stops and waits for your review. `always` and `done` have the same effect in 0.1.0: both mean auto-accept. For what each value means for a task and for the whole workflow, and for the exception to auto-accept, see [Auto-accept values](/docs/reference/workflow-file#auto-accept-values).
 
 ```bash title="Terminal"
 # Every task stops when it finishes and waits for your review
@@ -91,11 +90,11 @@ One command can submit several workflows. They enter the queue in the order you 
 cdg dag submit api-docs release-notes
 ```
 
-A batch is all or nothing: either every workflow is submitted or none is. If any one of them fails validation, is already in the queue, or has a finished review, or if the total number of tasks the batch will run exceeds your remaining credits, the command doesn't submit any workflow. The one exception is a workflow whose tasks have all been reviewed: it has nothing to run, so it isn't submitted, and the other workflows are submitted as usual. See [Review tasks before you submit](/docs/reference/cli/review#unsubmitted-task-reviews). With only warnings, the command lists the warnings for all the workflows together and asks just once. `-y` applies to all of them.
+A batch is all or nothing: either every workflow is submitted or none is. If any one of them fails validation, is already in the queue, or has a finished review, or if the total number of tasks the batch will run exceeds your remaining credits, the command doesn't submit any workflow. The one exception is a workflow whose tasks have all been reviewed: it has nothing to run, so it isn't submitted, and the other workflows are submitted as usual. See [Review tasks before you submit](/docs/reference/cli/review#unsubmitted-task-reviews). With only warnings, the command lists the warnings for all the workflows and asks just once; if you decline, none of the batch is submitted. `-y` applies to all of them.
 
 `--task-auto-accepted` and `--dag-auto-accepted` likewise apply to every workflow in the command. To give different workflows different review settings, submit them in separate commands.
 
-One command can submit at most 100 workflows. At submission, the contents of these workflow files are sent together to the CodeDAG service to check your credits (for what data the service receives, see [Where your data goes](/docs/account/login-and-account#data-boundary)). That request can't exceed 1 MiB, so the combined size of the files has to stay within 1 MiB too. If either limit is exceeded, the whole batch is rejected, and you can submit it in several commands instead. For the limits on the size and task count of a single workflow file, see [File location and format](/docs/reference/workflow-file#file-location).
+One command can submit at most 100 workflows. At submission, the contents of these workflow files are sent together to the CodeDAG service to check your credits (for what data the service receives, see [Where your data goes](/docs/account/login-and-account#data-boundary)). That request can't exceed 1 MiB, so the combined size of the files has to stay within 1 MiB too. If either limit is exceeded, the whole batch is rejected, and you can submit it in several commands instead. Each individual workflow file also has its own limits: at most 256 KiB and 1024 tasks.
 
 ## Modify a submitted workflow [#modify-submitted]
 
