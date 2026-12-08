@@ -123,7 +123,7 @@ export function getSubscribeEntry(
 ): Entry {
   if (siteMode === 'live') {
     return {
-      href: `${siteConfig.appUrl}/checkout?plan=pro&billing=${billing}`,
+      href: `${siteConfig.appUrl}/checkout?plan=plus&billing=${billing}`,
       label: getLabels(locale).subscribe,
       external: true,
       source,

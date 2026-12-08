@@ -202,7 +202,7 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       status: {
         waitlist: '用你已有的 Agent 订阅在本机运行 · 内测期间免费',
         beta: '用你已有的 Agent 订阅在本机运行 · 内测期间免费',
-        live: '用你已有的 Agent 订阅在本机运行 · 注册即送 800 点免费额度',
+        live: '用你已有的 Agent 订阅在本机运行 · 注册即送 200 点免费额度',
       },
       stage: {
         label:
@@ -350,8 +350,8 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       title: ['按任务计费，', '一个任务扣 1 点。'],
       figures: [
         { value: '$12', unit: '/月', note: '年付 $96，折合 $8/月，省 33%' },
-        { value: '800', unit: '点额度/月', note: '相当于 800 次代码提交，平均每天 25 次以上' },
-        { value: '800', unit: '点免费', note: '注册即送，30 天有效，无需绑卡' },
+        { value: '200', unit: '点额度/月', note: '相当于 200 次代码提交，平均每周近 50 次' },
+        { value: '200', unit: '点免费', note: '注册即送，30 天有效，无需绑卡' },
       ],
       example: '这个工作流有 6 个任务。执行一次，扣 6 点额度。跑多久、改几轮，都是这 6 点。',
       exampleLabel: '示例工作流的任务图，每个任务扣 1 点',
@@ -367,7 +367,7 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       body: {
         waitlist: '邀请分批通过邮件发出。获邀后，内测期间享有免费额度。',
         beta: '邀请分批通过邮件发出。获邀后，内测期间享有免费额度。',
-        live: '注册即送 800 点免费额度，30 天有效，无需绑卡。',
+        live: '注册即送 200 点免费额度，30 天有效，无需绑卡。',
       },
       docsLink: '先读文档',
     },
@@ -397,7 +397,7 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       status: {
         waitlist: 'Runs locally on your existing agent subscriptions · Free credits during the private beta',
         beta: 'Runs locally on your existing agent subscriptions · Free credits during the private beta',
-        live: 'Runs locally on your existing agent subscriptions · 800 free credits when you sign up',
+        live: 'Runs locally on your existing agent subscriptions · 200 free credits when you sign up',
       },
       stage: {
         label:
@@ -550,9 +550,9 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       title: ['Billed by the task.', 'One credit each.'],
       figures: [
         { value: '$12', unit: '/month', note: 'Or $96 a year: $8/month, 33% off' },
-        { value: '800', unit: 'credits/month', note: 'About 800 commits, over 25 a day' },
+        { value: '200', unit: 'credits/month', note: 'About 200 commits, nearly 50 a week' },
         {
-          value: '800',
+          value: '200',
           unit: 'free credits',
           note: 'When you sign up. Valid for 30 days, no card required',
         },
@@ -574,7 +574,7 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
         waitlist:
           'Invites go out by email, in batches. Everyone invited gets free credits while the beta runs.',
         beta: 'Invites go out by email, in batches. Everyone invited gets free credits while the beta runs.',
-        live: '800 free credits when you sign up. Valid for 30 days, no card required.',
+        live: '200 free credits when you sign up. Valid for 30 days, no card required.',
       },
       docsLink: 'Read the docs first',
     },
@@ -606,7 +606,7 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       status: {
         waitlist: '契約済みのエージェントを手元のマシンで動かします · ベータ期間中は無料クレジット付き',
         beta: '契約済みのエージェントを手元のマシンで動かします · ベータ期間中は無料クレジット付き',
-        live: '契約済みのエージェントを手元のマシンで動かします · 登録すると 800 クレジットを無料進呈',
+        live: '契約済みのエージェントを手元のマシンで動かします · 登録すると 200 クレジットを無料進呈',
       },
       stage: {
         label:
@@ -759,8 +759,8 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
       title: ['課金はタスク単位。', '1 タスク 1 クレジット。'],
       figures: [
         { value: '$12', unit: '/月', note: '年払いは $96（月あたり $8、33% お得）' },
-        { value: '800', unit: 'クレジット/月', note: 'コミット約 800 回分。1 日あたり 25 回以上' },
-        { value: '800', unit: '無料クレジット', note: '登録時に進呈。30 日間有効、カード登録は不要' },
+        { value: '200', unit: 'クレジット/月', note: 'コミット約 200 回分。1 週間あたり約 50 回' },
+        { value: '200', unit: '無料クレジット', note: '登録時に進呈。30 日間有効、カード登録は不要' },
       ],
       example:
         'このワークフローは 6 タスクなので、1 回の実行で 6 クレジットです。どれだけ長く走っても、何度やり直しても、6 クレジットのままです。',
@@ -779,7 +779,7 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
         waitlist:
           '招待はメールで順次お送りします。招待された方は、ベータ期間中に無料クレジットを利用できます。',
         beta: '招待はメールで順次お送りします。招待された方は、ベータ期間中に無料クレジットを利用できます。',
-        live: '登録すると 800 クレジットを無料で進呈します。30 日間有効で、カード登録は不要です。',
+        live: '登録すると 200 クレジットを無料で進呈します。30 日間有効で、カード登録は不要です。',
       },
       docsLink: '先にドキュメントを読む',
     },
@@ -808,8 +808,8 @@ const BOUND_PHRASES: [RegExp, string][] = [
   [/\b([Tt]asks?) (?=\d)/g, `$1${NBSP}`],
   [/(\d) and (?=\d)/g, `$1${NBSP}and${NBSP}`],
   [/(任务|タスク) (?=\d)/g, `$1${NBSP}`],
-  // 数字和它后面的量词、单位：800 credits、800 commits、1 点、30 天、800 次、1 つ、1 日、800 クレジット
-  [/(\d) (?=credits?\b|commits?\b|days\b|tasks?\b|点|天|轮|个|次|つ|回|本|日|クレジット|アカウント|タスク)/g, `$1${NBSP}`],
+  // 数字和它后面的量词、单位：200 credits、200 commits、1 点、30 天、200 次、1 つ、1 週間、200 クレジット
+  [/(\d) (?=credits?\b|commits?\b|days\b|tasks?\b|点|天|轮|个|次|つ|回|本|日|週|クレジット|アカウント|タスク)/g, `$1${NBSP}`],
   // 日文：西文词或数字后面的助词、接尾词跟着前面的词走，不落到下一行行首
   [/([A-Za-z0-9]) (?=[がはをにでとのもやへ側])/g, `$1${NBSP}`],
   // 中文：西文词后面的“的”同理

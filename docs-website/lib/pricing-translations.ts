@@ -63,7 +63,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     meta: {
       title: '定价',
       description:
-        'CodeDAG 只有一个订阅方案：月付 $12，年付 $96（折合每月 $8），每月 800 点额度，每个任务扣 1 点。注册即送 800 点，30 天有效，无需绑卡。',
+        'CodeDAG 只有一个订阅方案：月付 $12，年付 $96（折合每月 $8），每月 200 点额度，每个任务扣 1 点。注册即送 200 点，30 天有效，无需绑卡。',
     },
     title: ['按任务计费，', '一个任务扣 1 点。'],
     lead: 'CodeDAG 只有一个订阅方案，所有用户功能相同。',
@@ -80,7 +80,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
       yearlyTotal: '$96/年，每年付款一次',
       monthlyNote: '按月续费',
       includes: [
-        '每月 800 点额度，每月重置一次，当月没用完的不累计',
+        '每月 200 点额度，每月重置一次，当月没用完的不累计',
         '年付同样按月发放，不是一次发放全年的额度',
         '所有功能，没有功能分级',
         '随时可以取消，当前周期结束时生效',
@@ -96,7 +96,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     },
     free: {
       title: '先用免费额度',
-      body: '注册即送 800 点，30 天内有效，无需绑卡，每个账号一次。免费期间与订阅之后能用的功能完全相同；订阅后，剩余的额度并入订阅的第一个月。',
+      body: '注册即送 200 点，30 天内有效，无需绑卡，每个账号一次。免费期间与订阅之后能用的功能完全相同；订阅后，剩余的额度并入订阅的第一个月。',
     },
     charge: {
       title: '额度在什么时候扣',
@@ -122,7 +122,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '免费额度是什么？',
           answer: [
-            '新账号注册即送 800 点 CodeDAG 额度，从注册那天起 30 天内有效，不需要绑定信用卡，每个账号一次。免费期间与订阅之后能用的功能完全相同。订阅后，剩余的免费额度并入订阅的第一个月。',
+            '新账号注册即送 200 点 CodeDAG 额度，从注册那天起 30 天内有效，不需要绑定信用卡，每个账号一次。免费期间与订阅之后能用的功能完全相同。订阅后，剩余的免费额度并入订阅的第一个月。',
           ],
         },
         {
@@ -140,7 +140,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '年付和月付有什么不同？',
           answer: [
-            '除了年付更便宜，只是付款周期不同。年付每年 $96，折合每月 $8，比月付省 33%。额度同样是每月 800 点，按月发放，不是一次发放全年的额度，当月没用完的也不累计。',
+            '除了年付更便宜，只是付款周期不同。年付每年 $96，折合每月 $8，比月付省 33%。额度同样是每月 200 点，按月发放，不是一次发放全年的额度，当月没用完的也不累计。',
           ],
         },
         {
@@ -205,7 +205,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     meta: {
       title: 'Pricing',
       description:
-        'CodeDAG has one plan: $12 a month or $96 a year ($8 a month), with 800 credits each month at one credit per task. New accounts get 800 free credits for 30 days, no card required.',
+        'CodeDAG has one plan: $12 a month or $96 a year ($8 a month), with 200 credits each month at one credit per task. New accounts get 200 free credits for 30 days, no card required.',
     },
     title: ['Billed by the task.', 'One credit each.'],
     lead: 'CodeDAG has a single plan, and everyone gets the same features.',
@@ -222,7 +222,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
       yearlyTotal: '$96/year, billed once a year',
       monthlyNote: 'Renews every month',
       includes: [
-        '800 credits each month, reset once a month, with no rollover',
+        '200 credits each month, reset once a month, with no rollover',
         'Yearly billing still grants credits month by month, not a year’s worth at once',
         'Every feature, with no feature tiers',
         'Cancel any time; cancellation takes effect at the end of the current period',
@@ -239,7 +239,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     },
     free: {
       title: 'Start with free credits',
-      body: 'New accounts get 800 credits, valid for 30 days, with no card required. One grant per account. You get the same features on free credits as on a subscription, and when you subscribe, whatever is left carries into your first paid month.',
+      body: 'New accounts get 200 credits, valid for 30 days, with no card required. One grant per account. You get the same features on free credits as on a subscription, and when you subscribe, whatever is left carries into your first paid month.',
     },
     charge: {
       title: 'When credits are deducted',
@@ -274,7 +274,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: 'What are the free credits?',
           answer: [
-            'Every new account starts with 800 CodeDAG credits. They are valid for 30 days from the day you sign up, need no credit card, and are granted once per account. You get the same features on free credits as on a subscription. When you subscribe, any free credits you have left carry into your first paid month.',
+            'Every new account starts with 200 CodeDAG credits. They are valid for 30 days from the day you sign up, need no credit card, and are granted once per account. You get the same features on free credits as on a subscription. When you subscribe, any free credits you have left carry into your first paid month.',
           ],
         },
         {
@@ -292,7 +292,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: 'How is yearly billing different from monthly?',
           answer: [
-            'Apart from the lower price, the only difference is how often you pay. Yearly is $96 a year, which works out to $8 a month, 33% less than monthly. You still get 800 credits each month: they are granted month by month, not as a year’s worth at once, and unused credits do not roll over.',
+            'Apart from the lower price, the only difference is how often you pay. Yearly is $96 a year, which works out to $8 a month, 33% less than monthly. You still get 200 credits each month: they are granted month by month, not as a year’s worth at once, and unused credits do not roll over.',
           ],
         },
         {
@@ -357,7 +357,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     meta: {
       title: '料金',
       description:
-        'CodeDAG のプランは 1 つです。月払い $12、年払い $96（月あたり $8）で、毎月 800 クレジット。タスク 1 つにつき 1 クレジットを消費します。登録すると 800 クレジットが付与されます（30 日間有効、カードの登録は不要）。',
+        'CodeDAG のプランは 1 つです。月払い $12、年払い $96（月あたり $8）で、毎月 200 クレジット。タスク 1 つにつき 1 クレジットを消費します。登録すると 200 クレジットが付与されます（30 日間有効、カードの登録は不要）。',
     },
     title: ['課金はタスク単位。', '1 タスク 1 クレジット。'],
     lead: 'CodeDAG のプランは 1 つだけで、どのユーザーも同じ機能を使えます。',
@@ -374,7 +374,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
       yearlyTotal: '$96/年（年 1 回のお支払い）',
       monthlyNote: '毎月更新',
       includes: [
-        '毎月 800 クレジット（月に 1 回リセット、繰り越しなし）',
+        '毎月 200 クレジット（月に 1 回リセット、繰り越しなし）',
         '年払いでもクレジットは月ごとに付与され、1 年分をまとめて付与するわけではありません',
         'すべての機能を利用可能（機能別のプランはなし）',
         'いつでも解約可能（解約後も現在の期間が終わるまで利用可）',
@@ -391,7 +391,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
     },
     free: {
       title: 'まずは無料クレジットで',
-      body: '登録すると 800 クレジットが付与されます。30 日間有効で、カードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りのクレジットはサブスクリプションの最初の 1 か月に引き継がれます。',
+      body: '登録すると 200 クレジットが付与されます。30 日間有効で、カードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りのクレジットはサブスクリプションの最初の 1 か月に引き継がれます。',
     },
     charge: {
       title: 'クレジットが差し引かれるタイミング',
@@ -426,7 +426,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '無料クレジットとは何ですか？',
           answer: [
-            '新しいアカウントには、登録時に CodeDAG クレジットが 800 付与されます。登録日から 30 日間有効で、クレジットカードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りの無料クレジットはサブスクリプションの最初の 1 か月に引き継がれます。',
+            '新しいアカウントには、登録時に CodeDAG クレジットが 200 付与されます。登録日から 30 日間有効で、クレジットカードの登録は不要、1 アカウントにつき 1 回です。無料期間中も、使える機能はサブスクリプションと同じです。サブスクリプションに登録すると、残りの無料クレジットはサブスクリプションの最初の 1 か月に引き継がれます。',
           ],
         },
         {
@@ -444,7 +444,7 @@ const translations: Record<SupportedLocale, PricingTranslations> = {
         {
           question: '年払いと月払いの違いは何ですか？',
           answer: [
-            '年払いのほうが安いことを除けば、違うのは支払いの間隔だけです。年払いは年 $96、月あたり $8 で、月払いより 33% お得です。クレジットは同じく毎月 800 で、月ごとに付与されます。1 年分をまとめて付与するわけではなく、その月に使い切らなかった分の繰り越しもありません。',
+            '年払いのほうが安いことを除けば、違うのは支払いの間隔だけです。年払いは年 $96、月あたり $8 で、月払いより 33% お得です。クレジットは同じく毎月 200 で、月ごとに付与されます。1 年分をまとめて付与するわけではなく、その月に使い切らなかった分の繰り越しもありません。',
           ],
         },
         {
