@@ -10,7 +10,7 @@ CodeDAG 可以让一个工作流里互不依赖的任务同时修改同一个仓
 
 几个任务同时改代码，不能共用一个目录：一个检出目录同一时刻只能在一条分支上，一个任务改到一半的代码，还会被另一个任务的编译和测试算进去。所以同时执行的每个任务都要有自己的一份检出。[项目](/zh/docs/concepts/how-it-works#project)的主仓库和每个副本正好各是一份，CodeDAG 把它们各称为一个**工作区**（workspace），执行任务时分配给任务。
 
-在默认的隔离分支模式下，每个任务独占一个工作区，从开始执行一直占到审核结束。所以工作区的数量就是同时执行的任务数的上限，`maxConcurrency` 只能把它再调低，见[同时执行几个任务由什么决定](/zh/docs/guides/parallel-workspaces#concurrency)。
+在默认的隔离分支模式下，每个任务独占一个工作区，从开始执行一直占到审核结束。所以工作区的数量就是同时执行的任务数的上限，[`maxConcurrency`](/zh/docs/reference/workflow-file#max-concurrency) 只能把它再调低，见[同时执行几个任务由什么决定](/zh/docs/guides/parallel-workspaces#concurrency)。
 
 主仓库默认也是工作区，而且最先被分配任务，所以工作流运行期间它会被切换到任务分支上；想同时继续在主仓库里开发，可以让工作流只使用副本，见[想在工作流运行时同时手动开发](/zh/docs/guides/parallel-workspaces#keep-main-repo)。工作区里有未提交的改动时，CodeDAG 不会覆盖它们，任务会停在 `on-hold`，等你把改动提交或用 `git stash -u` 暂存后再恢复。
 
@@ -155,6 +155,6 @@ flowchart TB
 
 所以 CodeDAG 让每个工作流自己选择要不要这套隔离，这个选择称为**执行模式**，在工作流文件里用 [`executionMode`](/zh/docs/reference/workflow-file#execution-mode) 设置。默认是**隔离分支模式**（`isolated-branches`），也就是前面几节讲的做法。另一种是**共享工作区模式**（`shared-workspace`）：所有任务直接在同一个工作区里执行，不建分支、不合并、不提交，[快速开始](/zh/docs/get-started/quickstart)用的就是它。
 
-共享工作区模式下，所有任务默认在主仓库的当前分支上执行，结果以未提交的改动留在工作区里，由你检查后自己提交。它不需要副本，同时执行的任务数只由 `maxConcurrency` 决定。
+共享工作区模式下，所有任务默认在主仓库的当前分支上执行，结果以未提交的改动留在工作区里，由你检查后自己提交。它不需要副本，同时执行的任务数只由 [`maxConcurrency`](/zh/docs/reference/workflow-file#max-concurrency) 决定。
 
 省掉隔离的代价，是失去按任务追溯和退回的能力：CodeDAG 不再区分哪些改动属于哪个任务，任务分支、自动合并、快照、丢弃和重做在这个模式下都不存在。写入也不再隔离，一个任务改到一半的代码会被另一个任务的编译和测试算进去，无论两者改的是不是同一个文件。所以修改代码、运行测试的工作，仍然适合默认的隔离分支模式。两个任务同时改到同一个文件时会怎样，见[两个并行任务改了同一个文件怎么办](/zh/docs/guides/designing-tasks-and-prompts#same-file)。

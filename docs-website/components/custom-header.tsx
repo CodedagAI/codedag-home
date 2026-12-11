@@ -65,14 +65,12 @@ interface CustomHeaderProps extends BaseLayoutProps {
    */
   layout?: 'docs' | 'page';
   /**
-   * 右侧登录区插槽（AuthArea）。
-   * ≥sm 显示在控件区最右；<sm 时默认不显示，由调用方通过 on:'menu' 的 custom 项
-   * 放进移动端下拉菜单；entryOnBar 为真且是 page 布局时留在栏上，与语言按钮并排，搜索改由下拉菜单提供。
+   * 右侧登录区插槽（AuthArea 或 waitlist 按钮）。
+   * 全宽度常驻控件区最右；<sm 时搜索图标收进移动端下拉菜单，为语言按钮与主行动按钮 / 头像让出位置。
    */
   authSlot?: React.ReactNode;
   /**
-   * <sm 时把 authSlot 留在栏上（只对 page 布局生效）。只在 waitlist 模式下开：那时插槽里
-   * 是一个按钮；beta、live 模式的 AuthArea 有登录加第二个按钮，窄栏放不下，仍收进菜单。
+   * <sm 时把 authSlot 留在顶栏（对 page 与 docs 布局均生效），同时把搜索入口收进下拉菜单。
    */
   entryOnBar?: boolean;
 }
@@ -120,9 +118,9 @@ function useIsActive(url: string, activeType?: 'url' | 'nested-url'): boolean {
 
   if (!activeType || !url) return false;
 
-  // 移除语言前缀进行比较
-  const normalizedPathname = pathname.replace(/^\/(en|zh|ja)/, '') || '/';
-  const normalizedUrl = url.replace(/^\/(en|zh|ja)/, '') || '/';
+  // 移除语言前缀进行比较（按完整路径段匹配）
+  const normalizedPathname = pathname.replace(/^\/(en|zh|ja)(?=\/|$)/, '') || '/';
+  const normalizedUrl = url.replace(/^\/(en|zh|ja)(?=\/|$)/, '') || '/';
 
   if (activeType === 'url') {
     return normalizedPathname === normalizedUrl;
@@ -261,9 +259,11 @@ function useLanguageSwitch() {
    * - Other languages: with prefix -> /zh/docs/overview
    */
   const handleLanguageChange = (targetLocale: string) => {
-    // Remove current language prefix from pathname
-    const langPattern = new RegExp(`^/(${i18n.languages.join('|')})`);
-    const pathWithoutLang = pathname.replace(langPattern, '') || '/';
+    // 仅剥离完整的语言路径段，并折叠前导斜杠，确保结果始终是单斜杠开头的站内路径
+    const langPattern = new RegExp(`^/(${i18n.languages.join('|')})(?=/|$)`);
+    const stripped = pathname.replace(langPattern, '');
+    const normalized = stripped.replace(/^\/+/, '/');
+    const pathWithoutLang = normalized.startsWith('/') ? normalized : `/${normalized}`;
 
     // Generate new URL based on target locale
     let newPath: string;
@@ -272,7 +272,10 @@ function useLanguageSwitch() {
       newPath = pathWithoutLang;
     } else {
       // Other languages: with prefix
-      newPath = `/${targetLocale}${pathWithoutLang}`;
+      newPath =
+        pathWithoutLang === '/'
+          ? `/${targetLocale}`
+          : `/${targetLocale}${pathWithoutLang}`;
     }
 
     router.push(newPath);
@@ -404,9 +407,9 @@ export function CustomHeader({
     return { navItems, menuItems };
   }, [links, githubUrl]);
 
-  // waitlist 模式下首页、定价页等在 <sm 把入口按钮放在栏上，与语言按钮并排，搜索收进下拉菜单；
-  // 文档页，以及 beta、live 模式，保持栏上放搜索和语言两个图标、入口收进菜单
-  const barEntry = layout === 'page' && entryOnBar;
+  // <sm 时把主入口（未登录为主行动按钮、已登录为头像）留在顶栏，与语言按钮并排，搜索收进下拉菜单；
+  // 首页、定价页与文档页保持一致排法，切页时顶栏控件位置不跳。
+  const barEntry = entryOnBar;
 
   return (
     <HeaderNavigationMenu data-layout={layout}>
@@ -463,20 +466,18 @@ export function CustomHeader({
           ))}
         </ul>
 
-        {/* Mobile: lg 以下显示搜索按钮（page 在 <sm 改由菜单里的搜索项提供，栏上的位置留给语言和入口） */}
+        {/* Mobile: lg 以下显示搜索按钮（<sm 且 entryOnBar 时改由下拉菜单里的搜索项提供，栏上位置留给语言与主入口/头像） */}
         {searchToggle.enabled !== false && (
           <SearchToggle className={cn('p-2 lg:hidden', barEntry && 'max-sm:hidden')} />
         )}
-        {/* Mobile: lg 以下显示多语言。page 在 <sm 也留在栏上，紧挨入口按钮，
-            不熟悉英文的访客一眼能看到；内边距收一点，给入口按钮让出位置 */}
+        {/* Mobile: lg 以下显示多语言。紧挨主入口/头像，不熟悉英文的访客一眼能看到；窄屏内边距收一点 */}
         {i18n && (
           <LanguageToggle className={cn('p-2 lg:hidden', barEntry && 'max-sm:p-1.5')}>
             <Languages className="size-5" />
           </LanguageToggle>
         )}
-        {/* 登录区（AuthArea）：≥sm 常驻最右；<sm 时收进下拉菜单，只有 waitlist 模式的
-            首页、定价页等把那一个按钮留在栏上（barEntry）。shrink-0：右侧区域放不下时
-            由搜索框（w-full）收缩，登录区不收缩，否则头像会被挤成椭圆 */}
+        {/* 登录区（AuthArea / waitlist 按钮）：常驻最右；<sm 时未登录仅保留主行动按钮、已登录保留头像。
+            shrink-0：右侧区域放不下时由搜索框（w-full）收缩，登录区不收缩，否则头像会被挤成椭圆 */}
         {authSlot != null && (
           <div
             className={cn(
@@ -488,7 +489,7 @@ export function CustomHeader({
           </div>
         )}
         {/* Mobile: lg 以下显示下拉菜单（导航链接 <lg 已隐藏，经菜单可达）；
-            page 在 <sm 让按钮伸进右边距，图标与左边的标识对齐页面边距，栏上多出一点位置给登录区 */}
+            <sm 让按钮略微伸进右边距，图标与左侧标识视觉对齐页面边距，栏上多出一点位置 */}
         <NavigationMenuItem className={cn('lg:hidden', barEntry && 'max-sm:-me-1.5')}>
           <NavigationMenuTrigger
             aria-label="Toggle Menu"
@@ -505,18 +506,29 @@ export function CustomHeader({
           >
             <ChevronDown className="transition-transform duration-300 group-data-[state=open]:rotate-180" />
           </NavigationMenuTrigger>
-          <NavigationMenuContent className="flex flex-col p-4">
+          <NavigationMenuContent
+            className={cn(
+              'flex flex-col gap-0.5 py-3 px-4',
+              layout === 'page' && 'px-8 max-sm:px-5',
+            )}
+          >
             {menuItems
-              .filter((item) => !isSecondary(item))
+              .filter((item) => !isSecondary(item) && item.type !== 'custom')
               .map((item, i) => (
                 <MobileNavigationMenuLinkItem key={i} item={item} />
               ))}
-            {/* page 在 <sm 不在栏上放搜索图标，改放在菜单里 */}
+            {/* <sm 不在栏上放搜索图标，与页面导航并列放在菜单里 */}
             {barEntry && searchToggle.enabled !== false && (
               <div className="flex flex-col sm:hidden">
                 <MobileSearchItem />
               </div>
             )}
+            {/* 菜单底部自定义扩展项（例如 <sm 未登录时的分隔线与登录项） */}
+            {menuItems
+              .filter((item) => !isSecondary(item) && item.type === 'custom')
+              .map((item, i) => (
+                <MobileNavigationMenuLinkItem key={`custom-${i}`} item={item} />
+              ))}
           </NavigationMenuContent>
         </NavigationMenuItem>
       </div>
@@ -644,11 +656,12 @@ function NavigationMenuLinkItem({
   );
 }
 
-// 下拉菜单里一行一项的样式：导航链接、搜索项共用
-const mobileMenuItem =
-  'inline-flex items-center gap-2 py-1.5 transition-colors hover:text-fd-popover-foreground/50 data-[active=true]:font-medium data-[active=true]:text-home-accent [&_svg]:size-4';
+// 下拉菜单里一行一项的样式：导航链接、搜索项、以及未登录时的登录项共用。
+// 负水平边距配合内边距，使图标左缘严格对齐顶栏 Logo，同时悬停时呈现柔和的整行高亮底色。
+export const MOBILE_MENU_ITEM_CLASS =
+  '-mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fd-foreground transition-colors hover:bg-fd-accent/80 hover:text-fd-accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand data-[active=true]:font-medium data-[active=true]:text-home-accent [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-fd-muted-foreground data-[active=true]:[&_svg]:text-home-accent';
 
-// 菜单里的搜索项：首页、定价页等 <sm 不在栏上放搜索图标，从这里打开搜索对话框
+// 菜单里的搜索项：<sm 不在栏上放搜索图标，与页面导航项之间以 1px 分隔线区隔，从这里打开搜索对话框
 function MobileSearchItem() {
   const { enabled, setOpenSearch } = useSearchContext();
   const { text } = useI18n();
@@ -656,16 +669,19 @@ function MobileSearchItem() {
   if (!enabled) return null;
 
   return (
-    <NavigationMenuLink asChild>
-      <button
-        type="button"
-        className={mobileMenuItem}
-        onClick={() => setOpenSearch(true)}
-      >
-        <Search />
-        {text.search}
-      </button>
-    </NavigationMenuLink>
+    <>
+      <div className="my-2 h-px bg-fd-border" />
+      <NavigationMenuLink asChild>
+        <button
+          type="button"
+          className={MOBILE_MENU_ITEM_CLASS}
+          onClick={() => setOpenSearch(true)}
+        >
+          <Search />
+          {text.search}
+        </button>
+      </NavigationMenuLink>
+    </>
   );
 }
 
@@ -677,7 +693,11 @@ function MobileNavigationMenuLinkItem({
   className?: string;
 }) {
   if (item.type === 'custom')
-    return <div className={cn('grid', props.className)}>{item.children}</div>;
+    return props.className ? (
+      <div className={cn('grid', props.className)}>{item.children}</div>
+    ) : (
+      <>{item.children}</>
+    );
 
   if (item.type === 'menu') {
     const header = (
@@ -713,7 +733,7 @@ function MobileNavigationMenuLinkItem({
         item={item}
         className={cn(
           {
-            main: mobileMenuItem,
+            main: MOBILE_MENU_ITEM_CLASS,
             icon: buttonVariants({
               size: 'icon',
               color: 'ghost',

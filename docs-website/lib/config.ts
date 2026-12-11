@@ -45,6 +45,18 @@ export const siteConfig = {
   emailDomain: 'codedag.com',
 
   /**
+   * Current public stable CLI installation commands and release notes path,
+   * matching docs/get-started/installation and docs/release-notes.
+   */
+  cliRelease: {
+    releaseNotesPath: '/docs/release-notes/0.1.0',
+    installCommands: {
+      homebrew: 'brew install codedagai/tap/codedag',
+      npm: 'npm install -g codedag',
+    },
+  },
+
+  /**
    * Tally form IDs for the waitlist, one form per language.
    * /waitlist redirects to https://tally.so/r/<id>. The three forms share one
    * structure (email, agents in use, intended use, hidden fields lang/source);

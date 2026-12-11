@@ -27,9 +27,9 @@ export const firstRunChart = `flowchart LR
   </Tab>
 </Tabs>
 
-这个工作流不会动你的代码，因为它使用共享工作区模式（`shared-workspace`）：任务直接在你当前的工作目录里运行，CodeDAG 不创建分支、不合并、不提交。任务 Agent 具体写哪些文件由 prompt 决定，本例的 prompt 只允许它新建一个目录和其中的报告文件。CodeDAG 默认的隔离分支模式会为每个任务建分支并提交，留到[第二个工作流](/zh/docs/get-started/second-workflow)再体验；两种执行模式的区别见[执行模式](/zh/docs/concepts/workspaces-and-branches#execution-modes)。
+你可以直接在自己常用的仓库里运行这个工作流，不用担心改坏代码或弄乱 Git 状态。本例的 prompt 只允许 Agent 新建上面提到的报告目录和文件，不修改、不删除已有文件；同时，任务直接在当前目录里运行，CodeDAG 不切换分支、不新建分支，也不合并或提交，你原本未提交的改动会保持原样。这种直接在当前目录运行、不建分支的做法称为[共享工作区模式](/zh/docs/concepts/workspaces-and-branches#execution-modes)（`shared-workspace`），适合写报告、做调研这类不改代码的任务。平时用来改代码时，CodeDAG 默认使用[隔离分支模式](/zh/docs/concepts/workspaces-and-branches)，为每个任务单独建分支并提交，留到[第二个工作流](/zh/docs/get-started/second-workflow)再体验。
 
-运行这个工作流会消耗 2 点 CodeDAG 额度，每个任务 1 点。每个任务一般要 5 到 10 分钟；任务 2 要等任务 1 完成后才开始，所以整个工作流通常要 15 到 20 分钟。具体时间取决于要读的对话记录有多少和所用的模型，任务 1 的 prompt 已经限定只抽样读 20 个左右的会话。
+运行这个工作流会消耗 2 点 CodeDAG 额度，每个任务 1 点。每个任务一般要 5 到 10 分钟；任务 2 要等任务 1 完成后才开始，所以整个工作流通常要 10 到 20 分钟。具体时间取决于要读的对话记录有多少和所用的模型，任务 1 的 prompt 已经限定只抽样读 20 个左右的会话。
 
 <Callout type="info">
 不想手写 YAML 的话，可以让 Agent 替你写。如果你的 Claude Code 或 Codex 装了 CodeDAG Guide 插件（第 1 步会问你是否安装），把本节描述的两个任务交给它，它会写出同样的工作流，并替你提交和跟踪进度，做法见[让 Agent 帮你编排](/zh/docs/get-started/let-your-agent-orchestrate)。亲手写一遍的好处是，以后你能看懂并修改 Agent 写出来的工作流。
@@ -210,6 +210,7 @@ tasks:
     title: 分析最近一周的 Agent 对话
     agent: codex
     mode: auto
+    model: gpt-6.2-sol
     prompt: |
       目标：
       阅读我最近 7 天与 Claude Code 和 Codex 的对话记录，写一份 HTML 格式的报告并在浏览器里打开，说明我现在如何用 Agent 做开发，哪些工作适合交给 CodeDAG 工作流，以及具体怎么做。
@@ -239,7 +240,7 @@ tasks:
     dependencies: [1]
     agent: codex
     mode: auto
-    model: gpt-6-sol
+    model: gpt-6.2-astra
     prompt: |
       目标：
       审查 docs/codedag-reports/ 下最新的一份报告，写出审查意见，并给出一份改进后的完整版本。
@@ -262,7 +263,7 @@ tasks:
   </Tab>
 </Tabs>
 
-“只有 Codex”的版本里，任务 1 用 Codex 的默认模型，任务 2 指定了 `gpt-6-sol`，目的只是让两个任务用不同的模型。Codex 的模型列表更新较快，如果这个名字在你的账号里不可用，换成 Codex 的 `/model` 菜单里另一个模型即可。
+“只有 Codex”的版本里，任务 1 指定了 `gpt-6.2-sol`，任务 2 指定了更强的 `gpt-6.2-astra` 做审查。Codex 的模型列表更新较快，如果这两个名字在你的账号里不可用，换成 Codex 的 `/model` 菜单里可用的模型即可。
 
 三个版本一共只用到八个字段，除 `executionMode` 属于整个工作流外，其余都写在每个任务下面：
 

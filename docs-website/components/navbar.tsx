@@ -1,5 +1,6 @@
 'use client';
 
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
 import {
   NavbarMenu,
   NavbarMenuContent,
@@ -8,14 +9,19 @@ import {
 } from 'fumadocs-ui/layouts/home/navbar';
 import Link from 'fumadocs-core/link';
 import { useParams, usePathname } from 'next/navigation';
-import { Book, Lightbulb, Terminal, Workflow } from 'lucide-react';
+import { Book, Lightbulb, LogIn, Terminal, Workflow } from 'lucide-react';
 import { getLinkItems, logo } from '@/lib/layout.shared';
-import { CustomHeader } from './custom-header';
+import { CustomHeader, MOBILE_MENU_ITEM_CLASS } from './custom-header';
 import { DocsCardArt } from './docs-card-art';
-import { AuthArea } from './shared-nav/auth-area';
+import {
+  AuthArea,
+  buildSignInHref,
+  type AuthAreaSessionSummary,
+} from './shared-nav/auth-area';
+import { getSharedNavTranslations } from './shared-nav/nav-translations';
 import { AccountMenu } from './account-menu';
 import { TrackedAnchor } from './tracked-link';
-import { i18n } from '@/lib/i18n';
+import { i18n, resolveLocale } from '@/lib/i18n';
 import { getNavTranslations } from '@/lib/translations';
 import { siteConfig } from '@/lib/config';
 import { getStartEntry, siteMode, type EntrySource } from '@/lib/site-mode';
@@ -29,55 +35,101 @@ const NAV_CTA_CLASS =
   'inline-flex h-8 items-center whitespace-nowrap rounded-lg bg-home-cta px-3.5 text-sm font-medium text-white antialiased transition-colors hover:bg-home-cta-hover active:bg-home-cta-active focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 /**
- * 窄于 640 时，waitlist 模式的首页、定价页等在栏上并排放标题、语言按钮、主按钮和菜单按钮。
- * 主按钮的文案长短随语言差得多，栏宽不够时按语言分档收缩：先缩主按钮的字号和内边距，
+ * 窄于 640 时，全站顶栏并排放标题、语言按钮、主行动按钮（或已登录头像）和菜单按钮。
+ * 主行动按钮的文案长短随语言和模式差得多，栏宽不够时按语言分档收缩：先缩主按钮字号与内边距，
  * 再缩标题，标题与语言按钮之间至少留出 global.css 给的 8px。
- * 日文最长，390 以下把主按钮拆成两行，firstLine 是第一行，文案不以它开头时仍排一行
+ * 日文 waitlist 最长，390 以下拆成两行；beta / live 文案在 360+ 可单行清爽放下。
  */
 const BAR_FIT: Record<string, { title?: string; cta?: string; firstLine?: string }> = {
   en: {
-    title: 'max-[339px]:text-sm',
-    cta: 'max-[359px]:px-2.5 max-[359px]:text-xs max-[339px]:px-2',
+    title: 'max-[359px]:text-[15px]',
+    cta: 'max-[424px]:px-2.5 max-[424px]:text-xs max-[359px]:px-2 max-[359px]:text-[11.5px]',
   },
   zh: {
     cta: 'max-[339px]:px-2.5 max-[339px]:text-[13px]',
   },
   ja: {
-    title: 'max-[339px]:text-[15px]',
-    cta: 'max-[411px]:px-3 max-[411px]:text-[13px] max-[389px]:h-9 max-[389px]:flex-col max-[389px]:justify-center max-[389px]:leading-[1.15] max-[339px]:px-2 max-[339px]:text-xs',
+    title: 'max-[359px]:text-[15px]',
+    cta: 'max-[411px]:px-2.5 max-[411px]:text-xs max-[359px]:px-2 max-[359px]:text-[11.5px]',
     firstLine: 'ウェイトリスト',
   },
 };
 
+function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
+/**
+ * 追踪当前浏览器的完整页面 URL（用于未登录时 Sign in 的 return_to）。
+ * 不使用 useSearchParams，避免影响静态预渲染页面；客户端切页、切语言、
+ * 前进后退及锚点变更时自动同步，同页 pushState 另由 AuthArea 的 getReturnTo 兜底。
+ */
+function useCurrentPageUrl(pathname: string, locale: string): string | undefined {
+  const [url, setUrl] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const sync = () => {
+      setUrl(window.location.href);
+    };
+    sync();
+    window.addEventListener('popstate', sync);
+    window.addEventListener('hashchange', sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener('hashchange', sync);
+    };
+  }, [pathname, locale]);
+
+  return url;
+}
+
 /**
  * 导航栏右侧入口，随主页模式变化（见 lib/site-mode.ts）：
- * waitlist 模式只有一个进入 /waitlist 的按钮，不挂载 AuthArea，也就不向 App 站发请求，点击时上报 cta 事件；
- * beta 与 live 模式挂载 AuthArea，未登录时第二个按钮的目标与文案由入口模块给出，这两个模式的按钮不上报；
- * 已登录时头像带悬浮菜单（控制台、账号设置、退出登录），退出经 App 的 /logout 页再回到当前页。
- * onBar 表示栏上的那一份，waitlist 模式窄屏时按 BAR_FIT 收缩；菜单里的那一份不收缩
+ * - waitlist 模式只有一个进入 /waitlist 的按钮，不挂载 AuthArea，也就不向 App 站发请求，点击时上报 cta 事件；
+ * - beta 与 live 模式挂载 AuthArea：
+ *   - ≥sm 顶栏显示“登录 + 主行动按钮”，登录后切换为 32px 头像下拉菜单；
+ *   - <sm 顶栏仅保留高转化主行动按钮（“登录”通过外层回调收入移动端下拉菜单分隔线下方），
+ *     登录后同样在顶栏直接展示 32px 头像下拉菜单，与 App 站体验完全一致。
  */
 function NavEntry({
   locale,
   source,
-  onBar = false,
+  currentUrl,
+  getCurrentUrl,
+  onSessionChange,
 }: {
   locale: string;
   source: EntrySource;
-  onBar?: boolean;
+  currentUrl?: string;
+  getCurrentUrl?: () => string | undefined;
+  onSessionChange?: (state: AuthAreaSessionSummary) => void;
 }) {
   const start = getStartEntry(locale, source);
+  const fit = BAR_FIT[locale];
 
   if (siteMode === 'waitlist') {
-    const fit = onBar ? BAR_FIT[locale] : undefined;
     const firstLine = fit?.firstLine;
+    const isTwoLineJa = Boolean(firstLine && start.label.startsWith(firstLine));
     return (
       <TrackedAnchor
         href={start.href}
-        className={cn(NAV_CTA_CLASS, fit?.cta)}
+        className={cn(
+          NAV_CTA_CLASS,
+          fit?.cta,
+          isTwoLineJa &&
+            'max-[389px]:h-9 max-[389px]:flex-col max-[389px]:justify-center max-[389px]:leading-[1.15]',
+        )}
         event="cta"
         source={start.source}
       >
-        {firstLine && start.label.startsWith(firstLine) ? (
+        {isTwoLineJa && firstLine ? (
           <>
             <span>{firstLine}</span>
             <span>{start.label.slice(firstLine.length)}</span>
@@ -93,9 +145,78 @@ function NavEntry({
     <AuthArea
       appUrl={siteConfig.appUrl}
       locale={locale}
-      secondaryAction={{ href: start.href, label: start.label, className: NAV_CTA_CLASS }}
+      returnTo={currentUrl}
+      getReturnTo={getCurrentUrl}
+      signInClassName="max-sm:hidden"
+      onSessionChange={onSessionChange}
+      secondaryAction={{
+        href: start.href,
+        label: start.label,
+        className: cn(NAV_CTA_CLASS, fit?.cta),
+      }}
       renderAvatar={({ user }) => <AccountMenu user={user} locale={locale} />}
     />
+  );
+}
+
+/**
+ * 移动端（<sm）下拉菜单底部的“登录”列表项：仅在 beta / live 模式且未登录时出现，
+ * 上方以 1px 分隔线与导航/搜索项区隔，行高、图标和对齐方式与导航项保持一致。
+ */
+function MobileSignInItem({
+  locale,
+  sessionLoginUrl,
+  returnTo,
+  getReturnTo,
+}: {
+  locale: string;
+  sessionLoginUrl?: string;
+  returnTo?: string;
+  getReturnTo: () => string | undefined;
+}) {
+  const sharedT = getSharedNavTranslations(locale);
+  const [liveOverride, setLiveOverride] = useState<{
+    forProp: string | undefined;
+    value: string | undefined;
+  } | null>(null);
+
+  const effectiveReturnTo =
+    liveOverride && liveOverride.forProp === returnTo ? liveOverride.value : returnTo;
+  const href = buildSignInHref(siteConfig.appUrl, sessionLoginUrl, effectiveReturnTo);
+
+  const syncLiveReturnTo = () => {
+    const latest = getReturnTo();
+    if (latest && latest !== effectiveReturnTo) {
+      setLiveOverride({ forProp: returnTo, value: latest });
+    }
+  };
+
+  const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isPlainLeftClick(event)) return;
+    const latest = getReturnTo();
+    if (!latest) return;
+    const latestHref = buildSignInHref(siteConfig.appUrl, sessionLoginUrl, latest);
+    if (latestHref !== href) {
+      event.preventDefault();
+      setLiveOverride({ forProp: returnTo, value: latest });
+      window.location.assign(latestHref);
+    }
+  };
+
+  return (
+    <div className="sm:hidden" data-mobile-sign-in="">
+      <div className="my-2 h-px bg-fd-border" />
+      <a
+        href={href}
+        onPointerEnter={syncLiveReturnTo}
+        onFocus={syncLiveReturnTo}
+        onClick={handleClick}
+        className={MOBILE_MENU_ITEM_CLASS}
+      >
+        <LogIn />
+        {sharedT.signIn}
+      </a>
+    </div>
   );
 }
 
@@ -111,11 +232,20 @@ export function Navbar() {
   const pathname = usePathname();
   // Only add language prefix for non-default languages
   // Default language (en) has no prefix in URL
-  const currentLang = lang || i18n.defaultLanguage;
-  const prefix = lang && lang !== i18n.defaultLanguage ? `/${lang}` : '';
+  const currentLang = resolveLocale(lang);
+  const prefix = currentLang !== i18n.defaultLanguage ? `/${currentLang}` : '';
+  const currentUrl = useCurrentPageUrl(pathname, currentLang);
+  const getCurrentUrl = useCallback(
+    () => (typeof window !== 'undefined' ? window.location.href : undefined),
+    [],
+  );
+  const [authSession, setAuthSession] = useState<AuthAreaSessionSummary>({
+    loading: true,
+    authenticated: false,
+  });
 
-  // 检查是否在 docs 子目录下
-  const normalizedPathname = pathname.replace(/^\/(en|zh|ja)/, '') || '/';
+  // 检查是否在 docs 子目录下（按完整语言路径段剥离）
+  const normalizedPathname = pathname.replace(/^\/(en|zh|ja)(?=\/|$)/, '') || '/';
   const isDocsActive = normalizedPathname.startsWith('/docs');
 
   // 获取翻译
@@ -214,17 +344,20 @@ export function Navbar() {
     ),
   };
 
-  // 右侧入口在 <sm 时收进移动端下拉菜单（on: 'menu' 的 custom 项）；≥sm 导航栏内联常驻，
-  // 菜单（<lg 可见）里这份隐藏以免重复展示。waitlist 模式下首页、定价页等把入口留在栏上，
-  // 不加这一项；beta、live 模式的 AuthArea 窄栏放不下，仍走菜单，账号入口整合时再定
-  const entryOnBar = siteMode === 'waitlist';
-  const entryMobile = {
+  // 全站（首页、定价页与文档页）在 <sm 都把主入口或已登录头像留在顶栏、搜索收进菜单；
+  // beta / live 模式未登录时，“登录”放在移动端下拉菜单底部分隔线下方，避免在多语言窄屏上挤爆顶栏。
+  const showMobileSignIn =
+    siteMode !== 'waitlist' && !authSession.loading && !authSession.authenticated;
+  const mobileSignInItem = {
     type: 'custom' as const,
     on: 'menu' as const,
     children: (
-      <div className="pt-2 sm:hidden">
-        <NavEntry locale={currentLang} source="nav-menu" />
-      </div>
+      <MobileSignInItem
+        locale={currentLang}
+        sessionLoginUrl={authSession.loginUrl}
+        returnTo={currentUrl}
+        getReturnTo={getCurrentUrl}
+      />
     ),
   };
 
@@ -238,7 +371,7 @@ export function Navbar() {
             <span
               className={cn(
                 'text-lg font-medium max-[374px]:text-base',
-                entryOnBar && !isDocsActive && BAR_FIT[currentLang]?.title,
+                BAR_FIT[currentLang]?.title,
               )}
             >
               CodeDAG
@@ -247,10 +380,18 @@ export function Navbar() {
         ),
       }}
       layout={isDocsActive ? 'docs' : 'page'}
-      entryOnBar={entryOnBar}
+      entryOnBar
       i18n={true}
       themeSwitch={{ enabled: false }}
-      authSlot={<NavEntry locale={currentLang} source="nav" onBar />}
+      authSlot={
+        <NavEntry
+          locale={currentLang}
+          source="nav"
+          currentUrl={currentUrl}
+          getCurrentUrl={getCurrentUrl}
+          onSessionChange={setAuthSession}
+        />
+      }
       links={[
         // Features, Pricing
         ...mainLinks,
@@ -258,8 +399,8 @@ export function Navbar() {
         docsLinkMobile,
         // Docs (desktop: dropdown menu)
         docsMenuDesktop,
-        // 右侧入口（mobile 菜单内）：文档页，以及入口不在栏上的模式
-        ...(isDocsActive || !entryOnBar ? [entryMobile] : []),
+        // <sm 未登录时的登录入口（位于分隔线下方）
+        ...(showMobileSignIn ? [mobileSignInItem] : []),
       ]}
     />
   );

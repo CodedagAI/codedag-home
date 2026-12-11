@@ -13,7 +13,7 @@
  */
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 
 import { getSharedNavTranslations } from "./nav-translations";
 
@@ -28,6 +28,12 @@ interface PublicSessionState {
   authenticated: boolean;
   user?: AuthAreaUser;
   login_url?: string;
+}
+
+export interface AuthAreaSessionSummary {
+  loading: boolean;
+  authenticated: boolean;
+  loginUrl?: string;
 }
 
 export interface AuthAreaProps {
@@ -48,15 +54,136 @@ export interface AuthAreaProps {
    * 品牌色（bg-brand，两站都定义了这个变量）。
    */
   secondaryAction?: { href: string; label: string; className?: string };
+  /**
+   * 未登录点击 Sign in 后的返回地址（公开站传入当前页面完整 URL）。
+   * 不传时沿用服务端返回的 login_url 或 appUrl + "/login"。
+   */
+  returnTo?: string;
+  /**
+   * 交互时按需读取最新页面 URL（例如同页锚点切换后在悬停、聚焦或点击时同步）。
+   */
+  getReturnTo?: () => string | undefined;
+  /**
+   * 附加到未登录“登录”链接的样式类（例如公开站移动端顶栏用 `max-sm:hidden`
+   * 将“登录”收入下拉菜单，只在栏上保留主行动按钮）。
+   */
+  signInClassName?: string;
+  /**
+   * 会话探测状态回调，供外层导航在不重复请求 `/api/public/session` 的前提下
+   * 同步移动端菜单里的登录项显隐。
+   */
+  onSessionChange?: (state: AuthAreaSessionSummary) => void;
+  /**
+   * 容器排布模式：bar（默认）用于顶栏固定高度，inline 用于移动端抽屉内自动高度平铺。
+   */
+  layout?: "bar" | "inline";
   className?: string;
+}
+
+const SESSION_TIMEOUT_MS = 5000;
+const RELATIVE_BASE = "https://relative-check.invalid";
+
+function hasForbiddenUrlChars(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || (code >= 0x7f && code <= 0x9f) || code === 0x5c) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function cls(...parts: Array<string | undefined | false>): string {
   return parts.filter(Boolean).join(" ");
 }
 
+function resolveSafeLoginBase(
+  appUrl: string,
+  sessionLoginUrl: string | undefined,
+): string {
+  const fallback = `${appUrl}/login`;
+  if (
+    !sessionLoginUrl ||
+    sessionLoginUrl !== sessionLoginUrl.trim() ||
+    hasForbiddenUrlChars(sessionLoginUrl)
+  ) {
+    return fallback;
+  }
+
+  if (appUrl === "") {
+    if (!sessionLoginUrl.startsWith("/") || sessionLoginUrl.startsWith("//")) {
+      return fallback;
+    }
+    try {
+      const parsed = new URL(sessionLoginUrl, RELATIVE_BASE);
+      if (
+        parsed.origin !== RELATIVE_BASE ||
+        parsed.username !== "" ||
+        parsed.password !== ""
+      ) {
+        return fallback;
+      }
+      return sessionLoginUrl;
+    } catch {
+      return fallback;
+    }
+  }
+
+  try {
+    const appOrigin = new URL(appUrl).origin;
+    const parsed = new URL(sessionLoginUrl);
+    if (
+      (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+      parsed.origin !== appOrigin ||
+      parsed.username !== "" ||
+      parsed.password !== ""
+    ) {
+      return fallback;
+    }
+    return parsed.toString();
+  } catch {
+    return fallback;
+  }
+}
+
+export function buildSignInHref(
+  appUrl: string,
+  sessionLoginUrl: string | undefined,
+  returnTo: string | undefined,
+): string {
+  const baseHref = resolveSafeLoginBase(appUrl, sessionLoginUrl);
+  if (!returnTo) {
+    return baseHref;
+  }
+  try {
+    if (baseHref.startsWith("/")) {
+      const parsed = new URL(baseHref, RELATIVE_BASE);
+      parsed.searchParams.delete("returnTo");
+      parsed.searchParams.set("return_to", returnTo);
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+    const parsed = new URL(baseHref);
+    parsed.searchParams.delete("returnTo");
+    parsed.searchParams.set("return_to", returnTo);
+    return parsed.toString();
+  } catch {
+    return `${appUrl}/login?return_to=${encodeURIComponent(returnTo)}`;
+  }
+}
+
+function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
+  return (
+    !event.defaultPrevented &&
+    event.button === 0 &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    !event.shiftKey &&
+    !event.altKey
+  );
+}
+
 const focusRing =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand";
 
 /** 头像圆片：有 image 用 img，否则名字/邮箱首字母 fallback（品牌紫底） */
 export function AuthAvatar({
@@ -99,14 +226,40 @@ export function AuthArea({
   locale = "en",
   renderAvatar,
   secondaryAction,
+  returnTo,
+  getReturnTo,
+  signInClassName,
+  onSessionChange,
+  layout = "bar",
   className,
 }: AuthAreaProps) {
   const t = getSharedNavTranslations(locale);
   const [session, setSession] = useState<PublicSessionState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [liveOverride, setLiveOverride] = useState<{
+    forProp: string | undefined;
+    value: string | undefined;
+  } | null>(null);
+  const onSessionChangeRef = useRef(onSessionChange);
+
+  useEffect(() => {
+    onSessionChangeRef.current = onSessionChange;
+  }, [onSessionChange]);
+
+  useEffect(() => {
+    onSessionChangeRef.current?.({
+      loading,
+      authenticated: Boolean(session?.authenticated && session.user),
+      loginUrl: session?.login_url,
+    });
+  }, [loading, session]);
 
   useEffect(() => {
     const controller = new AbortController();
+    let unmounted = false;
+    const timeoutId = setTimeout(() => {
+      controller.abort();
+    }, SESSION_TIMEOUT_MS);
 
     fetch(`${appUrl}/api/public/session`, {
       credentials: "include",
@@ -118,21 +271,31 @@ export function AuthArea({
       )
       .catch(() => null)
       .then((data) => {
-        if (controller.signal.aborted) return;
+        clearTimeout(timeoutId);
+        if (unmounted) return;
         setSession(data);
         setLoading(false);
       });
 
-    return () => controller.abort();
+    return () => {
+      unmounted = true;
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, [appUrl]);
 
-  // 加载中：骨架占位（高度恒为 h-8，宽度按最终形态预估，避免跳动）
+  const inline = layout === "inline";
+
+  // 加载中：骨架占位（bar 高度恒为 h-8，inline 按流式高度占位，避免跳动）
   if (loading) {
     return (
       <div
         role="status"
         aria-label={t.loadingAccount}
-        className={cls("flex h-8 items-center gap-2", className)}
+        className={cls(
+          inline ? "flex min-h-8 items-center gap-2" : "flex h-8 items-center gap-2",
+          className,
+        )}
       >
         {renderAvatar ? (
           // 调用方自己渲染头像时，骨架取头像形状
@@ -147,10 +310,15 @@ export function AuthArea({
     );
   }
 
-  // 已登录：头像（缺省链接到 App 站的首页；公开站用 renderAvatar 包下拉菜单）
+  // 已登录：头像（缺省链接到 App 站的首页；公开站用 renderAvatar 包下拉菜单或移动端平铺区）
   if (session?.authenticated && session.user) {
     return (
-      <div className={cls("flex h-8 shrink-0 items-center", className)}>
+      <div
+        className={cls(
+          inline ? "flex w-full flex-col" : "flex h-8 shrink-0 items-center",
+          className,
+        )}
+      >
         {renderAvatar ? (
           renderAvatar({ user: session.user })
         ) : (
@@ -168,15 +336,49 @@ export function AuthArea({
     );
   }
 
-  // 未登录（含请求失败的降级）：Sign in + Get Started
-  const loginUrl = session?.login_url ?? `${appUrl}/login`;
+  // 未登录（含请求失败与超时的降级）：Sign in + Get Started
+  const effectiveReturnTo =
+    liveOverride && liveOverride.forProp === returnTo
+      ? liveOverride.value
+      : returnTo;
+  const loginUrl = buildSignInHref(appUrl, session?.login_url, effectiveReturnTo);
+
+  const syncLiveReturnTo = () => {
+    if (!getReturnTo) return;
+    const latest = getReturnTo();
+    if (latest && latest !== effectiveReturnTo) {
+      setLiveOverride({ forProp: returnTo, value: latest });
+    }
+  };
+
+  const handleSignInClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!getReturnTo || !isPlainLeftClick(event)) return;
+    const latest = getReturnTo();
+    if (!latest) return;
+    const latestHref = buildSignInHref(appUrl, session?.login_url, latest);
+    if (latestHref !== loginUrl) {
+      event.preventDefault();
+      setLiveOverride({ forProp: returnTo, value: latest });
+      window.location.assign(latestHref);
+    }
+  };
+
   return (
-    <div className={cls("flex h-8 items-center gap-2", className)}>
+    <div
+      className={cls(
+        inline ? "flex flex-wrap items-center gap-2" : "flex h-8 items-center gap-2",
+        className,
+      )}
+    >
       <a
         href={loginUrl}
+        onPointerEnter={syncLiveReturnTo}
+        onFocus={syncLiveReturnTo}
+        onClick={handleSignInClick}
         className={cls(
           "inline-flex h-8 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-neutral-600 transition-colors hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white",
           focusRing,
+          signInClassName,
         )}
       >
         {t.signIn}

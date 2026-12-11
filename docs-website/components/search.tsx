@@ -19,10 +19,13 @@ import { ArrowRight } from 'lucide-react';
 import { useTreeContext } from 'fumadocs-ui/contexts/tree';
 import type { Item, Node } from 'fumadocs-core/page-tree';
 import { useRouter, useParams } from 'next/navigation';
+import { resolveLocale } from '@/lib/i18n';
 
 export default function CustomSearchDialog(props: SharedProps) {
   const params = useParams();
-  const locale = (params.lang as string) ?? 'en';
+  const locale = resolveLocale(
+    typeof params.lang === 'string' ? params.lang : undefined,
+  );
 
   const { search, setSearch, query } = useDocsSearch({
     type: 'fetch',

@@ -18,7 +18,24 @@ CodeDAG 负责编排，任务由本机的 Claude Code 或 Codex 执行。开始�
 
 ## 安装
 
-任选一种方式安装。macOS 推荐使用 Homebrew；Linux 可用 npm、Homebrew 或直接下载。
+### 交给 Agent 安装
+
+把下面这段提示词发给 Claude Code、Codex 或其他能运行命令的 Agent，由它按本页说明替你检查环境、安装 CLI 并引导完成登录：
+
+```text title="提示词"
+按 https://codedag.com/zh/docs/get-started/installation.md 帮我在这台电脑上安装并登录 CodeDAG CLI：
+1. 按“前置条件”逐条核对本机环境，有不满足项先告诉我。
+2. 按“手动安装”选择适合本机的方式安装（优先 Homebrew，Linux 没有 Homebrew 时选 npm 或直接下载），完成后运行 cdg --version 确认。
+3. 按“登录”运行 cdg auth login，在我完成浏览器登录后用 cdg auth status 确认状态；如果受沙箱限制或无法打开浏览器，请停下来让我自己在终端运行。
+4. 检查本机是否装有 tmux；如果未安装，向我说明安装它是推荐但非必须的可选项（便于 Agent 以后交互式操作 CLI），并询问我是否顺带安装。
+只在需要我动手或做决定时停下来问我，其余直接完成，结束后告诉我结果和下一步做法。
+```
+
+提示词里的 `.md` 地址会直接返回本页的 Markdown 正文，便于 Agent 读取；如果所用 Agent 无法联网访问，按下方命令手动安装即可。
+
+### 手动安装
+
+如果已交给 Agent 安装，可跳过这一节。以下三种方式任选其一：macOS 推荐使用 Homebrew；Linux 可用 npm、Homebrew 或直接下载。
 
 <Tabs items={['Homebrew', 'npm', '直接下载（Linux）']}>
 <Tab value="Homebrew">
@@ -63,6 +80,8 @@ sudo ln -sf /usr/local/bin/codedag /usr/local/bin/cdg
 
 ## 登录
 
+如果已由 Agent 完成登录，不必重复运行下面的命令；手动登录时运行：
+
 ```bash title="Terminal"
 cdg auth login
 ```
@@ -70,6 +89,8 @@ cdg auth login
 命令会打开浏览器，目前仅支持 Google 账号登录。首次登录会自动创建 CodeDAG 账号并赠送免费额度，无需绑定信用卡，详情见[免费额度](/zh/docs/account/credits-and-subscription#free-credits)。完成后可用 `cdg auth status{:sh}` 查看当前账号与额度。
 
 工作流仍在你的电脑上本地运行，代码和任务日志不会发给 CodeDAG，服务实际接收的数据见[你的数据边界](/zh/docs/account/login-and-account#data-boundary)。
+
+登录完成后，即可开始你的[第一个工作流](/zh/docs/get-started/quickstart)，或者[让 Agent 帮你编排](/zh/docs/get-started/let-your-agent-orchestrate)。下面的升级与卸载在需要时再查阅即可。
 
 ## 升级 [#upgrade]
 

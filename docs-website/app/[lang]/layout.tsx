@@ -1,16 +1,16 @@
 import '../global.css';
 import type { Viewport } from 'next';
 import type { ReactNode } from 'react';
-import { NextProvider } from 'fumadocs-core/framework/next';
 import { TreeContextProvider } from 'fumadocs-ui/contexts/tree';
 import { fontVariables } from '@/app/fonts';
 import { baseUrl, createMetadata } from '@/lib/metadata';
+import { resolveLocale } from '@/lib/i18n';
 import { source } from '@/lib/source';
 import { Body } from '@/app/layout.client';
 import { Analytics } from '@/components/analytics';
 import { Navbar } from '@/components/navbar';
 import { Footer } from '@/components/footer';
-import { I18nProvider } from './provider';
+import { DocsFrameworkProvider, I18nProvider } from './provider';
 
 export const metadata = createMetadata({
   title: {
@@ -58,17 +58,18 @@ export default async function RootLayout({
   children: ReactNode;
 }) {
   const { lang } = await params;
+  const resolvedLang = resolveLocale(lang);
 
   return (
     <html
-      lang={HTML_LANG[lang] ?? 'en'}
+      lang={HTML_LANG[resolvedLang] ?? 'en'}
       className={fontVariables}
       suppressHydrationWarning
     >
       <Body>
-        <NextProvider>
-          <TreeContextProvider tree={source.getPageTree(lang)}>
-            <I18nProvider lang={lang}>
+        <DocsFrameworkProvider>
+          <TreeContextProvider tree={source.getPageTree(resolvedLang)}>
+            <I18nProvider lang={resolvedLang}>
               <div className="flex min-h-screen flex-col">
                 <Navbar />
                 <div className="flex flex-1 flex-col">{children}</div>
@@ -76,7 +77,7 @@ export default async function RootLayout({
               </div>
             </I18nProvider>
           </TreeContextProvider>
-        </NextProvider>
+        </DocsFrameworkProvider>
         <Analytics />
       </Body>
     </html>

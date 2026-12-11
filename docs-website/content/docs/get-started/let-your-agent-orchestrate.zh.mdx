@@ -4,26 +4,49 @@ description: 把目标交给装有 CodeDAG Guide 插件的 Claude Code 或 Codex
 icon: Bot
 ---
 
-## 这条路径是什么
+## 它是怎样工作的
 
-装了 CodeDAG Guide 插件的 Claude Code 或 Codex 知道怎样使用 `cdg`。你用自然语言说清要做成什么，它来拆分任务、写工作流文件、校验并提交，然后在执行期间跟踪进度，结束后向你汇报。这时替你操作 `cdg` 的这个 Agent 称为编排 Agent；工作流里的每个任务仍由一个全新的会话执行，那个会话称为任务 Agent。更多角色分工见[谁负责什么](/zh/docs/concepts/how-it-works#roles)。
+使用 CodeDAG 不必先学会手写工作流文件或记住 `cdg` 命令。给 Claude Code 或 Codex 装上 CodeDAG Guide 插件后，你用自然语言说出目标，它就会替你拆分任务、生成工作流并全程跟进。
 
-和手写相比，变化的只是由谁来写文件、由谁来运行命令。工作流文件照样放在主仓库的 `.codedag/dags/` 下，字段、命令和状态都与手写时一样。你可以在它提交之前打开文件审阅、修改，也可以随时自己运行 `cdg` 命令查看或干预。不过，已提交的工作流按提交时的定义执行，之后再改文件，影响不到这一次运行。
+和你对话并操作 `cdg` 的是**编排 Agent**，它不直接执行任务；工作流提交后，CodeDAG 会在后台按依赖为每个任务启动全新会话（**任务 Agent**）独立执行。默认情况下，每个任务在各自的 Git 分支上工作，结果合并到集成分支，主分支保持不动。完整分工见[谁负责什么](/zh/docs/concepts/how-it-works#roles)；为什么用工作流而不是直接调度子 Agent，见[代理能被编排，编排也能被代理](/zh/docs/introduction/design-philosophy#autonomy)。
 
-## 前提
+编排 Agent 生成的是保存在 `.codedag/dags/` 下的标准工作流文件。你在提交前可以直接审阅修改，运行中也能随时自己用 `cdg` 查看或干预。
 
-这条路径的前提是 CodeDAG 已经可用，你的 Claude Code 或 Codex 装有 CodeDAG Guide 插件，并且使用的是插件装好之后打开的会话。
+## 准备工作
 
-- 已完成[安装与登录](/zh/docs/get-started/installation)。
-- **插件已安装。** 在这个仓库里运行 `cdg init{:sh}` 时选择过安装插件，或者以 User 范围装过（在哪个仓库里装的都算），这一步就已完成；否则运行 `cdg plugin install --scope user{:sh}`，为本机装有的 Claude Code 和 Codex 安装插件，对你所有的仓库生效。详情见[安装插件](/zh/docs/guides/guide-plugin#install)。
-- 会话是在插件装好之后打开的。插件只在新会话中生效，已经开着的会话要先退出，再用 `claude --resume{:sh}` 或 `codex resume{:sh}` 恢复。
-- 用 Claude Code 时，完全授权警告已经接受过。即使任务不用完全授权，交给 Claude Code 解决合并冲突的会话也以完全授权运行，所以只要这台电脑上还没接受过，就先做一次：在终端里运行 `claude --permission-mode bypassPermissions{:sh}`，选 “Yes, I accept” 后退出，以后都不会再问。没有提前做也可以事后补上：被拦住的任务或工作流会停在 `on-hold`，照上面的做法在终端里接受警告之后，让编排 Agent 恢复即可。
+第一次让 Agent 帮你编排时，按下面三步做好准备。这些步骤在这台电脑上只需完成一次；以后再让 Agent 编排，不必重复，直接跳到[一段可以直接粘贴的提示词](#paste-prompt)指挥 Agent 做事即可。
 
-拿不准插件是否已装好时，在这个仓库里运行 `cdg plugin status{:sh}`：对应 Agent 下的 `Action` 显示 `No action needed` 就可以继续，否则照它给出的命令处理。安装范围与更新方式见[管理 CodeDAG Guide 插件](/zh/docs/guides/guide-plugin)。
+### 1. 安装并登录 CodeDAG
+
+按[安装与登录](/zh/docs/get-started/installation)装好 CodeDAG 并登录账号，确保本机的 Claude Code 或 Codex 至少有一个能正常使用。如果已经完成，直接跳过这一步。
+
+### 2. 安装 CodeDAG Guide 插件
+
+在任意终端目录运行：
+
+```bash title="Terminal"
+cdg plugin install
+```
+
+这条命令会为本机装有的 Claude Code 和 Codex 安装插件，对你这台电脑上的所有仓库生效。插件只在新会话中生效。如果你已经开着会话，且打算继续在里面对话，需要先退出再用 `claude --resume{:sh}` 或 `codex resume{:sh}` 恢复。
+
+想确认当前仓库是否已装好插件，可以在仓库里运行 `cdg plugin status{:sh}`；想按项目单独安装或更新插件，见[管理 CodeDAG Guide 插件](/zh/docs/guides/guide-plugin)。
+
+### 3. 接受 Claude Code 的完全授权警告
+
+只用 Codex 可以跳过这一步。还没在这台电脑上接受过 Claude Code 的完全授权警告时，在终端里运行：
+
+```bash title="Terminal"
+claude --permission-mode bypassPermissions
+```
+
+在提示中选择 “Yes, I accept” 后退出；如果没有出现提示，说明你之前已经接受过。这一步不会把后续会话都改成 `bypassPermissions`，也不会改变你平时正常使用 Claude Code 的权限模式；它只表示以后在这台电脑上以完全授权运行 Claude Code 时，不再弹出这个警告。
+
+在 CodeDAG 里，`bypassPermissions` 只会在两种情况下用到：一是你明确指定了完全授权，二是自动合并出现冲突、交给 Claude Code 解决，且你没有单独指定解决冲突所用的权限模式时。因此，即使你的任务本身不用完全授权，也建议先完成这一步。如果现在跳过，也可以等遇到时再补上：任务或工作流会停下来，照上面的做法在终端里接受警告后，让编排 Agent 恢复即可。
 
 ## 一段可以直接粘贴的提示词 [#paste-prompt]
 
-在要处理的仓库根目录新开一个 Claude Code 或 Codex 会话，贴入下面这段提示词。它要做的事与[第二个工作流](/zh/docs/get-started/second-workflow)教程相同：先找出两个待办，再由两个任务分别实现。
+下面是一个用 Agent 编排工作流的例子，它要做的事与[第二个工作流](/zh/docs/get-started/second-workflow)教程相同：先找出两个待办，再由两个任务分别实现。想亲手试一次，在要处理的仓库根目录新开一个 Claude Code 或 Codex 会话，贴入下面这段提示词。
 
 ```text title="提示词"
 用 CodeDAG 帮我完成下面这件事。先把工作流文件写好给我看，我确认之后再提交。
@@ -41,7 +64,9 @@ icon: Bot
 汇报：全部结束后，告诉我每个任务做了什么、结果在哪个分支、测试是否通过，以及需要我注意的地方。合入主分支由我自己来。
 ```
 
-提示词开头点明用 CodeDAG 来做，并要求它提交前先给你过目。点明 CodeDAG 这一点不能省：不点明的话，Agent 很可能直接在当前会话里动手改代码，而不是写成工作流。后面六项各有分工：目标写成可以检验的结果；拆分可以完全交给它，给出你的设想能少来回几轮；汇报写明结束时你想知道什么；授权、审核和工作区三项划定这次运行的边界，是它提交之前需要知道的，含义见[提交前要和它确认的三件事](#confirm-before-submit)。换成你自己的目标时，保留这个结构，改写内容即可。
+提示词开头点明用 CodeDAG 来做，并要求它提交前先给你过目。点明 CodeDAG 这一点不能省：不点明的话，Agent 很可能直接在当前会话里动手改代码，而不是写成工作流。后面六项各有分工：目标写成可以检验的结果；拆分可以完全交给它，给出你的设想能少来回几轮；汇报写明结束时你想知道什么；授权、审核和工作区三项划定这次运行的边界，是它提交之前需要知道的，含义见[提交前要和它确认的三件事](#confirm-before-submit)。
+
+未来任何适合交给 CodeDAG 的任务，都可以用同样的方式让 Agent 帮你编排；哪些工作适合做成工作流，见[怎么判断这件事该不该用 CodeDAG](/zh/docs/introduction/when-to-use#how-to-decide)。你可以参照上面的结构改写内容，也可以更简单：点明用 CodeDAG 并让它先别提交，说出你的初步意图，再在对话里让它帮你一起细化任务拆分、迭代各任务的 prompt 和工作流文件，确认满意后再提交。
 
 <Callout type="idea">
 如果你每次都会提同样的要求，例如总是先审阅工作流再提交、总是无人值守运行，可以把它们写进项目的 CLAUDE.md 或 AGENTS.md。编排 Agent 会优先遵守这些规则，你就不必每次都写进提示词。
@@ -86,3 +111,4 @@ icon: Bot
 
 - [管理 CodeDAG Guide 插件](/zh/docs/guides/guide-plugin)：选择安装范围、更新插件，以及定制编排行为时怎样不改动插件自带的技能文件。
 - [选择 Agent、模型与权限模式](/zh/docs/guides/agents-and-permission-modes)：为每个任务定授权档之前，先了解完全授权与中等授权各自的代价。
+- [工作原理](/zh/docs/concepts/how-it-works)：了解工作流、队列、状态、项目与边车仓库如何组织在一起。

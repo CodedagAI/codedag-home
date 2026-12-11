@@ -4,26 +4,49 @@ description: Hand your goal to Claude Code or Codex with the CodeDAG Guide plugi
 icon: Bot
 ---
 
-## What this approach is
+## How it works
 
-Once the CodeDAG Guide plugin is installed, Claude Code or Codex knows how to use `cdg`. You describe what you want done in plain language, and it splits the work into tasks, writes the workflow file, validates and submits it, tracks progress during the run, and reports back to you when the run is over. The agent that operates `cdg` for you here is called the orchestrating agent. Each task in the workflow still runs in a fresh session, and that session is called a task agent. For more on how the roles are divided, see [Who does what](/docs/concepts/how-it-works#roles).
+You don't need to write workflow files by hand or memorize `cdg` commands to use CodeDAG. Once you install the CodeDAG Guide plugin for Claude Code or Codex, describe your goal in plain language and the agent handles splitting the work, writing the workflow, and seeing the run through.
 
-Compared with writing a workflow by hand, the only thing that changes is who writes the file and who runs the commands. The workflow file still lives in the primary repository's `.codedag/dags/` directory, and the fields, commands, and states are all the same. You can open the file to review or edit it before the agent submits it, and you can run `cdg` commands yourself at any time to check on the run or intervene. Keep in mind that a submitted workflow runs as it was defined at submission, so editing the file afterward doesn't affect that run.
+The agent you chat with is the **orchestrating agent**—it operates `cdg` for you and doesn't execute the tasks itself. Once the workflow is submitted, CodeDAG launches a fresh session (a **task agent**) in the background for each task in dependency order. By default, each task works on its own Git branch, results merge into an integration branch, and your main branch stays untouched. For the full division of roles, see [Who does what](/docs/concepts/how-it-works#roles); for why to use a workflow instead of coordinating subagents directly, see [Agents can orchestrate as well as execute](/docs/introduction/design-philosophy#autonomy).
 
-## Prerequisites
+The orchestrating agent writes a standard workflow file under `.codedag/dags/`. You can review or edit it before submission, and run `cdg` commands yourself at any time during the run to check progress or intervene.
 
-For this approach, CodeDAG has to be ready to use, your Claude Code or Codex has to have the CodeDAG Guide plugin installed, and you have to be working in a session opened after the plugin was installed.
+## First-time setup
 
-- You've completed [Installation and Sign-In](/docs/get-started/installation).
-- **The plugin is installed.** If you chose to install the plugin when you ran `cdg init{:sh}` in this repository, or you've installed it at the user scope from any repository, this is already done. Otherwise, run `cdg plugin install --scope user{:sh}`. It installs the plugin for the Claude Code and Codex installed on this machine, and the plugin then works in all your repositories. For details, see [Install the plugin](/docs/guides/guide-plugin#install).
-- Your session was opened after the plugin was installed. The plugin takes effect only in new sessions. Exit any session that was already open, then resume it with `claude --resume{:sh}` or `codex resume{:sh}`.
-- If you use Claude Code, you've accepted its full-access warning. Even when your tasks don't use full access, any session Claude Code runs to resolve a merge conflict still uses full access. So if you haven't accepted the warning on this machine yet, do it once first: run `claude --permission-mode bypassPermissions{:sh}` in a terminal, choose "Yes, I accept", and then exit. Claude Code won't ask again. If you skip this, you can still do it afterward: any task or workflow that gets held back stays `on-hold`. Accept the warning in a terminal as described above, then have the orchestrating agent recover it.
+Before you have an agent orchestrate for the first time, complete the three steps below. You only need to do this once on this machine. After that, skip straight to [A prompt you can paste as is](#paste-prompt) to tell your agent what to do.
 
-If you're not sure whether the plugin is installed, run `cdg plugin status{:sh}` in this repository. If the `Action` line under the agent you're using shows `No action needed`, you're ready to go. Otherwise, run the command it gives. For installation scopes and how to update, see [Manage the CodeDAG Guide Plugin](/docs/guides/guide-plugin).
+### 1. Install and sign in to CodeDAG
+
+Follow [Installation and Sign-In](/docs/get-started/installation) to install CodeDAG and sign in, and make sure either Claude Code or Codex works on your machine. If you've already done this, skip this step.
+
+### 2. Install the CodeDAG Guide plugin
+
+From any directory in your terminal, run:
+
+```bash title="Terminal"
+cdg plugin install
+```
+
+This installs the plugin for every Claude Code and Codex installation on your machine and makes it available in all your repositories. Plugins only load in new sessions. If you already have a session open and want to keep working in it, exit it first and resume it with `claude --resume{:sh}` or `codex resume{:sh}`.
+
+To check whether the plugin is installed for a repository, run `cdg plugin status{:sh}` inside that repository. To install it for a single project or update it later, see [Manage the CodeDAG Guide Plugin](/docs/guides/guide-plugin).
+
+### 3. Accept Claude Code's full-access warning
+
+If you only use Codex, skip this step. If you haven't accepted Claude Code's full-access warning on this machine yet, run:
+
+```bash title="Terminal"
+claude --permission-mode bypassPermissions
+```
+
+Choose "Yes, I accept" at the prompt, then exit. If no prompt appears, you've already accepted it. Doing this doesn't switch future sessions to `bypassPermissions` or change your normal Claude Code permission mode; it only means Claude Code won't show this warning again when running with full access on this machine.
+
+In CodeDAG, `bypassPermissions` is used in only two cases: when you explicitly ask for full access, or when an automatic merge hits a conflict that Claude Code resolves and you haven't set a different permission mode for conflict resolution. That's why we recommend doing this step even if your tasks themselves don't use full access. If you skip it now, you can still do it when it comes up: the task or workflow stops until you accept the warning in a terminal as shown above and have the orchestrating agent recover it.
 
 ## A prompt you can paste as is [#paste-prompt]
 
-Open a new Claude Code or Codex session at the root of the repository you want to work on, and paste in the prompt below. It asks for the same thing as the [second workflow](/docs/get-started/second-workflow) tutorial: find two TODOs first, then have two tasks implement them separately.
+Below is an example of having an agent orchestrate a workflow. It asks for the same thing as the [second workflow](/docs/get-started/second-workflow) tutorial: find two TODOs first, then have two tasks implement them separately. To try it yourself, open a new Claude Code or Codex session at the root of the repository you want to work on and paste in the prompt below.
 
 ```text title="Prompt"
 Use CodeDAG to get the following done for me. Write the workflow file and show it to me first, and submit it only after I confirm.
@@ -41,7 +64,9 @@ Workspaces: You can use any workspace registered with the project. If there's on
 Report: When everything is done, tell me what each task did, which branch its result is on, whether the tests pass, and anything I should pay attention to. I'll merge into the main branch myself.
 ```
 
-The opening of the prompt says to use CodeDAG and asks the agent to show you the workflow before it submits. Don't leave out the mention of CodeDAG: without it, the agent is likely to start changing code right in the current session instead of writing a workflow. Each of the six items that follow has its own job. The goal is stated as a result you can verify. The task breakdown can be left entirely to the agent, though sharing what you have in mind saves a few rounds of back-and-forth. The report item says what you want to know at the end. Access level, review, and workspaces set the boundaries of this run, which the agent needs to know before it submits. For what they mean, see [Three things to agree on before it submits](#confirm-before-submit). To use the prompt for your own goal, keep the structure and rewrite the content.
+The opening of the prompt says to use CodeDAG and asks the agent to show you the workflow before it submits. Don't leave out the mention of CodeDAG: without it, the agent is likely to start changing code right in the current session instead of writing a workflow. Each of the six items that follow has its own job. The goal is stated as a result you can verify. The task breakdown can be left entirely to the agent, though sharing what you have in mind saves a few rounds of back-and-forth. The report item says what you want to know at the end. Access level, review, and workspaces set the boundaries of this run, which the agent needs to know before it submits. For what they mean, see [Three things to agree on before it submits](#confirm-before-submit).
+
+You can use the same approach for any future work that fits a CodeDAG workflow. For what makes a good candidate, see [How to decide whether to use CodeDAG](/docs/introduction/when-to-use#how-to-decide). You can keep the structure above and rewrite the details, or start even simpler: tell the agent to use CodeDAG and hold off on submitting, share your rough intent, and iterate with it in conversation on the task breakdown, each task's prompt, and the workflow file before you let it submit.
 
 <Callout type="idea">
 If you make the same requests every time, such as always reviewing the workflow before it's submitted or always running unattended, put them in your project's CLAUDE.md or AGENTS.md. The orchestrating agent gives these rules priority, so you don't have to write them into every prompt.
@@ -86,3 +111,4 @@ These boundaries come from CodeDAG Guide's guidance and from what you and the ag
 
 - [Manage the CodeDAG Guide Plugin](/docs/guides/guide-plugin): Choose an installation scope, update the plugin, and customize orchestration behavior without changing the skill files that ship with the plugin.
 - [Choose Agents, Models, and Permission Modes](/docs/guides/agents-and-permission-modes): Before you set an access level for each task, understand what full access and moderate access each cost you.
+- [How CodeDAG Works](/docs/concepts/how-it-works): See how workflows, queues, statuses, projects, and the sidecar repository fit together.

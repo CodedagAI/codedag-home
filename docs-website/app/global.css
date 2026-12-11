@@ -229,13 +229,16 @@ body {
 }
 
 @media (max-width: 639px) {
-  /* In waitlist mode the sign-up button and the language button sit on the
-     bar here too; a smaller minimum gap after the logo leaves them more room.
-     How they shrink on narrower screens: BAR_FIT in components/navbar.tsx. */
+  /* Below sm the primary CTA (or avatar) and language button sit on the bar on
+     both page and docs layouts; keep a compact minimum gap after the logo so
+     localized buttons fit comfortably on narrow phones. */
+  #nd-nav nav {
+    column-gap: 0.5rem;
+  }
+
   #nd-nav[data-layout='page'] nav {
     padding-left: 1.25rem !important;
     padding-right: 1.25rem !important;
-    column-gap: 0.5rem;
   }
 }
 

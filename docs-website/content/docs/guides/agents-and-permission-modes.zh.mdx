@@ -19,7 +19,7 @@ icon: ShieldCheck
 两个字段直接写在任务下面，例如 `model: opus`、`effort: high`，可以填的值由各家 Agent 决定：
 
 - **Claude Code：** `model` 可以写别名 `haiku`、`sonnet`、`opus`、`fable`，分别指向 Haiku、Sonnet、Opus、Fable 系列的模型，也可以写完整的模型名。
-- **Codex：** `model` 写模型名，例如 `gpt-6.1-sol`，当前可用的模型以 Codex 的 `/model` 菜单为准。
+- **Codex：** `model` 写模型名，例如 `gpt-6.2-sol`，当前可用的模型以 Codex 的 `/model` 菜单为准。
 - **推理力度：** `effort` 哪些档位可用取决于模型。`low`、`medium`、`high` 最常见，更高的 `xhigh`、`max` 等档位只有部分模型支持。
 
 CodeDAG 不检查这两个字段的取值，写错的名字也能通过校验，要到任务运行时才由 Agent 报错。模型和档位会随 Agent 的更新而变化，以 Claude Code 的[模型配置文档](https://code.claude.com/docs/en/model-config)和 Codex 的[模型文档](https://learn.chatgpt.com/docs/models)为准。

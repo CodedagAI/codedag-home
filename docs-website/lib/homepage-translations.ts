@@ -67,6 +67,41 @@ export interface HomepageTranslations {
       play: string;
     };
   };
+  install: {
+    /** 章节顶部眉题 */
+    label: string;
+    /** 两拍章节主标题 */
+    title: Beats;
+    /** 安装方式切换的无障碍标签 */
+    methodsLabel: string;
+    /** 默认首位的“让 Agent 安装”标签页名称 */
+    agentTab: string;
+    /** Agent 提示词上方的简短指引 */
+    agentHint: string;
+    /** Homebrew 命令上方的简短指引 */
+    homebrewHint: string;
+    /** npm 命令上方的简短指引 */
+    npmHint: string;
+    /** 切换提示词自动换行的按钮标签 */
+    wrapLines: string;
+    /** 复制后发给编程 Agent 的安装提示词（含本语言官方文档 .md 地址） */
+    agentPrompt: string;
+    copy: string;
+    copied: string;
+    /** 复制命令按钮的读屏标签，{command} 替换为当前命令 */
+    copyCommandLabel: string;
+    /** 复制提示词按钮的读屏标签 */
+    copyPromptLabel: string;
+    /** 复制命令完成后的读屏播报 */
+    copiedAnnouncement: string;
+    /** 复制提示词完成后的读屏播报 */
+    copiedPromptAnnouncement: string;
+    /** 系统适用说明 */
+    note: string;
+    installationLink: string;
+    quickstartLink: string;
+    agentOrchestrateLink: string;
+  };
   burden: {
     /** 压在虚线框上沿的标签：这一格画的是没有 CodeDAG 时的样子 */
     tag: string;
@@ -211,6 +246,28 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
         pause: '暂停动画',
         play: '继续播放',
       },
+    },
+    install: {
+      label: '快速上手',
+      title: ['安装 CodeDAG CLI，', '也可以交给 Agent。'],
+      methodsLabel: '安装方式',
+      agentTab: '让 Agent 安装',
+      agentHint: '复制以下 prompt 发给 Claude Code、Codex 或其他编程 Agent',
+      homebrewHint: '在终端运行 · macOS 推荐，需已安装 Homebrew',
+      npmHint: '在终端运行 · 需已安装 Node.js 与 npm',
+      wrapLines: '自动换行',
+      agentPrompt:
+        '帮我安装并登录 CodeDAG CLI（按 https://codedag.com/zh/docs/get-started/installation.md）：核对前置条件，选适合本机的方式安装并验版本，再运行登录；受沙箱或浏览器限制时停下来让我自己在终端完成。',
+      copy: '复制',
+      copied: '已复制',
+      copyCommandLabel: '复制命令：{command}',
+      copyPromptLabel: '复制安装提示词',
+      copiedAnnouncement: '已复制安装命令到剪贴板',
+      copiedPromptAnnouncement: '已复制安装提示词到剪贴板',
+      note: '适用于 macOS 与 Linux（暂不支持 Windows）。',
+      installationLink: '安装指南',
+      quickstartLink: '快速开始',
+      agentOrchestrateLink: '让 Agent 编排',
     },
     burden: {
       tag: '没有 CodeDAG',
@@ -406,6 +463,28 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
         pause: 'Pause animation',
         play: 'Play animation',
       },
+    },
+    install: {
+      label: 'Get started',
+      title: ['Install the CLI.', 'Or let your agent.'],
+      methodsLabel: 'Installation method',
+      agentTab: 'Agent prompt',
+      agentHint: 'Copy the prompt below and send it to Claude Code, Codex, or any agent',
+      homebrewHint: 'Run in your terminal · Recommended on macOS, requires Homebrew',
+      npmHint: 'Run in your terminal · Requires Node.js and npm',
+      wrapLines: 'Wrap lines',
+      agentPrompt:
+        'Install and sign in to the CodeDAG CLI using https://codedag.com/docs/get-started/installation.md — check prerequisites, install and verify the version, then sign in (let me run login in my terminal if sandboxed or browser-blocked).',
+      copy: 'Copy',
+      copied: 'Copied',
+      copyCommandLabel: 'Copy command: {command}',
+      copyPromptLabel: 'Copy install prompt',
+      copiedAnnouncement: 'Install command copied to clipboard',
+      copiedPromptAnnouncement: 'Install prompt copied to clipboard',
+      note: 'For macOS and Linux (Windows isn’t supported yet).',
+      installationLink: 'Installation',
+      quickstartLink: 'Quickstart',
+      agentOrchestrateLink: 'Let an agent orchestrate',
     },
     burden: {
       tag: 'Without CodeDAG',
@@ -615,6 +694,28 @@ const translations: Record<SupportedLocale, HomepageTranslations> = {
         pause: 'アニメーションを一時停止',
         play: 'アニメーションを再生',
       },
+    },
+    install: {
+      label: '使い始める',
+      title: ['CLI をインストール。', 'エージェントにも任せる。'],
+      methodsLabel: 'インストール方法',
+      agentTab: 'プロンプト',
+      agentHint: '下のプロンプトをコピーして Claude Code や Codex などのエージェントへ',
+      homebrewHint: 'ターミナルで実行 · macOS 推奨、Homebrew が必要',
+      npmHint: 'ターミナルで実行 · Node.js と npm が必要',
+      wrapLines: '行を折り返す',
+      agentPrompt:
+        'CodeDAG CLI のインストールとログインを進めてください（https://codedag.com/ja/docs/get-started/installation.md を参照）。前提条件の確認・導入・バージョン検証後にログインを実行し、制限で止まる場合は私のターミナルで実行できるよう知らせてください。',
+      copy: 'コピー',
+      copied: 'コピー済み',
+      copyCommandLabel: 'コマンドをコピー：{command}',
+      copyPromptLabel: 'インストール用プロンプトをコピー',
+      copiedAnnouncement: 'インストールコマンドをクリップボードにコピーしました',
+      copiedPromptAnnouncement: 'インストール用プロンプトをクリップボードにコピーしました',
+      note: 'macOS・Linux 対応（Windows は非対応）。',
+      installationLink: 'インストール手順',
+      quickstartLink: 'クイックスタート',
+      agentOrchestrateLink: 'エージェントに任せる',
     },
     burden: {
       tag: 'CodeDAG なし',

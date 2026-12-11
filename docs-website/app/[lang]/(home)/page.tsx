@@ -1,12 +1,14 @@
 import type { Metadata } from 'next/types';
 import { createMetadata, generateAlternates, shareImage } from '@/lib/metadata';
 import { getHomepageTranslations } from '@/lib/homepage-translations';
-import { i18n } from '@/lib/i18n';
+import { generateLocaleStaticParams, i18n } from '@/lib/i18n';
+import { siteMode } from '@/lib/site-mode';
 import { Burden } from './components/burden';
 import { Capabilities } from './components/capabilities';
 import { Closing } from './components/closing';
 import { Fit } from './components/fit';
 import { Hero } from './components/hero';
+import { HeroInstall } from './components/hero-install';
 import { Local } from './components/local';
 import { Price } from './components/price';
 import { StructuredData } from './components/structured-data';
@@ -47,6 +49,9 @@ export default async function Page({
     <main className="overflow-x-clip bg-fd-background text-home-ink antialiased">
       <StructuredData lang={lang} />
       <Hero t={t} lang={lang} docsPrefix={docsPrefix} />
+      {siteMode !== 'waitlist' ? (
+        <HeroInstall t={t.install} docsPrefix={docsPrefix} mode={siteMode} />
+      ) : null}
       <Burden t={t} />
       <Capabilities t={t} docsPrefix={docsPrefix} />
       <Fit t={t} docsPrefix={docsPrefix} />
@@ -55,4 +60,8 @@ export default async function Page({
       <Closing t={t} lang={lang} docsPrefix={docsPrefix} />
     </main>
   );
+}
+
+export function generateStaticParams() {
+  return generateLocaleStaticParams();
 }

@@ -597,6 +597,92 @@
   }
 }
 
+/* ── Install section ───────────────────────────────────── */
+
+/* Standalone section between the hero stage and the dashed "without CodeDAG"
+   frame: top padding separates it cleanly from the stage drop shadow, while
+   bottom padding pairs with .today-section's top padding so the visual gap
+   above and below the section stays balanced. */
+.install-section {
+  padding-top: clamp(4.5rem, 3.2rem + 5vw, 7.25rem);
+  padding-bottom: clamp(2rem, 1.3rem + 2vw, 3rem);
+}
+
+.install-title .home-beat {
+  display: block;
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .install-title {
+    font-size: 2.125rem;
+  }
+
+  .install-title:lang(zh) {
+    font-size: 1.9375rem;
+  }
+
+  .install-title:lang(ja) {
+    font-size: 1.625rem;
+  }
+}
+
+.hero-install-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  background-color: var(--home-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--home-rule),
+    0 24px 56px -34px color-mix(in srgb, var(--home-cta) 38%, transparent),
+    0 2px 6px -2px rgb(22 21 29 / 0.06);
+}
+
+.dark .hero-install-card {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--stage-1) 36%, var(--home-surface)) 0%,
+      color-mix(in srgb, var(--stage-0) 42%, var(--home-surface)) 100%
+    );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.1),
+    0 32px 68px -36px color-mix(in srgb, var(--home-cta) 48%, transparent);
+}
+
+.hero-install-head {
+  border-bottom: 1px solid var(--home-rule);
+  background-color: color-mix(in srgb, var(--home-surface-strong) 55%, transparent);
+}
+
+.dark .hero-install-head {
+  border-bottom-color: rgb(255 255 255 / 0.08);
+  background-color: rgb(255 255 255 / 0.025);
+}
+
+.hero-install-code {
+  background-color: transparent;
+}
+
+.dark .hero-install-code {
+  background-color: rgb(8 6 18 / 0.32);
+}
+
+.hero-install-prompt-scroll {
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, #000 calc(100% - 2.25rem), transparent);
+}
+
+.hero-install-prompt-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.hero-install-prompt-line {
+  white-space: nowrap;
+  text-wrap-mode: nowrap;
+}
+
 /* ── Hero: one run ────────────────────────────────────── */
 
 /* The space above the headline follows the height of the window: 40px in a

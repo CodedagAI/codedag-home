@@ -19,7 +19,7 @@ A task that sets `mode` should set `agent` explicitly too. The two agents use di
 Both fields go directly under the task, for example `model: opus` and `effort: high`. Each agent decides which values are valid:
 
 - **Claude Code:** `model` accepts the aliases `haiku`, `sonnet`, `opus`, and `fable`, which point to models in the Haiku, Sonnet, Opus, and Fable families, or a full model name.
-- **Codex:** `model` takes a model name, such as `gpt-6.1-sol`. For the models currently available, check Codex's `/model` menu.
+- **Codex:** `model` takes a model name, such as `gpt-6.2-sol`. For the models currently available, check Codex's `/model` menu.
 - **Reasoning effort:** Which `effort` levels are available depends on the model. `low`, `medium`, and `high` are the most common. Higher levels such as `xhigh` and `max` are supported only by some models.
 
 CodeDAG doesn't check the values of these two fields. A misspelled name still passes validation, and the agent reports the error only when the task runs. Models and effort levels change as the agents are updated. For the current ones, see Claude Code's [model configuration documentation](https://code.claude.com/docs/en/model-config) and Codex's [models documentation](https://learn.chatgpt.com/docs/models).

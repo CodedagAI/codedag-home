@@ -40,32 +40,18 @@ export function proxy(request: NextRequest, _event: NextFetchEvent) {
   if (pathLocale === defaultLanguage) {
     const notFoundUrl = new URL(request.url);
     notFoundUrl.pathname = `/__locale_not_allowed${url.pathname}`;
-    // Set locale header for not-found page
-    const requestHeaders = new Headers(request.headers);
-    requestHeaders.set('x-locale', defaultLanguage);
-    return NextResponse.rewrite(notFoundUrl, {
-      request: { headers: requestHeaders },
-    });
+    return NextResponse.rewrite(notFoundUrl);
   }
 
-  // If path has other language prefix (zh, ja), pass through normally with locale header
+  // If path has other language prefix (zh, ja), pass through normally
   if (pathLocale) {
-    const requestHeaders = new Headers(request.headers);
-    requestHeaders.set('x-locale', pathLocale);
-    return NextResponse.next({
-      request: { headers: requestHeaders },
-    });
+    return NextResponse.next();
   }
 
   // No prefix path -> rewrite to default language route
   const next = new URL(request.url);
   next.pathname = `/${defaultLanguage}${url.pathname}`;
-  // Set locale header for not-found page
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-locale', defaultLanguage);
-  return NextResponse.rewrite(next, {
-    request: { headers: requestHeaders },
-  });
+  return NextResponse.rewrite(next);
 }
 
 export const config = {

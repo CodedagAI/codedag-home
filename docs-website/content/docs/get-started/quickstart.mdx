@@ -27,9 +27,9 @@ export const firstRunChart = `flowchart LR
   </Tab>
 </Tabs>
 
-This workflow doesn't touch your code because it uses shared-workspace mode (`shared-workspace`). Tasks run directly in your current working directory, and CodeDAG doesn't create branches, merge, or commit. The prompt decides which files a task agent writes, and the prompts in this example let it create only one new directory and the report files inside it. CodeDAG's default isolated-branches mode creates a branch for each task and commits its work. You'll try that in the [second workflow](/docs/get-started/second-workflow). For how the two execution modes differ, see [Execution modes](/docs/concepts/workspaces-and-branches#execution-modes).
+You can run this workflow directly in a repository you use every day without worrying about breaking your code or messing up your Git state. The prompts in this example only allow the agents to create the report directory and files mentioned above, without modifying or deleting any existing files. At the same time, tasks run directly in your current directory: CodeDAG doesn't switch branches, create branches, merge, or commit, and any uncommitted changes you already have stay untouched. Running tasks directly in the current directory without branches is called [shared-workspace mode](/docs/concepts/workspaces-and-branches#execution-modes) (`shared-workspace`), which suits tasks that don't modify code, such as writing reports or doing research. When you use CodeDAG to change code, it defaults to [isolated-branches mode](/docs/concepts/workspaces-and-branches), creating a separate branch and committing for each task. You'll try that in the [second workflow](/docs/get-started/second-workflow).
 
-Running this workflow uses 2 CodeDAG credits, 1 per task. Each task typically takes 5 to 10 minutes, and because task 2 doesn't start until task 1 finishes, the whole workflow usually takes 15 to 20 minutes. The exact time depends on how much conversation history there is to read and which model you use. The prompt for task 1 already limits it to a sample of about 20 sessions.
+Running this workflow uses 2 CodeDAG credits, 1 per task. Each task typically takes 5 to 10 minutes, and because task 2 doesn't start until task 1 finishes, the whole workflow usually takes 10 to 20 minutes. The exact time depends on how much conversation history there is to read and which model you use. The prompt for task 1 already limits it to a sample of about 20 sessions.
 
 <Callout type="info">
 If you'd rather not write YAML by hand, an agent can write it for you. Give the two tasks described in this section to Claude Code or Codex with the CodeDAG Guide plugin installed (step 1 asks whether to install it), and it writes the same workflow, submits it, and tracks progress for you. See [Let Your Agent Orchestrate](/docs/get-started/let-your-agent-orchestrate). Writing one yourself pays off later, though: you'll be able to read and edit the workflows an agent writes.
@@ -210,6 +210,7 @@ tasks:
     title: Analyze the past week of agent conversations
     agent: codex
     mode: auto
+    model: gpt-6.2-sol
     prompt: |
       Goal:
       Read my conversation history with Claude Code and Codex from the past 7 days, then write an HTML report and open it in the browser. The report should explain how I use agents for development today, which kinds of work are a good fit for CodeDAG workflows, and exactly how to go about it.
@@ -239,7 +240,7 @@ tasks:
     dependencies: [1]
     agent: codex
     mode: auto
-    model: gpt-6-sol
+    model: gpt-6.2-astra
     prompt: |
       Goal:
       Review the latest report under docs/codedag-reports/, write up your review comments, and produce an improved, complete version.
@@ -262,7 +263,7 @@ tasks:
   </Tab>
 </Tabs>
 
-In the "Codex only" version, task 1 uses Codex's default model and task 2 specifies `gpt-6-sol`, only so that the two tasks use different models. Codex's model list changes often, so if that name isn't available on your account, replace it with another model from Codex's `/model` menu.
+In the "Codex only" version, task 1 specifies `gpt-6.2-sol`, and task 2 specifies the stronger `gpt-6.2-astra` for the review. Codex's model list changes often, so if either name isn't available on your account, replace it with an available model from Codex's `/model` menu.
 
 Across all three versions, only eight fields are used. `executionMode` applies to the whole workflow, and the rest are set on each task:
 

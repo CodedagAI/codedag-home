@@ -32,6 +32,8 @@ export default async function Layout({
       }}
       sidebar={{
         collapsible: false,
+        // 避免展开或滚动侧边栏时一次性并发预取几十篇文档；点击仍走客户端路由并命中静态缓存
+        prefetch: false,
         footer: <SidebarFooterCollapseButton lang={lang} />,
         tabs: {
           transform(option, node) {

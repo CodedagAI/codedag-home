@@ -2,7 +2,8 @@
 
 import Link from 'fumadocs-core/link';
 import { useParams, usePathname } from 'next/navigation';
-import { i18n } from '@/lib/i18n';
+import { i18n, resolveLocale } from '@/lib/i18n';
+import { siteConfig } from '@/lib/config';
 import { githubIcon, githubUrl } from '@/lib/layout.shared';
 import { cn } from '@/lib/cn';
 import { useTheme } from 'next-themes';
@@ -76,12 +77,12 @@ function FooterThemeToggle({ className }: { className?: string }) {
 export function Footer() {
   const { lang } = useParams<{ lang: string }>();
   const pathname = usePathname();
-  const currentLang = lang || i18n.defaultLanguage;
-  const prefix = lang && lang !== i18n.defaultLanguage ? `/${lang}` : '';
+  const currentLang = resolveLocale(lang);
+  const prefix = currentLang !== i18n.defaultLanguage ? `/${currentLang}` : '';
 
   // 页脚和导航栏是同一副骨架（导航栏的排法见 global.css）：1024 宽以上各页完全一样，
   // 宽度随 1440 的文档布局，左右各留 16px；再窄，左右边距随本页的正文，所以要知道是不是文档页
-  const isDocs = (pathname.replace(/^\/(en|zh|ja)/, '') || '/').startsWith('/docs');
+  const isDocs = (pathname.replace(/^\/(en|zh|ja)(?=\/|$)/, '') || '/').startsWith('/docs');
 
   // 获取翻译
   const t = getFooterTranslations(currentLang);
@@ -100,7 +101,7 @@ export function Footer() {
         { label: t.docs, href: `${prefix}/docs/introduction/overview` },
         { label: t.designPhilosophy, href: `${prefix}/docs/introduction/design-philosophy` },
         { label: t.reference, href: `${prefix}/docs/reference/cli` },
-        { label: t.releaseNotes, href: `${prefix}/docs/release-notes/0.1.0` },
+        { label: t.releaseNotes, href: `${prefix}${siteConfig.cliRelease.releaseNotesPath}` },
       ],
     },
     {

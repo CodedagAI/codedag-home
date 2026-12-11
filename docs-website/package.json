@@ -8,7 +8,7 @@
     "build:pre": "./node_modules/.bin/bun ./scripts/pre-build.ts",
     "build:post": "./node_modules/.bin/bun ./scripts/post-build.ts",
     "types:check": "fumadocs-mdx && next typegen && tsc --noEmit",
-    "clean": "rimraf .next",
+    "clean": "node -e \"const fs = require('node:fs'); for (const p of ['.next', '.source']) fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });\"",
     "dev": "next dev",
     "lint": "fumadocs-mdx && ./node_modules/.bin/bun ./scripts/lint.ts && eslint .",
     "start": "next start"

@@ -21,7 +21,7 @@ pnpm dev              # 启动开发服务器，访问 http://localhost:3000
 pnpm build            # 完整构建（pre-build → next build → post-build）
 pnpm types:check      # 类型检查（fumadocs-mdx → next typegen → tsc）
 pnpm lint             # 代码检查（fumadocs-mdx → 自定义 lint 脚本 → eslint）
-pnpm clean            # 清除 .next/
+pnpm clean            # 清除 .next/ 与 .source/
 ```
 
 构建流程：`pre-build`（生成组件 registry）→ `next build` → `post-build`（更新 Orama 搜索索引）。

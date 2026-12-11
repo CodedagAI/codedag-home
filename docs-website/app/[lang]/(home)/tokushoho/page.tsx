@@ -14,3 +14,7 @@ export default async function TokushohoPage({ params }: { params: Promise<{ lang
   const { lang } = await params;
   return <JapanDisclosurePage lang={lang} />;
 }
+
+export function generateStaticParams() {
+  return [{ lang: 'ja' }];
+}

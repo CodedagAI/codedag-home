@@ -5,7 +5,7 @@ import { createMetadata, generateAlternates, shareImage } from '@/lib/metadata';
 import { getHomepageTranslations } from '@/lib/homepage-translations';
 import { getPricingTranslations, type AnswerPart } from '@/lib/pricing-translations';
 import { getSubscribeEntry, siteMode } from '@/lib/site-mode';
-import { i18n } from '@/lib/i18n';
+import { generateLocaleStaticParams, i18n } from '@/lib/i18n';
 import { Email } from '@/components/email';
 import { Beats, Container, HeadingText, TextLink, focusRing, prose, tail, textLinkClass } from '../components/ui';
 import { Closing } from '../components/closing';
@@ -182,4 +182,8 @@ export default async function Page({
       />
     </main>
   );
+}
+
+export function generateStaticParams() {
+  return generateLocaleStaticParams();
 }

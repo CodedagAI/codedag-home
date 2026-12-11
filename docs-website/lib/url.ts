@@ -37,6 +37,7 @@ export function getRelativeUrl(path: string, lang?: string): string {
  * @param path - The path that may contain a language prefix
  */
 export function removeLanguagePrefix(path: string): string {
-  const langPattern = new RegExp(`^/(${i18n.languages.join('|')})`);
-  return path.replace(langPattern, '') || '/';
+  const langPattern = new RegExp(`^/(${i18n.languages.join('|')})(?=/|$)`);
+  const stripped = path.replace(langPattern, '').replace(/^\/+/, '/');
+  return stripped || '/';
 }

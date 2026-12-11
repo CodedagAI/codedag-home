@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { generateLocaleStaticParams } from '@/lib/i18n';
 import { getRelativeUrl } from '@/lib/url';
 
 /**
@@ -12,4 +13,8 @@ export default async function DocsIndexPage({
 }) {
   const { lang } = await params;
   redirect(getRelativeUrl('/docs/introduction/overview', lang));
+}
+
+export function generateStaticParams() {
+  return generateLocaleStaticParams();
 }
