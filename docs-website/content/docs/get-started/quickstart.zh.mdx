@@ -38,7 +38,6 @@ export const firstRunChart = `flowchart LR
 ## 准备
 
 - **装好 CodeDAG 和 Agent。** 已完成[安装与登录](/zh/docs/get-started/installation)，并且 Claude Code 或 Codex 至少有一个能正常使用。
-- **选一个有提交的 Git 仓库。** 终端位于任意一个已有提交的 Git 仓库的根目录。工作流启动时要以当前提交为起点，还没有任何提交的新仓库无法启动。
 - **用 Claude Code 时，先回答一次读取仓库以外文件的询问。**
   - **做法：**
     1. 在终端里运行 `claude --permission-mode auto{:sh}`，让它“用 Glob 工具列出 `~/.claude/projects` 下的目录”。
@@ -47,7 +46,7 @@ export const firstRunChart = `flowchart LR
 
 ## 1. 初始化项目 [#init-project]
 
-在仓库根目录运行：
+在 Git 仓库的根目录运行：
 
 ```bash title="Terminal"
 cdg init

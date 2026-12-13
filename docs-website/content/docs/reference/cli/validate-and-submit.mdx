@@ -51,13 +51,13 @@ Whether a workflow can be submitted depends on its current [phase](/docs/concept
 | Option | Values | When omitted | Purpose |
 |---|---|---|---|
 | `--attach` | None | The command returns as soon as the workflow is submitted | After submission, follows the workflow's logs in the current terminal and shows the review menu when a task or the workflow needs manual review. See [Follow the logs after you submit](#attach) |
-| `-y`, `--yes` | None | The command asks in the terminal whether to submit anyway, and the default is not to submit | Submits without asking when validation has only warnings. When there are errors, it still doesn't submit |
+| `-y`, `--yes` | None | Asks in the terminal whether to continue; defaults to canceling the submission | Automatically confirms interactive prompts during submission (submitting when validation has only warnings, or creating an initial empty commit in a repository with no commits yet). Still doesn't submit if there are validation errors or unmet prerequisites |
 | `--task-auto-accepted <value>` | `always`, `done`, `none` | Follows the configuration in the tasks, the workflow file, and project settings. When none of them sets it, the value is `always` | The review policy for every task in this submission. See [Adjust review settings for a single submission](#auto-accept-options) |
 | `--dag-auto-accepted <value>` | `always`, `done`, `none` | Follows the configuration in the workflow file and project settings. When neither sets it, the value is `done` | The review policy for the whole workflow in this submission. See [Adjust review settings for a single submission](#auto-accept-options) |
 
-`-y` affects only the confirmation of warnings. When submitting from an environment without an interactive terminal, such as a script, CI, or an agent's shell tool, first review the warnings with `cdg dag validate{:sh}`, confirm that they don't affect the run, and then submit with `-y` for a predictable result. Without `-y`, what happens depends on stdin:
+`-y` applies to interactive confirmation prompts during submission (validation warnings and creating an initial empty commit in a repository with no commits yet). When submitting from an environment without an interactive terminal, such as a script, CI, or an agent's shell tool, first review the warnings with `cdg dag validate{:sh}`, confirm that they don't affect the run, and then submit with `-y` for a predictable result. Without `-y`, what happens depends on stdin:
 
-- **stdin is closed or points to `/dev/null`:** The command doesn't ask. With ordinary warnings, it submits as usual. If the warnings include a `branchName` conflict warning, it cancels the submission and exits with code 1.
+- **stdin is closed or points to `/dev/null`:** The command doesn't ask. With ordinary warnings, it submits as usual. When there's a `branchName` conflict warning or an initial empty commit needs confirmation, it cancels the submission and exits with code 1.
 - **stdin is a pipe with no data:** The command shows the prompt and waits for an answer. When the pipe closes, it reports an error without submitting the workflow and exits with code 1.
 - **An answer is written through a pipe:** Works the same as answering in a terminal, for example `printf 'y\n' | cdg dag submit feature{:sh}`.
 
@@ -69,7 +69,7 @@ One warning deserves separate attention. When a task's [`branchName`](/docs/refe
 
 `--task-auto-accepted` decides whether each task is auto-accepted when it finishes. It overrides the review policy of every task in the submission, including a task's own `autoAccepted`, the workflow's `taskAutoAccepted`, and project settings, and it can't be applied to only some of the tasks. `--dag-auto-accepted` decides whether the whole workflow is auto-accepted once every task has been reviewed. It overrides the workflow's `dagAutoAccepted` and project settings. When you omit one of the options, the corresponding review policy is still determined by the existing configuration. For the full order, see [Defaults and precedence](/docs/reference/workflow-file#precedence).
 
-Both options take the same values as the `taskAutoAccepted` and `dagAutoAccepted` fields in a workflow file. `none` means the process stops and waits for your review. `always` and `done` have the same effect in 0.1.0: both mean auto-accept. For what each value means for a task and for the whole workflow, and for the exception to auto-accept, see [Auto-accept values](/docs/reference/workflow-file#auto-accept-values).
+Both options take the same values as the `taskAutoAccepted` and `dagAutoAccepted` fields in a workflow file. `none` means the process stops and waits for your review. Currently, `always` and `done` have the same effect: both mean auto-accept. For what each value means for a task and for the whole workflow, and for the exception to auto-accept, see [Auto-accept values](/docs/reference/workflow-file#auto-accept-values).
 
 ```bash title="Terminal"
 # Every task stops when it finishes and waits for your review

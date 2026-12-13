@@ -59,7 +59,7 @@ cdg dag status feature
 cdg task status 2 -w feature
 ```
 
-Three commands accept both forms. `cdg dag status{:sh}` and `cdg dag logs{:sh}` take the workflow either as a positional argument or with `-w`. The positional argument of `cdg task ls{:sh}` is itself the workflow, and that command accepts `-w` as well. Use only one form in the same command; using both produces an error.
+Three commands accept both a positional argument and an option. `cdg dag status{:sh}` and `cdg dag logs{:sh}` take the workflow either as a positional argument or with `-w`. The positional argument of `cdg task ls{:sh}` is itself the workflow, and that command accepts `-w` as well. For any command, specify the workflow in only one way in a single invocation: passing both a positional argument and an option, or passing both `-w` (`--workflow-file`) and `--dag`, produces an error.
 
 The validate, submit, control, and review commands under `cdg dag{:sh}` accept several workflows at once, separated by spaces, for example `cdg dag validate feature docs{:sh}`. A single `cdg task{:sh}` command, by contrast, acts on the tasks in only one workflow.
 

@@ -68,11 +68,13 @@ Local 范围的配置写在被 Git 忽略的文件里，所以只在本机生效
 
 Codex 的 Local 范围适合两类仓库：个人项目，以及团队约定不提交 `.codex/config.toml`（已写进 `.gitignore`）的仓库。Codex 的 Local 范围要让 Git 忽略整个文件，所以只能装在这个文件没被 Git 跟踪的仓库里。已经用上 Codex 项目配置的仓库通常都提交了这个文件，这时 Codex 只能用 User 或 Project 范围。
 
-不推荐把 Codex 的 Local 范围装在还没有这个文件、也没有约定不提交它的团队仓库里。在这样的仓库里也能装上，但团队之后可能会提交这个文件。到那时，你拉取或检出这次提交，Git 会直接用仓库里的版本覆盖你本地那份文件，既不报错也不提示，你写在里面的其他设置也就丢了。已经装在这样的仓库里时，可以这样处理：
+避免把 Codex 的 Local 范围装在还没有这个文件、也没有约定不提交它的团队仓库里。在这样的仓库里虽然能装上，但团队之后可能会提交这个文件；到那时，你拉取或检出这次提交，Git 会直接用仓库里的版本覆盖你本地那份文件，既不报错也不提示，你写在里面的其他设置也就丢了。已经装在这样的仓库里时，可以这样处理：
 
 - **改用 User 范围：** User 范围不在仓库里写任何文件，也就不会被覆盖，做法见[更换安装范围](#change-scope)。
 - **和团队约定不提交这个文件：** 把 `.codex/config.toml` 写进 `.gitignore`，这个仓库就成了上面推荐的那一类。
 - **继续用 Local 范围：** 把你写在这个文件里的其他设置另外备份，被覆盖之后再合并回去。
+
+如果装过 Codex Local 范围的仓库之后由 Git 跟踪了 `.codex/config.toml`（例如拉取了团队的提交，或者手动用 `git add -f{:sh}` 提交了这个文件），CodeDAG 不再把它算作 Local 范围：文件里还有 `[plugins."codedag@codedag"]` 插件条目时按 Project 范围识别，不含该条目时，这个仓库中不再视为已安装。此时运行 `cdg plugin status --codex{:sh}` 会提示这条失效的 Local 安装记录，按输出中 `Action` 给出的命令（`cdg plugin update --codex{:sh}` 或 `cdg plugin uninstall --codex{:sh}`）执行即可清理这条记录和不再使用的本机忽略规则，而且不会改动已跟踪的 `.codex/config.toml`。
 
 在同一仓库的其他 worktree 里也开会话时，两家同样不同。Claude Code 的各个 worktree 共用主 worktree 里的 `.claude/settings.local.json`，所以装一次，各个 worktree 都会启用；Codex 的 Local 范围则只在安装的那份检出里生效，所以要在每个 worktree 里分别安装。
 
@@ -147,10 +149,12 @@ cdg plugin uninstall [--claude | --codex | --all]
   - **Claude Code：** 用 Claude Code 自己的 `claude plugin disable codedag@codedag --scope local{:sh}` 只在本机停用。
   - **Codex：** Codex 的项目配置优先于用户级配置，所以不能只对自己停用。确实不想用时，在你自己的 `~/.codex/AGENTS.md` 里写明在这个仓库中不使用 CodeDAG 插件即可。
 - **Local 范围：**
-  - **Codex：** `.codex/config.toml` 是 Codex 自己的配置文件，通常卸载只删掉插件的条目，文件和其他设置都留着。但删掉插件的条目后文件里什么都不剩时，命令会连文件一起删除。卸载同时移除了 CodeDAG 加的[忽略规则](#local-exclude)，留下的文件之后怎样处理，取决于仓库是哪一类：
-    - **团队约定不提交这个文件的仓库：** `.gitignore` 仍然忽略它，不用处理。
-    - **个人项目：** 文件会作为未跟踪文件出现在 `git status` 里。它就是这个项目的 Codex 配置，直接提交即可；不想提交，就自己为它加一条忽略规则。
-    - **还没有这项约定的团队仓库（不推荐的用法）：** 文件同样会出现在 `git status` 里。这时它只是一份普通的 Codex 配置文件，怎样处理，与团队讨论后约定即可。
+  - **Codex：**
+    - **常规卸载：** 卸载只从 `.codex/config.toml` 移除本插件的条目，文件本身会保留。当这是同一仓库里最后一处 Codex Local 安装时，卸载会一并移除 CodeDAG 写进本机 `info/exclude`（同一仓库各 worktree 共用）的[忽略规则](#local-exclude)；同一仓库其他 worktree 仍有 Local 安装时，忽略规则继续保留。忽略规则移除后，各 worktree 里未被其他规则忽略的未跟踪 `.codex/config.toml` 会重新出现在 `git status` 里，怎样处理取决于仓库是哪一类：
+      - **团队约定不提交这个文件的仓库：** `.gitignore` 仍然忽略它，不用处理。
+      - **个人项目：** 它就是这个项目的 Codex 配置；留着使用时直接提交或自己加一条忽略规则，不需要的话直接删除。
+      - **还没有这项约定的团队仓库（不推荐的用法）：** 这时它只是一份普通的本地 Codex 配置文件，不需要的话直接删除，要保留的话与团队讨论后再决定是否提交。
+    - **`.codex/config.toml` 已被 Git 跟踪时：** 如果曾装过 Local 范围的仓库之后由 Git 跟踪了 `.codex/config.toml`，首次运行 `cdg plugin uninstall --codex{:sh}` 不会修改这份已跟踪的团队文件，只清理当前检出失效的 Local 安装记录和不再使用的本机忽略规则（同时装有 Codex 的 User 范围时，User 范围仍照常停用）。文件里不含插件条目时，这一次就清理干净了；文件里还含插件条目（此时已按 Project 范围生效）、你确实想从团队配置中移除它时，再运行一次 `cdg plugin uninstall --codex{:sh}` 即可。
   - **Claude Code，同一仓库有多个 worktree 时：** 各个 worktree 共用主 worktree 里的 `.claude/settings.local.json`，所以在其中一个 worktree 里卸载，其他 worktree 的插件也会停用。要在那里继续用，在那个 worktree 里运行 `claude plugin enable codedag@codedag --scope local{:sh}`，其中 `--scope local` 不能省。
 
 ## 更换安装范围 [#change-scope]

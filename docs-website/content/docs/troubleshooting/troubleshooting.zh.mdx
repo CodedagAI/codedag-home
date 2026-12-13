@@ -102,7 +102,6 @@ Branch: cdg/feature/t2-实现登录接口
 | `Diagnostic:` | 原因 | 处理 |
 |---|---|---|
 | `Failed to resolve baseRef '<baseRef 的值>' to a unique commit.` | [`baseRef`](/zh/docs/reference/workflow-file#base-ref) 解析不到提交，或者对应多个提交。`baseRef` 在工作流开始执行时才解析，CodeDAG 也不会替你拉取远程分支，所以写了本机还不存在的分支名、只在远程存在的分支，或者同名的分支和标签同时存在，都会停在这里。 | 让这个名字能解析到唯一的提交，例如创建或拉取对应的分支。 |
-| `Failed to resolve DAG base commit from HEAD.` | 工作流没有写 `baseRef`，要以起点所在工作区（通常是主仓库）的 `HEAD` 为起点，而那里还没有任何提交，例如刚创建、还没有提交过的仓库。 | 工作流必须从一个已有的提交开始：先在这个仓库里完成第一次提交。 |
 | `No available workspace after applying excludeWorkspaces.` | [`excludeWorkspaces`](/zh/docs/reference/workflow-file#exclude-workspaces) 排除了全部登记的工作区。校验会拦下这种情形，所以它出现在这里，说明提交之后登记的工作区变少了。 | 用 `cdg init{:sh}` 登记至少一个没有被排除的工作区。 |
 | `Merge in progress.`、`Rebase in progress.` 或 `Cherry-pick in progress.` | 集成工作区（通常是主仓库）里有一次 merge、rebase 或 cherry-pick 还没结束。 | 在那个工作区里把它完成，或用 `--abort` 中止。 |
 

@@ -383,7 +383,7 @@ The values `always`, `done`, and `none` are used by every review policy setting:
 | `done` | Same as `always` | Same as `always` |
 | `none` | The task stops when it finishes and waits for your review. Until you give a decision, its downstream tasks don't start, and in isolated-branches mode the task also keeps occupying its workspace | After every task has been reviewed, the workflow stops and waits for you to give a decision with `cdg dag review{:sh}`. Until then, the workflows behind it in the queue don't start |
 
-In 0.1.0, `always` and `done` have the same effect: both mean auto-accept. The final default is `always` for tasks and `done` for the workflow, so when you set nothing, both the tasks and the workflow are auto-accepted.
+Currently, `always` and `done` have the same effect: both mean auto-accept. The final default is `always` for tasks and `done` for the workflow, so when you set nothing, both the tasks and the workflow are auto-accepted.
 
 Auto-accept has one exception. In isolated-branches mode, a task that finishes without leaving any changes isn't auto-accepted, even when the value is `always`. It stops and waits for your review instead. In shared-workspace mode, a task with zero output is auto-accepted as usual.
 

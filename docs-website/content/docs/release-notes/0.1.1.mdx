@@ -1,0 +1,23 @@
+---
+title: 0.1.1
+description: December 13, 2026
+icon: Tag
+---
+
+For upgrade steps, see [Upgrade](/docs/get-started/installation#upgrade). If you have the CodeDAG Guide plugin installed, we recommend running `cdg plugin update{:sh}` after upgrading the CLI.
+
+## Improvements
+
+- **Submit workflows directly in a new repository with no commits yet:** In a repository initialized with `git init{:sh}` and no commits yet, `cdg dag submit{:sh}` can create an initial empty commit after confirmation and continue submitting. See [cdg dag submit options](/docs/reference/cli/validate-and-submit#options).
+- **Improved config-file protection for the Codex plugin:** Uninstalling the project or local scope no longer deletes an empty `.codex/config.toml` file or the `.codex/` directory; installing the local scope now warns about team-commit overwrite risks, and if Git later tracks the file, CodeDAG warns you and avoids modifying it. See [Local scope](/docs/reference/cli/plugin#local-exclude) and [After uninstalling, by scope](/docs/reference/cli/plugin#after-uninstall).
+- **Consistent failure handling across multi-workflow control commands:** Batch `cdg dag pause{:sh}`, `unpause`, `kill`, and `recover` no longer prompt for confirmation when a workflow doesn't exist or isn't in the queue; they report an error, continue with the remaining workflows, and exit with code 1 if any workflow fails. See [Scope and batch control](/docs/reference/cli/control#control-scope).
+
+## Fixes
+
+- **Compatibility with newer Codex CLI versions (verified up to 0.177.1):** Fixed failures when starting tasks or resuming sessions on newer Codex CLI versions, and improved diagnostics when a session exits unexpectedly early.
+- **Agent detection no longer depends on `which` or `where`:** CodeDAG now looks up `claude` and `codex` directly on `PATH`, avoiding false "not installed" reports on minimal Linux distributions without `which`.
+- **`cdg task kill{:sh}` no longer reports success for tasks that are already done:** Running `kill` on a `done` task now reports that it's already finished and wasn't terminated (instead of suggesting `recover`); if every selected task is `done`, the command exits with code 1 so scripts and agents don't mistake it for interrupting a running task. See [Control command syntax and applicable states](/docs/reference/cli/control#syntax).
+
+## Feedback
+
+If you run into a problem or have a suggestion while using 0.1.1, email us at <Email user="hi" /> or open an issue on [GitHub](https://github.com/CodedagAI/codedag-home/issues). Before you report a problem, try looking it up by symptom in [Troubleshooting](/docs/troubleshooting/troubleshooting). For what information to include when you ask for help, see [Collect information to get help](/docs/troubleshooting/troubleshooting#get-help).

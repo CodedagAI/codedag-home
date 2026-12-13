@@ -102,7 +102,6 @@ Branch: cdg/feature/t2-ログインapiを実装
 | `Diagnostic:` | 原因 | 対処方法 |
 |---|---|---|
 | `Failed to resolve baseRef '<baseRef の値>' to a unique commit.` | [`baseRef`](/ja/docs/reference/workflow-file#base-ref) がコミットに解決できないか、複数のコミットに対応しています。`baseRef` はワークフローの実行開始時に初めて解決され、CodeDAG がリモートブランチを代わりにフェッチすることもありません。そのため、このコンピューターにまだ存在しないブランチ名や、リモートにしかないブランチを書いた場合や、同じ名前のブランチとタグが両方ある場合は、ここで止まります。 | この名前が、ただ 1 つのコミットに解決されるようにします。たとえば、該当するブランチを作成するかフェッチします。 |
-| `Failed to resolve DAG base commit from HEAD.` | ワークフローに `baseRef` が書かれていないため、ベースの取得元になるワークスペース（通常はプライマリリポジトリ）の `HEAD` をベースにしようとしましたが、そこにはまだコミットが 1 つもありません。たとえば、作成したばかりで、まだ一度もコミットしていないリポジトリです。 | ワークフローは、既存のコミットから始める必要があります。先に、このリポジトリで最初のコミットを作成してください。 |
 | `No available workspace after applying excludeWorkspaces.` | [`excludeWorkspaces`](/ja/docs/reference/workflow-file#exclude-workspaces) が、登録済みのワークスペースをすべて除外しています。このケースは投入時の検証で止められるため、ここで表示されたのであれば、投入のあとで登録済みのワークスペースが減っています。 | `cdg init{:sh}` で、除外されていないワークスペースを少なくとも 1 つ登録します。 |
 | `Merge in progress.`、`Rebase in progress.`、`Cherry-pick in progress.` のいずれか | 統合ワークスペース（通常はプライマリリポジトリ）で、merge、rebase、cherry-pick のいずれかが終わっていません。 | そのワークスペースで完了させるか、`--abort` で中止します。 |
 

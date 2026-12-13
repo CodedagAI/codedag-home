@@ -1,0 +1,23 @@
+---
+title: 0.1.1
+description: 2026年12月13日
+icon: Tag
+---
+
+アップグレード手順は[アップグレード](/ja/docs/get-started/installation#upgrade)を参照してください。CodeDAG Guide プラグインをインストールしている場合は、CLI をアップグレードしたあとに `cdg plugin update{:sh}` を実行することをおすすめします。
+
+## 改善
+
+- **まだコミットのない新しいリポジトリでもワークフローを直接投入できるように改善：** `git init{:sh}` を実行したばかりのコミットがないリポジトリでも、`cdg dag submit{:sh}` が確認のうえ初期の空コミットを作成してそのまま投入を続けられるようになりました。詳しくは [cdg dag submit のオプション](/ja/docs/reference/cli/validate-and-submit#options)を参照してください。
+- **Codex 向けプラグインの設定ファイル保護を改善：** Project スコープや Local スコープのアンインストール時に空になった `.codex/config.toml` や `.codex/` ディレクトリを削除しないようにしました。また、Local スコープのインストール時にチームによる上書きリスクを注意表示し、あとからそのファイルが Git に追跡された場合は警告を出して誤って書き換えないようにします。詳しくは [Local スコープ](/ja/docs/reference/cli/plugin#local-exclude)と[各スコープをアンインストールしたあと](/ja/docs/reference/cli/plugin#after-uninstall)を参照してください。
+- **複数ワークフローの制御コマンドにおける失敗時の挙動を統一：** `cdg dag pause{:sh}`、`unpause`、`kill`、`recover` を複数対象に実行したとき、存在しないワークフローやキューにないワークフローがあっても確認を求めずエラーを報告して残りの処理を続け、1 つでも失敗すれば終了コード 1 で終了します。詳しくは[範囲の指定と一括制御](/ja/docs/reference/cli/control#control-scope)を参照してください。
+
+## 修正
+
+- **新しいバージョンの Codex CLI への対応（0.177.1 まで検証済み）：** 新しいバージョンの Codex CLI でタスクの起動やセッションの再開に失敗する問題を修正し、セッションが想定より早く終了したときの診断情報を改善しました。
+- **インストール済みエージェントの検出で `which` や `where` に依存しないように変更：** `PATH` から直接 `claude` と `codex` を探すようにし、`which` がない最小構成の Linux などで未インストールと誤判定されるのを防ぎました。
+- **`cdg task kill{:sh}` が完了済みのタスクを成功と誤って報告しないように修正：** すでに `done` のタスクに `kill` を実行したとき、完了済みで強制停止していないことをそのまま報告します（`recover` の案内も出しません）。選択したタスクがすべて完了済みの場合は終了コード 1 で終了するため、スクリプトやエージェントが実行中のタスクを止めたと誤認するのを防げます。詳しくは[制御コマンドの構文と適用できる状態](/ja/docs/reference/cli/control#syntax)を参照してください。
+
+## フィードバック
+
+0.1.1 を使っていて問題が起きた場合や、改善の提案がある場合は、メールで <Email user="hi" /> までお知らせいただくか、[GitHub Issues](https://github.com/CodedagAI/codedag-home/issues) に投稿してください。問題を報告する前に、まず[トラブルシューティング](/ja/docs/troubleshooting/troubleshooting)で症状から調べてみてください。サポートを求めるときに添える情報は、[サポートを受けるための情報を集める](/ja/docs/troubleshooting/troubleshooting#get-help)を参照してください。

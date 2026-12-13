@@ -59,7 +59,7 @@ cdg dag status feature
 cdg task status 2 -w feature
 ```
 
-有三个命令两种方式都接受：`cdg dag status{:sh}` 与 `cdg dag logs{:sh}` 既可以用位置参数，也可以用 `-w`；`cdg task ls{:sh}` 的位置参数本身就是工作流，同样接受 `-w`。同一条命令里只能用其中一种方式指定，同时使用会报错。
+有三个命令位置参数和选项都接受：`cdg dag status{:sh}` 与 `cdg dag logs{:sh}` 既可以用位置参数，也可以用 `-w`；`cdg task ls{:sh}` 的位置参数本身就是工作流，同样接受 `-w`。无论哪个命令，同一条命令里只能用一种写法指定工作流：同时给出位置参数与选项，或同时传入 `-w`（`--workflow-file`）与 `--dag`，都会报错。
 
 `cdg dag{:sh}` 下的校验、提交、控制与审核命令可以一次写多个工作流，用空格分隔，例如 `cdg dag validate feature docs{:sh}`。一条 `cdg task{:sh}` 命令则只操作一个工作流中的任务。
 

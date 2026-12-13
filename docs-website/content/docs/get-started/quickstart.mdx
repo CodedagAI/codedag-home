@@ -38,7 +38,6 @@ If you'd rather not write YAML by hand, an agent can write it for you. Give the 
 ## Before you begin
 
 - **Install CodeDAG and an agent.** Complete [Installation and Sign-In](/docs/get-started/installation), and make sure at least one of Claude Code or Codex is working.
-- **Pick a Git repository that has commits.** Open your terminal at the root of any Git repository that has at least one commit. A workflow uses the current commit as its base when it starts, so it can't start in a new repository that has no commits yet.
 - **If you use Claude Code, answer the prompt for reading files outside the repository once.**
   - **How:**
     1. Run `claude --permission-mode auto{:sh}` in a terminal and ask it to "use the Glob tool to list the directories under `~/.claude/projects`".
@@ -47,7 +46,7 @@ If you'd rather not write YAML by hand, an agent can write it for you. Give the 
 
 ## 1. Initialize the project [#init-project]
 
-From the repository root, run:
+From the root of a Git repository, run:
 
 ```bash title="Terminal"
 cdg init
