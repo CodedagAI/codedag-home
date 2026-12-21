@@ -4,7 +4,7 @@ import Link from 'fumadocs-core/link';
 import { useParams, usePathname } from 'next/navigation';
 import { i18n, resolveLocale } from '@/lib/i18n';
 import { siteConfig } from '@/lib/config';
-import { githubIcon, githubUrl } from '@/lib/layout.shared';
+import { githubIcon, githubUrl, xIcon } from '@/lib/layout.shared';
 import { cn } from '@/lib/cn';
 import { useTheme } from 'next-themes';
 import { Moon, Sun, Airplay } from 'lucide-react';
@@ -113,12 +113,18 @@ export function Footer() {
       ],
     },
     // 页脚出现在每一页，这里不写邮箱地址：求助链到文档里写着地址和该附哪些信息的那一节，
-    // 公开的问题反馈走 GitHub Issues
+    // 公开的问题反馈走 GitHub Issues，日常问答与交流走 GitHub Discussions，动态更新见官方 X
     {
       title: t.contact,
       links: [
         { label: t.getHelp, href: `${prefix}/docs/troubleshooting/troubleshooting#get-help` },
         { label: t.issues, href: `${githubUrl}/issues`, external: true },
+        ...(siteConfig.discussionsUrl
+          ? [{ label: t.discussions, href: siteConfig.discussionsUrl, external: true }]
+          : []),
+        ...(siteConfig.xUrl
+          ? [{ label: t.x, href: siteConfig.xUrl, external: true }]
+          : []),
       ],
     },
   ];
@@ -179,6 +185,16 @@ export function Footer() {
             >
               <span className="size-6">{githubIcon}</span>
             </Link>
+            {siteConfig.xUrl && (
+              <Link
+                href={siteConfig.xUrl}
+                external
+                className="inline-flex size-10.5 items-center justify-center rounded-full border text-fd-muted-foreground transition-colors hover:bg-fd-accent hover:text-fd-accent-foreground"
+                aria-label="X"
+              >
+                <span className="size-5">{xIcon}</span>
+              </Link>
+            )}
           </div>
         </div>
       </div>

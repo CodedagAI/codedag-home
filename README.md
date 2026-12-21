@@ -12,12 +12,17 @@
     <a href="https://codedag.com">Website</a> ·
     <a href="https://codedag.com/docs">Docs</a> ·
     <a href="https://github.com/CodedagAI/codedag-plugin-marketplace">Plugin marketplace</a> ·
+    <a href="https://github.com/CodedagAI/codedag-home/discussions">Discussions</a> ·
     English ·
     <a href="./README.zh.md">简体中文</a> ·
     <a href="./README.ja.md">日本語</a>
   </p>
   <p>CodeDAG is currently in invite-only beta. <a href="https://codedag.com/waitlist?source=github-readme">Join the waitlist</a> to request an invite—you can <a href="#install">install the CLI</a> while you wait.</p>
 </div>
+
+https://github.com/user-attachments/assets/8baf5468-5066-42b0-812a-2ea19e907ddd
+
+*90-second demo: Claude Code and Codex running 25 tasks across 5 parallel workstreams overnight.*
 
 ## Why CodeDAG
 
@@ -266,9 +271,9 @@ Next, follow the [quickstart](https://codedag.com/docs/get-started/quickstart) t
 
 ## Feedback
 
-[Open an issue](https://github.com/CodedagAI/codedag-home/issues/new/choose) to report a bug, suggest a feature, or flag a problem with the documentation or codedag.com. Before opening one, check [Troubleshooting](https://codedag.com/docs/troubleshooting/troubleshooting).
+[Open an issue](https://github.com/CodedagAI/codedag-home/issues/new/choose) to report a bug, suggest a feature, or flag a problem with the documentation or codedag.com. Before opening one, check [Troubleshooting](https://codedag.com/docs/troubleshooting/troubleshooting). For general usage questions and open-ended discussions, visit [GitHub Discussions](https://github.com/CodedagAI/codedag-home/discussions).
 
-Issues are public. Don't paste API keys, tokens, or private code, and review logs or workflow files before sharing them. For matters you can't discuss publicly or other inquiries, email hi@codedag.com. To report a security vulnerability, see [SECURITY.md](./SECURITY.md).
+Issues and discussions are public. Don't paste API keys, tokens, or private code, and review logs or workflow files before sharing them. For matters you can't discuss publicly or other inquiries, email hi@codedag.com. To report a security vulnerability, see [SECURITY.md](./SECURITY.md).
 
 ## About this repository
 

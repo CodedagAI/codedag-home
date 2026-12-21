@@ -12,12 +12,17 @@
     <a href="https://codedag.com/ja">ウェブサイト</a> ·
     <a href="https://codedag.com/ja/docs">ドキュメント</a> ·
     <a href="https://github.com/CodedagAI/codedag-plugin-marketplace/blob/main/README.ja.md">プラグインマーケットプレイス</a> ·
+    <a href="https://github.com/CodedagAI/codedag-home/discussions">ディスカッション</a> ·
     <a href="./README.md">English</a> ·
     <a href="./README.zh.md">简体中文</a> ·
     日本語
   </p>
   <p>現在、招待制ベータ期間中です。<a href="https://codedag.com/ja/waitlist?source=github-readme">ウェイトリストに登録</a>して招待をお申し込みください。お待ちの間に、あらかじめ <a href="#インストール">CLI をインストール</a>しておくことができます。</p>
 </div>
+
+https://github.com/user-attachments/assets/8baf5468-5066-42b0-812a-2ea19e907ddd
+
+*90 秒デモ：Claude Code と Codex が 5 本の開発ライン・25 タスクを夜間並列で進めるワークフローの紹介。*
 
 ## CodeDAG を使う理由
 
@@ -266,9 +271,9 @@ cdg plugin install   # 任意・推奨：インストール済みの Claude Code
 
 ## フィードバック
 
-CodeDAG の不具合、機能提案、ドキュメントや codedag.com ウェブサイトに関する問題は、こちらから [Issue を作成](https://github.com/CodedagAI/codedag-home/issues/new/choose)してお知らせください。報告前に[トラブルシューティング](https://codedag.com/ja/docs/troubleshooting/troubleshooting)をご確認いただくことをおすすめします。
+CodeDAG の不具合、機能提案、ドキュメントや codedag.com ウェブサイトに関する問題は、こちらから [Issue を作成](https://github.com/CodedagAI/codedag-home/issues/new/choose)してお知らせください。報告前に[トラブルシューティング](https://codedag.com/ja/docs/troubleshooting/troubleshooting)をご確認いただくことをおすすめします。一般的な質問や意見交換には [GitHub Discussions](https://github.com/CodedagAI/codedag-home/discussions) もご利用いただけます。
 
-Issue は公開されます。API キー、トークン、非公開のコードは貼り付けないでください。ログやワークフローファイルを共有する前に、機密情報が含まれていないか確認してください。公開の場で話しづらい内容やその他のお問い合わせは、hi@codedag.com までメールでご連絡ください。セキュリティ上の脆弱性の報告については [SECURITY.md](./SECURITY.md) をご覧ください。
+Issue やディスカッションは公開されます。API キー、トークン、非公開のコードは貼り付けないでください。ログやワークフローファイルを共有する前に、機密情報が含まれていないか確認してください。公開の場で話しづらい内容やその他のお問い合わせは、hi@codedag.com までメールでご連絡ください。セキュリティ上の脆弱性の報告については [SECURITY.md](./SECURITY.md) をご覧ください。
 
 ## このリポジトリについて
 

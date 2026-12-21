@@ -57,6 +57,7 @@ export function createMetadata(override: Metadata): Metadata {
     },
     twitter: {
       card: 'summary_large_image',
+      ...(siteConfig.xHandle ? { site: siteConfig.xHandle } : {}),
       title: override.title ?? undefined,
       description: override.description ?? undefined,
       images: DEFAULT_SHARE_IMAGE,

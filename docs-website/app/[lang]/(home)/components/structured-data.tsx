@@ -10,7 +10,7 @@ import { getLanguagePrefix } from '@/lib/url';
  * - 操作系统：发布说明 0.1.0 的“平台与安装”和常见问题“支持 Windows 吗？”都写着支持 macOS 和 Linux
  * - 价格：定价页的年付以折合月价显示，并写着每年的总价；这里写各周期实际收取的金额
  *   （月付 $12／月，年付 $96／年）
- * 不写评分、用户数；sameAs 等有了真实的社交账号再加。
+ * 不写评分、用户数；sameAs 只列已核实的官方身份链接。
  */
 export function StructuredData({ lang }: { lang: string }) {
   const { meta } = getHomepageTranslations(lang);
@@ -18,6 +18,7 @@ export function StructuredData({ lang }: { lang: string }) {
   const prefix = getLanguagePrefix(lang);
   const organizationId = `${siteConfig.baseUrl}/#organization`;
   const pricingUrl = `${siteConfig.baseUrl}${prefix}/pricing`;
+  const sameAs = [siteConfig.githubOrgUrl, siteConfig.xUrl].filter(Boolean);
 
   const offer = (name: string, price: number, billingDuration: string) => ({
     '@type': 'Offer',
@@ -42,6 +43,7 @@ export function StructuredData({ lang }: { lang: string }) {
         name: siteConfig.siteName,
         url: siteConfig.baseUrl,
         logo: `${siteConfig.baseUrl}/brand/codedag-mark-light-512.png`,
+        ...(sameAs.length > 0 ? { sameAs } : {}),
       },
       {
         '@type': 'SoftwareApplication',

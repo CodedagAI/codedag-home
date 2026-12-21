@@ -12,12 +12,17 @@
     <a href="https://codedag.com/zh">官网</a> ·
     <a href="https://codedag.com/zh/docs">文档</a> ·
     <a href="https://github.com/CodedagAI/codedag-plugin-marketplace/blob/main/README.zh.md">插件市场</a> ·
+    <a href="https://github.com/CodedagAI/codedag-home/discussions">讨论区</a> ·
     <a href="./README.md">English</a> ·
     简体中文 ·
     <a href="./README.ja.md">日本語</a>
   </p>
   <p>当前处于邀请制内测阶段，欢迎<a href="https://codedag.com/zh/waitlist?source=github-readme">加入 Waitlist</a> 申请邀请，等待期间即可提前<a href="#安装">安装 CLI</a>。</p>
 </div>
+
+https://github.com/user-attachments/assets/03394f2a-3e71-4fb9-8e34-27376820850a
+
+*90 秒演示：CodeDAG 在本地编排 Claude Code 与 Codex 跨夜并行推进 25 项任务并自动合流。*
 
 ## 为什么用 CodeDAG
 
@@ -266,9 +271,9 @@ cdg plugin install   # 可选，推荐：为已安装的 Claude Code / Codex 安
 
 ## 反馈
 
-使用 CodeDAG 遇到问题、有功能建议，或发现文档与 codedag.com 网站的问题，都可以在这里[提交 Issue](https://github.com/CodedagAI/codedag-home/issues/new/choose)。提交前，建议先查阅[故障排除](https://codedag.com/zh/docs/troubleshooting/troubleshooting)。
+使用 CodeDAG 遇到问题、有功能建议，或发现文档与 codedag.com 网站的问题，都可以在这里[提交 Issue](https://github.com/CodedagAI/codedag-home/issues/new/choose)。提交前，建议先查阅[故障排除](https://codedag.com/zh/docs/troubleshooting/troubleshooting)。一般使用问答与开放讨论，也可前往 [GitHub Discussions](https://github.com/CodedagAI/codedag-home/discussions)。
 
-Issue 是公开的。请勿粘贴 API 密钥、令牌或私有代码；分享日志与工作流文件前，先检查是否包含敏感信息。不便公开讨论的问题或其他事务，请发送邮件至 hi@codedag.com。安全漏洞请按 [SECURITY.md](./SECURITY.md) 报告。
+Issue 和讨论区都是公开的。请勿粘贴 API 密钥、令牌或私有代码；分享日志与工作流文件前，先检查是否包含敏感信息。不便公开讨论的问题或其他事务，请发送邮件至 hi@codedag.com。安全漏洞请按 [SECURITY.md](./SECURITY.md) 报告。
 
 ## 关于本仓库
 

@@ -437,8 +437,11 @@ jobs:
           const resultFile = path.join(env.RUNNER_TEMP, 'publish-npm-result', 'publish-npm-result.json');
           const checked = JSON.parse(fs.readFileSync(path.join(workDir, 'checked.json'), 'utf8'));
           fs.mkdirSync(packagesDir, { recursive: true });
-          const READBACK_ATTEMPTS = 30;
+          // 单次 readBack 最长覆盖 10 分钟（与外层 F5 的 readbackMaxMinutes = 10 对齐）：
+          // 循环从 attempt = 1 起先查再 sleep，共 61 次查询、60 次 10 秒间隔 = 600 秒
+          const READBACK_ATTEMPTS = 61;
           const READBACK_INTERVAL_MS = 10000;
+          const MAIN = 'codedag';
           // actions/setup-node 在没有令牌时导出的占位值
           const SETUP_NODE_PLACEHOLDER = 'XXXXX-XXXXX-XXXXX-XXXXX';
           const OIDC_EVIDENCE = /\bverbose oidc Successfully retrieved and set token\b/;
@@ -567,88 +570,341 @@ jobs:
             console.log(`${record.name}@${version}: ${record.integrity}, dist-tags ${JSON.stringify(record.distTags)}`);
           }
 
-          async function publishPackage(item, record) {
-            let document = await registryDocument(item.name);
+          /** 并行等待一批读回任务，按任务声明顺序执行 onFulfilled 并收集首条错误，避免部分失败丢失已完成包的状态 */
+          async function runParallel(tasks) {
+            const settled = await Promise.allSettled(tasks.map((task) => task.run()));
+            let firstError = null;
+            for (let index = 0; index < tasks.length; index += 1) {
+              const task = tasks[index];
+              const outcome = settled[index];
+              if (outcome.status === 'fulfilled') {
+                if (task.onFulfilled) {
+                  try {
+                    task.onFulfilled(outcome.value);
+                  } catch (error) {
+                    if (!firstError) {
+                      firstError = error;
+                    }
+                  }
+                }
+              } else if (!firstError) {
+                firstError = outcome.reason;
+              }
+            }
+            return { firstError };
+          }
+
+          function checkPublishConflict(item, record, document) {
             const existing = document && document.versions && document.versions[version];
             if (existing) {
               const dist = existing.dist || {};
               if (dist.integrity !== item.integrity || (dist.fileCount !== undefined && dist.fileCount !== item.fileCount)) {
+                record.status = 'failed';
                 fail(`${item.name}@${version} is already on the registry with different content.`);
               }
-            } else {
-              npm(record, 'publish --tag next', ['publish', `./${item.asset}`, '--tag', 'next', '--access', 'public']);
-              document = await readBack(
-                item.name,
-                (doc) => doc.versions && doc.versions[version] && doc.versions[version].dist && doc.versions[version].dist.integrity === item.integrity,
-                `${version} with ${item.integrity}`,
+            }
+            const next = (document && document['dist-tags'] && document['dist-tags'].next) || null;
+            if (next && next !== version && compareVersions(next, version) > 0) {
+              record.status = 'failed';
+              fail(`${item.name}: next already points to the higher version ${next}.`);
+            }
+            return existing || null;
+          }
+
+          async function publishGroup(entries, initialDocuments) {
+            const docs = new Map();
+            const toPublish = [];
+            const needNext = [];
+
+            for (const entry of entries) {
+              const { item, record } = entry;
+              const document =
+                initialDocuments && initialDocuments.has(item.name) ? initialDocuments.get(item.name) : await registryDocument(item.name);
+              const existing = checkPublishConflict(item, record, document);
+              docs.set(item.name, document);
+              if (!existing) {
+                toPublish.push(entry);
+              }
+            }
+
+            for (const entry of entries) {
+              if (toPublish.includes(entry)) {
+                continue;
+              }
+              const document = docs.get(entry.item.name);
+              const next = (document['dist-tags'] || {}).next;
+              if (next === version) {
+                settle(entry.record, document);
+              } else {
+                needNext.push(entry);
+              }
+            }
+
+            if (toPublish.length > 0) {
+              for (const { item, record } of toPublish) {
+                record.status = 'failed';
+                npm(record, 'publish --tag next', ['publish', `./${item.asset}`, '--tag', 'next', '--access', 'public']);
+              }
+              const { firstError } = await runParallel(
+                toPublish.map((entry) => ({
+                  run: async () => {
+                    const document = await readBack(
+                      entry.item.name,
+                      (doc) =>
+                        doc.versions &&
+                        doc.versions[version] &&
+                        doc.versions[version].dist &&
+                        doc.versions[version].dist.integrity === entry.item.integrity,
+                      `${version} with ${entry.item.integrity}`,
+                    );
+                    const fileCount = document.versions[version].dist.fileCount;
+                    if (fileCount !== undefined && fileCount !== entry.item.fileCount) {
+                      fail(`${entry.item.name}@${version} has ${fileCount} files on the registry, expected ${entry.item.fileCount}.`);
+                    }
+                    return document;
+                  },
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                    if ((document['dist-tags'] || {}).next === version) {
+                      settle(entry.record, document);
+                    } else {
+                      needNext.push(entry);
+                    }
+                  },
+                })),
               );
-              const fileCount = document.versions[version].dist.fileCount;
-              if (fileCount !== undefined && fileCount !== item.fileCount) {
-                fail(`${item.name}@${version} has ${fileCount} files on the registry, expected ${item.fileCount}.`);
+              if (firstError) {
+                throw firstError;
               }
             }
-            const next = (document['dist-tags'] || {}).next;
-            if (next !== version) {
-              if (next && compareVersions(next, version) > 0) {
-                fail(`${item.name}: next already points to the higher version ${next}.`);
+
+            if (needNext.length > 0) {
+              const orderedNeedNext = entries.filter((entry) => needNext.includes(entry));
+              for (const { item, record } of orderedNeedNext) {
+                const next = ((docs.get(item.name) || {})['dist-tags'] || {}).next;
+                if (next && compareVersions(next, version) > 0) {
+                  record.status = 'failed';
+                  fail(`${item.name}: next already points to the higher version ${next}.`);
+                }
               }
-              npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
-              document = await readBack(item.name, (doc) => (doc['dist-tags'] || {}).next === version, `next -> ${version}`);
+              for (const { item, record } of orderedNeedNext) {
+                record.status = 'failed';
+                npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
+              }
+              const { firstError } = await runParallel(
+                orderedNeedNext.map((entry) => ({
+                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {}).next === version, `next -> ${version}`),
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                    settle(entry.record, document);
+                  },
+                })),
+              );
+              if (firstError) {
+                throw firstError;
+              }
             }
-            settle(record, document);
           }
 
-          async function setTag(item, record, tag) {
-            npm(record, `dist-tag add ${tag}`, ['dist-tag', 'add', `${item.name}@${version}`, tag]);
-            return readBack(item.name, (doc) => (doc['dist-tags'] || {})[tag] === version, `${tag} -> ${version}`);
+          async function runPublish(entries) {
+            // 先按序检查全部目标包在 registry 的现有状态：任一包有内容冲突或 next 更高，立即报错不发任何新包
+            const initialDocs = new Map();
+            for (const { item, record } of entries) {
+              const document = await registryDocument(item.name);
+              checkPublishConflict(item, record, document);
+              initialDocs.set(item.name, document);
+            }
+            const platformEntries = entries.filter(({ item }) => item.name !== MAIN);
+            const mainEntries = entries.filter(({ item }) => item.name === MAIN);
+            // 安全不变量：全部平台包发布、并行读回并确认 next 后，才进入主包发布
+            await publishGroup(platformEntries, initialDocs);
+            if (platformEntries.some(({ record }) => record.status !== 'done')) {
+              fail('Platform packages did not all complete before publishing the main package.');
+            }
+            await publishGroup(mainEntries, null);
           }
 
-          async function distTagPackage(item, record) {
-            let document = await registryDocument(item.name);
-            const published = document && document.versions && document.versions[version];
-            if (!published || (published.dist || {}).integrity !== item.integrity) {
-              fail(`${item.name}@${version} on the registry does not match delivery-manifest.json.`);
-            }
-            let tags = document['dist-tags'] || {};
-            if (channel === 'latest') {
-              // 提升与回退 latest：缺失或更低的 next 先补到该版本，更高的 next 保留
-              if (!tags.next || compareVersions(tags.next, version) < 0) {
-                document = await setTag(item, record, 'next');
-                tags = document['dist-tags'] || {};
+          async function runDistTag(entries) {
+            const docs = new Map();
+            // 前置校验全部目标包：目标版本必须存在且 integrity 匹配，channel=next 时不能低于 latest；任一不符不写任何包
+            for (const { item, record } of entries) {
+              const document = await registryDocument(item.name);
+              const published = document && document.versions && document.versions[version];
+              const dist = (published && published.dist) || {};
+              if (!published || dist.integrity !== item.integrity || (dist.fileCount !== undefined && dist.fileCount !== item.fileCount)) {
+                record.status = 'failed';
+                fail(`${item.name}@${version} on the registry does not match delivery-manifest.json.`);
               }
-              if (tags.latest !== version) {
-                document = await setTag(item, record, 'latest');
-              }
-            } else if (tags.next !== version) {
-              if (tags.latest && compareVersions(version, tags.latest) < 0) {
+              const tags = document['dist-tags'] || {};
+              if (channel === 'next' && tags.next !== version && tags.latest && compareVersions(version, tags.latest) < 0) {
+                record.status = 'failed';
                 fail(`${item.name}: next cannot point below latest (${tags.latest}).`);
               }
-              document = await setTag(item, record, 'next');
+              docs.set(item.name, document);
             }
-            settle(record, document);
+
+            const needBackfillNext = [];
+            for (const entry of entries) {
+              const document = docs.get(entry.item.name);
+              const tags = document['dist-tags'] || {};
+              if (channel === 'latest') {
+                // 提升与回退 latest：缺失或更低的 next 先补到该版本，更高的 next 保留
+                const backfillNext = !tags.next || compareVersions(tags.next, version) < 0;
+                if (!backfillNext && tags.latest === version) {
+                  settle(entry.record, document);
+                } else if (backfillNext) {
+                  needBackfillNext.push(entry);
+                }
+              } else if (tags.next === version) {
+                settle(entry.record, document);
+              }
+            }
+
+            if (needBackfillNext.length > 0) {
+              for (const { item, record } of needBackfillNext) {
+                record.status = 'failed';
+                npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
+              }
+              const { firstError } = await runParallel(
+                needBackfillNext.map((entry) => ({
+                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {}).next === version, `next -> ${version}`),
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                    if ((document['dist-tags'] || {}).latest === version) {
+                      settle(entry.record, document);
+                    }
+                  },
+                })),
+              );
+              if (firstError) {
+                throw firstError;
+              }
+            }
+
+            const needChannel = entries.filter((entry) => {
+              if (entry.record.status === 'done') {
+                return false;
+              }
+              const document = docs.get(entry.item.name);
+              if (((document && document['dist-tags']) || {})[channel] === version) {
+                settle(entry.record, document);
+                return false;
+              }
+              return true;
+            });
+            if (needChannel.length > 0) {
+              for (const { item, record } of needChannel) {
+                record.status = 'failed';
+                npm(record, `dist-tag add ${channel}`, ['dist-tag', 'add', `${item.name}@${version}`, channel]);
+              }
+              const { firstError } = await runParallel(
+                needChannel.map((entry) => ({
+                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {})[channel] === version, `${channel} -> ${version}`),
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                    settle(entry.record, document);
+                  },
+                })),
+              );
+              if (firstError) {
+                throw firstError;
+              }
+            }
           }
 
-          async function verifyDistTag(item, record) {
+          async function runVerifyDistTag(entries) {
             const tag = `verify-${env.DELIVERY_CALL_ID}`;
-            let document = await registryDocument(item.name);
-            if (!document || !document.versions || !document.versions[version]) {
-              fail(`${item.name}@${version} is not on the registry.`);
+            const docs = new Map();
+
+            for (const { item, record } of entries) {
+              const document = await registryDocument(item.name);
+              if (!document || !document.versions || !document.versions[version]) {
+                record.status = 'failed';
+                fail(`${item.name}@${version} is not on the registry.`);
+              }
+              docs.set(item.name, document);
             }
-            const removeTag = async () => {
+
+            const leftovers = entries.filter(({ item }) =>
+              Object.prototype.hasOwnProperty.call((docs.get(item.name) || {})['dist-tags'] || {}, tag),
+            );
+            if (leftovers.length > 0) {
+              for (const { item, record } of leftovers) {
+                record.status = 'failed';
+                npm(record, `dist-tag rm ${tag}`, ['dist-tag', 'rm', item.name, tag]);
+              }
+              const { firstError } = await runParallel(
+                leftovers.map((entry) => ({
+                  run: () =>
+                    readBack(
+                      entry.item.name,
+                      (doc) => !Object.prototype.hasOwnProperty.call(doc['dist-tags'] || {}, tag),
+                      `${tag} removed`,
+                    ),
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                  },
+                })),
+              );
+              if (firstError) {
+                throw firstError;
+              }
+            }
+
+            const beforeByName = new Map();
+            for (const { item } of entries) {
+              const tags = (docs.get(item.name) || {})['dist-tags'] || {};
+              beforeByName.set(item.name, { next: tags.next, latest: tags.latest });
+            }
+
+            for (const { item, record } of entries) {
+              record.status = 'failed';
+              npm(record, `dist-tag add ${tag}`, ['dist-tag', 'add', `${item.name}@${version}`, tag]);
+            }
+            {
+              const { firstError } = await runParallel(
+                entries.map((entry) => ({
+                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {})[tag] === version, `${tag} -> ${version}`),
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                  },
+                })),
+              );
+              if (firstError) {
+                throw firstError;
+              }
+            }
+
+            for (const { item, record } of entries) {
+              record.status = 'failed';
               npm(record, `dist-tag rm ${tag}`, ['dist-tag', 'rm', item.name, tag]);
-              return readBack(item.name, (doc) => !Object.prototype.hasOwnProperty.call(doc['dist-tags'] || {}, tag), `${tag} removed`);
-            };
-            if (Object.prototype.hasOwnProperty.call(document['dist-tags'] || {}, tag)) {
-              document = await removeTag();
             }
-            const before = document['dist-tags'] || {};
-            await setTag(item, record, tag);
-            document = await removeTag();
-            const after = document['dist-tags'] || {};
-            if (after.next !== before.next || after.latest !== before.latest) {
-              fail(`${item.name}: next or latest changed during the dist-tag verification.`);
+            {
+              const { firstError } = await runParallel(
+                entries.map((entry) => ({
+                  run: async () => {
+                    const document = await readBack(
+                      entry.item.name,
+                      (doc) => !Object.prototype.hasOwnProperty.call(doc['dist-tags'] || {}, tag),
+                      `${tag} removed`,
+                    );
+                    const before = beforeByName.get(entry.item.name);
+                    const after = document['dist-tags'] || {};
+                    if (after.next !== before.next || after.latest !== before.latest) {
+                      fail(`${entry.item.name}: next or latest changed during the dist-tag verification.`);
+                    }
+                    return document;
+                  },
+                  onFulfilled: (document) => {
+                    docs.set(entry.item.name, document);
+                    settle(entry.record, document);
+                  },
+                })),
+              );
+              if (firstError) {
+                throw firstError;
+              }
             }
-            settle(record, document);
           }
 
           function writeResult(outcome, error) {
@@ -691,16 +947,13 @@ jobs:
                 fail('verify-dist-tag needs OIDC (id-token: write), which is not available in this job.');
               }
             }
-            for (const [index, item] of checked.packages.entries()) {
-              const record = packages[index];
-              record.status = 'failed';
-              if (action === 'publish') {
-                await publishPackage(item, record);
-              } else if (action === 'dist-tag') {
-                await distTagPackage(item, record);
-              } else {
-                await verifyDistTag(item, record);
-              }
+            const entries = checked.packages.map((item, index) => ({ item, record: packages[index] }));
+            if (action === 'publish') {
+              await runPublish(entries);
+            } else if (action === 'dist-tag') {
+              await runDistTag(entries);
+            } else {
+              await runVerifyDistTag(entries);
             }
             writeResult('success');
           })().catch((error) => {

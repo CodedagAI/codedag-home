@@ -56,6 +56,8 @@ export interface FooterTranslations {
   // Contact links
   getHelp: string;
   issues: string;
+  discussions: string;
+  x: string;
   // Copyright: the text after the owner's name, including its leading punctuation or space
   allRightsReserved: string;
 }
@@ -111,6 +113,8 @@ const translations: Record<SupportedLocale, Translations> = {
       refundPolicy: 'Refund Policy',
       getHelp: 'Get help',
       issues: 'Report an issue',
+      discussions: 'Discussions',
+      x: 'X',
       allRightsReserved: '. All rights reserved.',
     },
   },
@@ -157,6 +161,8 @@ const translations: Record<SupportedLocale, Translations> = {
       refundPolicy: '退款政策',
       getHelp: '获取帮助',
       issues: '反馈问题',
+      discussions: '讨论区',
+      x: 'X',
       allRightsReserved: ' 保留所有权利',
     },
   },
@@ -203,6 +209,8 @@ const translations: Record<SupportedLocale, Translations> = {
       refundPolicy: '返金ポリシー',
       getHelp: 'サポートを受ける',
       issues: '問題を報告',
+      discussions: 'ディスカッション',
+      x: 'X',
       allRightsReserved: '. All rights reserved.',
     },
   },

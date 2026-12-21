@@ -33,9 +33,25 @@ export const siteConfig = {
   languages: ['en', 'zh', 'ja'] as const,
 
   /**
+   * Official GitHub organization URL
+   */
+  githubOrgUrl: 'https://github.com/CodedagAI',
+
+  /**
    * GitHub repository URL
    */
   githubUrl: 'https://github.com/CodedagAI/codedag-home',
+
+  /**
+   * GitHub Discussions URL
+   */
+  discussionsUrl: 'https://github.com/CodedagAI/codedag-home/discussions',
+
+  /**
+   * Official X (Twitter) profile URL and handle
+   */
+  xUrl: 'https://x.com/CodedagAI',
+  xHandle: '@CodedagAI',
 
   /**
    * Domain of the public contact addresses (hi@, legal@, privacy@). Pages never
