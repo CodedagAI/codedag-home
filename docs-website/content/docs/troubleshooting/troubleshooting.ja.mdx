@@ -400,7 +400,7 @@ CodeDAG を依存関係として特定のプロジェクトにインストール
 
 **Claude Code のバージョンが古い。** CodeDAG がサポートする Claude Code の最低バージョンは 2.1.196 です。このコンピューターに Claude Code がインストールされていることを検出すると、`cdg init{:sh}` はそのバージョンを確認します。バージョンが古すぎる場合や、バージョン番号を取得できない場合は警告を出しますが、初期化は通常どおり完了します。この警告を無視すると、問題はタスクの実行時に表面化します。タスクは `on-hold` で止まり、理由は `agent-version-unsupported` で、ログには `Claude CLI <バージョン> is unsupported for reliable lifecycle detection.` と表示されます。`claude update{:sh}` でアップグレードしてから、`cdg task recover{:sh}` を実行します。復旧のときにもバージョンがサポートされていないと表示される場合は、現在のターミナルの `claude` がまだ古いバージョンのままです。
 
-**Claude Code のバージョンが検証済みの範囲より新しい。** CodeDAG は Claude Code 2.1.292 まで検証済みで、それより新しいバージョンでも通常は問題なく動作します。まれに、タスクが完了したかどうかを CodeDAG が判定できず、タスクが `agent-lifecycle-state-unavailable` で止まることがあります。このとき、ログには、バージョンが検証済みの範囲より新しいことが示されます。作業はたいてい完了していて、失われてはいません。[エージェントセッションの問題](#hold-agent-session)にある、この理由の対処方法に沿って対処してください。Claude Code のバージョンを固定するか元に戻す、または CodeDAG をアップグレードする方法もあります。
+**Claude Code のバージョンが検証済みの範囲より新しい。** 使用中の CodeDAG バージョンで検証済みの範囲より新しい Claude Code でも、通常は問題なく動作します。まれに、タスクが完了したかどうかを CodeDAG が判定できず、タスクが `agent-lifecycle-state-unavailable` で止まることがあります。このとき、ログには、バージョンが検証済みの範囲より新しいことが示されます。作業はたいてい完了していて、失われてはいません。[エージェントセッションの問題](#hold-agent-session)にある、この理由の対処方法に沿って対処してください。使用中の CodeDAG バージョンのリリースノートに記載されている検証済みバージョンに Claude Code を固定または元に戻すか、CodeDAG をアップグレードする方法もあります。
 
 **CodeDAG Guide プラグインがより新しい CLI を必要とする。** `cdg init{:sh}` または `cdg dag submit{:sh}` で `Warning: The CodeDAG plugin for` と表示され、そのあとに必要な CLI のバージョンが示された場合は、この節のアップグレード方法で CLI を更新します。警告が出ても初期化や投入は止まりませんが、古い CLI では使えないコマンド、引数、オプションを、エージェントが使う可能性があります。プラグインと CLI のバージョン番号が一致している必要はありません。詳しいルールは[バージョンの互換性](/ja/docs/reference/cli/plugin#compatibility)を参照してください。
 

@@ -1,0 +1,22 @@
+---
+title: 0.1.2
+description: December 20, 2026
+icon: Tag
+---
+
+For upgrade steps, see [Upgrade](/docs/get-started/installation#upgrade). If you have the CodeDAG Guide plugin installed, we recommend running `cdg plugin update{:sh}` after upgrading the CLI.
+
+## Improvements
+
+- **Tasks awaiting review switch back to `working` when you continue in their session:** For a task stopped at `done` awaiting review, sending a new message in `cdg task view{:sh}` moves it back to `working` and returns it to `done` once that turn finishes; in isolated-branches mode, an auto-accept task waiting at `done` because it left no changes is auto-accepted once that turn finishes with changes and you've left the session with Ctrl+C. See [What happens to the task after you enter](/docs/reference/cli/control#view-and-task-state).
+
+## Fixes
+
+- **Compatibility with newer Claude Code versions (verified up to 2.1.353):** Fixed tasks stalling on trust prompts or dialogs at startup on newer Claude Code versions, as well as cases where task completion wasn't detected or API errors failed to move a task to `on-hold`. See [Version problems](/docs/troubleshooting/troubleshooting#versions).
+- **Fixed some on-hold Codex tasks repeatedly returning to `on-hold` after recovery:** For a Codex task stopped at `on-hold` due to an API error (`agent-api-error`) or an unexpectedly interrupted turn (`agent-lifecycle-state-unavailable`), running `cdg task recover{:sh}` or `cdg dag recover{:sh}` now resumes work in the original session instead of repeatedly returning the task to `on-hold`. See [Agent session problems](/docs/troubleshooting/troubleshooting#hold-agent-session).
+- **Fixed losing track of Codex sessions with compressed logs or when recovering across midnight:** CodeDAG can now read Codex's compressed `.jsonl.zst` session logs, and no longer fails to find the previous day's log when a task rolls back a conversation in Codex and is killed and recovered after midnight—preventing recovery failures that left the task stuck at `killed` or unable to be opened with `cdg task view{:sh}`.
+- **Fixed Codex tasks being marked complete prematurely due to unrelated subagent sessions:** When checking whether subagents have finished, CodeDAG no longer mistakes records from other sessions for the task's own subagents, preventing the task from being marked complete while a subagent is still running; if ownership still can't be confirmed, the task moves to `on-hold` with a diagnostic reason. See [Agent session problems](/docs/troubleshooting/troubleshooting#hold-agent-session).
+
+## Feedback
+
+If you run into a problem or have a suggestion while using 0.1.2, email us at <Email user="hi" /> or open an issue on [GitHub](https://github.com/CodedagAI/codedag-home/issues). Before you report a problem, try looking it up by symptom in [Troubleshooting](/docs/troubleshooting/troubleshooting). For what information to include when you ask for help, see [Collect information to get help](/docs/troubleshooting/troubleshooting#get-help).

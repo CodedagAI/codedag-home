@@ -92,9 +92,11 @@ The task must already have started running. A task that hasn't started has no se
 
 ### What happens to the task after you enter [#view-and-task-state]
 
-Entering a session doesn't make the agent do anything. A killed, paused, or on-hold task stays as it is until you send a message, and if you exit without saying anything, it's still in the same state.
+Entering a session doesn't make the agent do anything; if you leave without sending a message, the task stays in the same state.
 
-Once you send a message, the task is treated as running: when the agent stops, the task counts as done, even if all you did was ask it a question. Still, as long as you stay attached to the session, the task doesn't end and auto-accept waits until you exit, so sending another message after the agent stops still works. If you want it to finish the original task, explicitly tell it before you exit to keep working on the original task and not stop until everything is done. A paused task is the exception: when the agent stops, the task goes back to `paused`, and you run `unpause` when you want it to continue.
+Once you send a message, the task is treated as running: when the agent stops, the task counts as done, even if all you did was ask a question. If you want an interrupted or on-hold task to finish its original work, explicitly tell it before you leave to keep working on the original task and not stop until everything is done.
+
+Still, as long as you haven't left the session with Ctrl+C, auto-accept won't trigger early, so sending another message after the agent stops still works; auto-accept runs only after the turn finishes and you've left the session with Ctrl+C. This also applies in isolated-branches mode to an auto-accept task waiting at `done` because it left no changes: once you have it produce changes in the session, the turn finishes, and you've left with Ctrl+C, it's auto-accepted instead of staying at `done`. A paused task is the exception: once the agent stops and you've left the session, it goes back to `paused`, and you run `unpause` when you want it to continue.
 
 Two kinds of hold aren't released even if you have the agent carry on in the session. For these, you still need to run `cdg task recover{:sh}` after dealing with the cause. In the first, CodeDAG can't tell from the session's records how far the agent has gotten, for example because it can't read the records or the Claude Code version is too old. In the second, a change request you made with `request-changes` or `rework` didn't reach the agent. That request has to be delivered again by `recover`, and a message you send in the session can't take its place.
 

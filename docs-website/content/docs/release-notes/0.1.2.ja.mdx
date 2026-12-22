@@ -1,0 +1,22 @@
+---
+title: 0.1.2
+description: 2026年12月20日
+icon: Tag
+---
+
+アップグレード手順は[アップグレード](/ja/docs/get-started/installation#upgrade)を参照してください。CodeDAG Guide プラグインをインストールしている場合は、CLI をアップグレードしたあとに `cdg plugin update{:sh}` を実行することをおすすめします。
+
+## 改善
+
+- **レビュー待ちのタスクでセッションの会話を続けたときに実行中へ戻すように改善：** `done` でレビュー待ちになっているタスクに対して、`cdg task view{:sh}` から新しいメッセージを送ると `working` に戻り、そのターンが終わると再び `done` に戻るようになりました。分離ブランチモードで変更なしのため `done` に止まっていた自動承認タスクは、セッション内で変更を加えさせ、そのターンが完了して Ctrl+C でセッションから抜けると自動承認されます。詳しくは[セッションに入ったあとのタスクの状態](/ja/docs/reference/cli/control#view-and-task-state)を参照してください。
+
+## 修正
+
+- **新しいバージョンの Claude Code への対応（2.1.353 まで検証済み）：** 新しいバージョンの Claude Code で、タスク起動時に信頼確認やダイアログで止まる問題と、一部のセッションでタスクの完了を検知できない、または API エラー時に `on-hold` に移らない問題を修正しました。詳しくは[バージョンに関する問題](/ja/docs/troubleshooting/troubleshooting#versions)を参照してください。
+- **一部の保留中の Codex タスクが復旧後に繰り返し `on-hold` に戻る問題を修正：** API エラー（`agent-api-error`）や現在のターンの予期しない中断（`agent-lifecycle-state-unavailable`）によって `on-hold` で止まった Codex タスクについて、`cdg task recover{:sh}` または `cdg dag recover{:sh}` を実行したときに元のセッションで作業を続けられるようになり、繰り返し `on-hold` に戻らなくなりました。詳しくは[エージェントセッションの問題](/ja/docs/troubleshooting/troubleshooting#hold-agent-session)を参照してください。
+- **圧縮された Codex セッション記録や日付をまたぐ復旧で追跡できなくなる問題を修正：** Codex が圧縮した `.jsonl.zst` 形式のセッション記録を読み込めるようにし、Codex 内で会話を巻き戻したあとに日付をまたいで強制停止・復旧した際、前日の記録が見つからず復旧に失敗して `killed` のままになったり `cdg task view{:sh}` で開けなくなったりする問題を修正しました。
+- **無関係なサブエージェントのセッション記録で Codex タスクの完了を誤判定する問題を修正：** サブエージェントの終了を判定するときに他のセッションの記録を取り違えないようにし、サブエージェントがまだ終わっていないのにタスクを完了と誤判定するのを防ぎました。どのタスクに属するか確認できない場合は、タスクを `on-hold` にして診断理由を表示します。詳しくは[エージェントセッションの問題](/ja/docs/troubleshooting/troubleshooting#hold-agent-session)を参照してください。
+
+## フィードバック
+
+0.1.2 を使っていて問題が起きた場合や、改善の提案がある場合は、メールで <Email user="hi" /> までお知らせいただくか、[GitHub Issues](https://github.com/CodedagAI/codedag-home/issues) に投稿してください。問題を報告する前に、まず[トラブルシューティング](/ja/docs/troubleshooting/troubleshooting)で症状から調べてみてください。サポートを求めるときに添える情報は、[サポートを受けるための情報を集める](/ja/docs/troubleshooting/troubleshooting#get-help)を参照してください。

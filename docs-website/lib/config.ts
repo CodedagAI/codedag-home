@@ -65,7 +65,7 @@ export const siteConfig = {
    * matching docs/get-started/installation and docs/release-notes.
    */
   cliRelease: {
-    releaseNotesPath: '/docs/release-notes/0.1.1',
+    releaseNotesPath: '/docs/release-notes/0.1.2',
     installCommands: {
       homebrew: 'brew install codedagai/tap/codedag',
       npm: 'npm install -g codedag',

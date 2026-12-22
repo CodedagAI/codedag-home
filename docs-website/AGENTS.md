@@ -34,6 +34,7 @@ pnpm clean            # 清除 .next/ 与 .source/
 |------|------|
 | `next.config.ts` | Next.js 配置（MDX 集成、重写、重定向等） |
 | `source.config.ts` | FumaDocs 内容源配置（docs、blog、policies 集合，Shiki 主题、rehype 插件等） |
+| `app/sitemap.ts` | 构建期自动生成 `sitemap.xml`：遍历三语 `docs` 集合（含 `release-notes/`）并按 Git 提交时间写 `<lastmod>`；启用 `content/blog` 或新增非 `/docs/` 独立静态页时需同步在此补充 |
 | `proxy.ts` | i18n 路由代理（Next.js 16 替代 middleware.ts） |
 | `app/global.css` | 全局样式（Tailwind v4 + FumaDocs UI） |
 | `app/home.css` | 首页与定价页的样式：页面文字色、随主题变化的“舞台”及其中各个画面的动画；首页用到的颜色都定义成这里的变量，浅色与深色主题各一套；由 `global.css` 引入 |

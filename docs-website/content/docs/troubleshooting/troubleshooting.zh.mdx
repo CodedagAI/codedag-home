@@ -400,7 +400,7 @@ CodeDAG 作为依赖装在某个项目里时（用 npm 安装时没有加 `-g`�
 
 **Claude Code 版本过低。** CodeDAG 支持的 Claude Code 最低版本是 2.1.196。检测到本机装有 Claude Code 时，`cdg init{:sh}` 会核对版本，版本过低或取不到版本号时给出警告，初始化照常完成。忽略这个警告的话，问题会在任务执行时暴露：任务停在 `on-hold`，原因为 `agent-version-unsupported`，日志里有 `Claude CLI <版本> is unsupported for reliable lifecycle detection.`。用 `claude update{:sh}` 升级，再执行 `cdg task recover{:sh}`；如果恢复时仍提示版本不受支持，说明当前终端里的 `claude` 还是旧版本。
 
-**Claude Code 版本高于已验证的范围。** CodeDAG 已验证到 Claude Code 2.1.292，更新的版本通常也能正常工作。个别情况下 CodeDAG 无法判断任务是否已经完成，任务会停在 `agent-lifecycle-state-unavailable`，日志说明版本高于已验证的范围，工作多半已经完成、并没有丢失，按 [Agent 会话问题](#hold-agent-session)里这个原因的做法处理。也可以固定或回退 Claude Code 的版本，或者升级 CodeDAG。
+**Claude Code 版本高于已验证的范围。** 高于当前版本 CodeDAG 已验证范围的 Claude Code 通常也能正常工作。个别情况下 CodeDAG 无法判断任务是否已经完成，任务会停在 `agent-lifecycle-state-unavailable`，日志说明版本高于已验证的范围，工作多半已经完成、并没有丢失，按 [Agent 会话问题](#hold-agent-session)里这个原因的做法处理。也可以将 Claude Code 固定或回退到对应版本发布说明中列出的已验证版本，或者升级 CodeDAG。
 
 **CodeDAG Guide 插件要求更高版本的 CLI。** `cdg init{:sh}` 或 `cdg dag submit{:sh}` 提示 `Warning: The CodeDAG plugin for`，后面说明所需的 CLI 版本时，按本节的升级方法更新 CLI。警告不阻止初始化或提交，但 Agent 可能会用到旧 CLI 不支持的命令或参数。插件与 CLI 的版本号不必相同，具体规则见[版本兼容](/zh/docs/reference/cli/plugin#compatibility)。
 

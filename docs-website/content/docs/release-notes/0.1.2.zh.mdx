@@ -1,0 +1,22 @@
+---
+title: 0.1.2
+description: 2026 年 12 月 20 日
+icon: Tag
+---
+
+升级步骤见[升级](/zh/docs/get-started/installation#upgrade)；如已安装 CodeDAG Guide 插件，升级 CLI 后建议运行 `cdg plugin update{:sh}`。
+
+## 改进
+
+- **待审任务在会话中继续修改时同步切回执行中：** 对停在 `done` 等待审核的任务，在 `cdg task view{:sh}` 中发出新消息后，任务会切回 `working`，做完这一轮再回到 `done`；隔离分支模式下原本因没有留下改动而停在 `done` 的自动接受任务，在会话里让它补出改动，这一轮完成且你按 Ctrl+C 离开会话后会转为自动接受，详见[进入之后，任务状态怎样变化](/zh/docs/reference/cli/control#view-and-task-state)。
+
+## 修复
+
+- **兼容新版 Claude Code（已验证至 2.1.353）：** 修复在新版 Claude Code 上启动任务时卡在信任确认或选择框界面的问题，以及部分会话中无法识别任务已完成或遇到 API 报错时未能转入 `on-hold` 的问题，详见[版本相关](/zh/docs/troubleshooting/troubleshooting#versions)。
+- **修复部分 Codex 搁置任务恢复后反复停回 `on-hold` 的问题：** 因 API 错误（`agent-api-error`）或当前一轮被意外中断（`agent-lifecycle-state-unavailable`）而停在 `on-hold` 的 Codex 任务，执行 `cdg task recover{:sh}` 或 `cdg dag recover{:sh}` 时现在能让原会话继续执行，不再反复停回 `on-hold`，详见[Agent 会话问题](/zh/docs/troubleshooting/troubleshooting#hold-agent-session)。
+- **修复 Codex 会话记录被压缩或跨午夜恢复时无法追踪的问题：** 现可读取 Codex 压缩后的 `.jsonl.zst` 会话记录，并修复在 Codex 中回退对话后跨午夜中断并恢复时，因找不到前一天记录而恢复失败、仍停在 `killed` 或无法用 `cdg task view{:sh}` 打开的问题。
+- **修复 Codex 任务受无关子 Agent 会话干扰而误判完成的问题：** 判断子 Agent 是否结束时不再误认其他会话的记录，避免在子 Agent 尚未结束时提前判定任务完成；无法确认归属时任务会转入 `on-hold` 并输出诊断原因，详见[Agent 会话问题](/zh/docs/troubleshooting/troubleshooting#hold-agent-session)。
+
+## 反馈
+
+使用 0.1.2 时遇到问题或有改进建议，可以写信到 <Email user="hi" />，或者提交到 [GitHub Issues](https://github.com/CodedagAI/codedag-home/issues)。报告问题之前，可以先在[故障排除](/zh/docs/troubleshooting/troubleshooting)里按症状排查，求助时需要附上哪些信息见[收集信息以便求助](/zh/docs/troubleshooting/troubleshooting#get-help)。
