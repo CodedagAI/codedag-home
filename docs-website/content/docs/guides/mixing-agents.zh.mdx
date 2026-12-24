@@ -160,7 +160,7 @@ tasks:
 
 在隔离分支模式下，并行的几路都修改了代码时，它们的改动合到一起可能发生冲突，CodeDAG 会另开一个 Agent 会话来解决（见[汇聚节点的合并与冲突](/zh/docs/concepts/workspaces-and-branches#merge-and-conflicts)）。不写 `mergeConflictAgent` 时，由哪一家来解决取决于冲突发生在哪里：
 
-- **汇聚任务开始前合并上游结果时**，由这个汇聚任务自己的 Agent 用它的 `model` 解决。比如一个 Codex 任务依赖一个 Claude Code 任务和一个 Codex 任务，两路的冲突就由 Codex 来解决。
+- **汇聚任务开始前合并上游结果时**，由这个汇聚任务自己的 Agent 用它的 `model` 和 `effort` 解决。比如一个 Codex 任务依赖一个 Claude Code 任务和一个 Codex 任务，两路的冲突就由 Codex 来解决。
 - **全部任务结束、结果合并到集成分支时**，由项目的默认 Agent 解决，取的是提交这个工作流时生效的那一个。
 
 所以在混用的工作流里，冲突可能由不同的 Agent 解决，而且未必是你想交给的那一家。想把所有合并冲突固定交给一家，就在工作流文件顶层写上 `mergeConflictAgent`：
@@ -170,7 +170,7 @@ mergeConflictAgent:    # 所有合并冲突都交给 Codex
   agent: codex
 ```
 
-写了之后，两处冲突都由它解决，`model` 也用它的，不沿用任务的。`mode` 不必写：冲突会话不沿用任务的 `mode`，没写时一律按完全授权运行，本来就不会停下等人；它没有应答审批的入口，写成会请你批准的档位，反倒会让它停在审批上。字段的完整说明见 [`mergeConflictAgent`](/zh/docs/reference/workflow-file#merge-conflict-agent)。
+写了之后，两处冲突都由它解决，`model` 和 `effort` 也用它的，不沿用任务的。`mode` 不必写：冲突会话不沿用任务的 `mode`，没写时一律按完全授权运行，本来就不会停下等人；它没有应答审批的入口，写成会请你批准的档位，反倒会让它停在审批上。字段的完整说明见 [`mergeConflictAgent`](/zh/docs/reference/workflow-file#merge-conflict-agent)。
 
 ## 两家的用量限额互不影响 [#usage-limits]
 

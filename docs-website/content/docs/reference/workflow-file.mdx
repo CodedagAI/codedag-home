@@ -190,15 +190,16 @@ excludeWorkspaces:
 | `agent` | Yes | `claude` or `codex`; must be an agent the project allows | — |
 | `mode` | No | Same syntax as a task's `mode`, checked against the chosen `agent`; see [Permission mode syntax](#mode-syntax) | `yolo` |
 | `model` | No | A model name that the chosen agent supports | The default model configured in the agent itself |
+| `effort` | No | A reasoning effort level that the chosen agent supports; for syntax and how it's passed, see task-level [`effort`](#tasks-effort) | The default reasoning effort from the agent's own configuration or the model |
 
 When `mergeConflictAgent` is omitted, each of the two places has its own default:
 
 | Where the conflict occurs | Who resolves it when `mergeConflictAgent` is omitted |
 |---|---|
-| Merging upstream results before a downstream task starts | The downstream task's own `agent` and `model` |
-| Merging into the integration branch after all tasks finish | The project's default agent, as determined when the workflow was submitted |
+| Merging upstream results before a downstream task starts | The downstream task's own `agent`, `model`, and `effort` |
+| Merging into the integration branch after all tasks finish | The project's default agent as determined when the workflow was submitted (using that agent's own default model and reasoning effort) |
 
-When it's set, both places use the `agent`, `mode`, and `model` in the object. If the object omits `model`, the downstream task's `model` isn't used in its place.
+When it's set, both places use the `agent`, `mode`, `model`, and `effort` in the object. If the object omits `model` or `effort`, the downstream task's values aren't used in their place; the chosen agent uses its own defaults instead.
 
 There's no way to respond to an approval request in a conflict session, so the session doesn't follow the task's `mode`. When `mergeConflictAgent` has no `mode`, including when the whole field is omitted, the session always runs with `yolo` and can finish the merge unattended. Set `mode` only to switch to a different access level. If you switch to a level that stops to request approval, the session stalls as soon as an approval request comes up, and the merge can't go any further.
 
@@ -206,6 +207,7 @@ There's no way to respond to an approval request in a conflict session, so the s
 mergeConflictAgent:        # Hand every merge conflict to Claude Code
   agent: claude
   model: opus
+  effort: high
 ```
 
 ### metadata [#metadata]

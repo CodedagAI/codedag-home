@@ -160,7 +160,7 @@ By default, a project can use both agents. An agent that you installed only afte
 
 In isolated-branches mode, if several parallel paths have all changed code, their changes can conflict when they're merged, and CodeDAG starts a separate agent session to resolve the conflict (see [Merges and conflicts at join nodes](/docs/concepts/workspaces-and-branches#merge-and-conflicts)). When you don't set `mergeConflictAgent`, which agent resolves a conflict depends on where it occurs:
 
-- **When upstream results are merged before a join task starts**, the join task's own agent resolves the conflict, using the task's `model`. For example, if a Codex task depends on one Claude Code task and one Codex task, Codex resolves the conflict between the two paths.
+- **When upstream results are merged before a join task starts**, the join task's own agent resolves the conflict, using the task's `model` and `effort`. For example, if a Codex task depends on one Claude Code task and one Codex task, Codex resolves the conflict between the two paths.
 - **When all tasks have finished and the results are merged into the integration branch**, the project's default agent resolves the conflict. That's the default agent in effect when the workflow was submitted.
 
 So in a workflow that mixes agents, different agents may end up resolving conflicts, and not necessarily the one you'd want. To send every merge conflict to one agent, set `mergeConflictAgent` at the top level of the workflow file:
@@ -170,7 +170,7 @@ mergeConflictAgent:    # Hand every merge conflict to Codex
   agent: codex
 ```
 
-With this set, that agent resolves conflicts in both places, and the `model` comes from `mergeConflictAgent` too, not from the task. You don't need to set `mode`. The conflict session doesn't follow the task's `mode`, and when `mode` is omitted it always runs with full access, so it never stops to wait for a person anyway. There's no way to respond to an approval request in that session, so setting a level that asks for your approval would only leave it stuck on an approval. For the full description of the field, see [`mergeConflictAgent`](/docs/reference/workflow-file#merge-conflict-agent).
+With this set, that agent resolves conflicts in both places, and `model` and `effort` come from `mergeConflictAgent` too, not from the task. You don't need to set `mode`. The conflict session doesn't follow the task's `mode`, and when `mode` is omitted it always runs with full access, so it never stops to wait for a person anyway. There's no way to respond to an approval request in that session, so setting a level that asks for your approval would only leave it stuck on an approval. For the full description of the field, see [`mergeConflictAgent`](/docs/reference/workflow-file#merge-conflict-agent).
 
 ## The two usage limits are independent [#usage-limits]
 

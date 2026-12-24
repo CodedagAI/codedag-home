@@ -190,15 +190,16 @@ excludeWorkspaces:
 | `agent` | 是 | `claude` 或 `codex`，必须是项目允许使用的 Agent | — |
 | `mode` | 否 | 与任务 `mode` 相同的写法，按所选 `agent` 检查，见[权限模式语法](#mode-syntax) | `yolo` |
 | `model` | 否 | 所选 Agent 支持的模型名 | Agent 自身配置的默认模型 |
+| `effort` | 否 | 所选 Agent 支持的推理力度，写法与传递方式见任务级 [`effort`](#tasks-effort) | Agent 自身配置或模型的默认推理力度 |
 
 不写 `mergeConflictAgent` 时，两个位置各有各的默认选择：
 
 | 冲突发生在 | 不写 `mergeConflictAgent` 时由谁解决 |
 |---|---|
-| 下游任务开始前合并上游结果 | 这个下游任务自己的 `agent` 和 `model` |
-| 全部任务结束后合并到集成分支 | 提交工作流时确定的项目默认 Agent |
+| 下游任务开始前合并上游结果 | 这个下游任务自己的 `agent`、`model` 和 `effort` |
+| 全部任务结束后合并到集成分支 | 提交工作流时确定的项目默认 Agent（模型和推理力度使用该 Agent 自身的默认设置） |
 
-写了之后，两个位置统一使用对象中的 `agent`、`mode` 和 `model`，其中省略的 `model` 不会沿用下游任务的 `model`。
+写了之后，两个位置统一使用对象中的 `agent`、`mode`、`model` 和 `effort`，其中省略的 `model` 和 `effort` 不会沿用下游任务的设置，而是使用所选 Agent 自身的默认设置。
 
 冲突会话没有应答审批的入口，所以它不沿用任务的 `mode`：`mergeConflictAgent` 里没有写 `mode` 时，包括整个字段都没写时，它一律以 `yolo` 运行，无人值守也能把合并做完。写 `mode` 只用于改用其他权限档；改用会停下来请求批准的档位时，会话一弹出审批就会停住，合并进行不下去。
 
@@ -206,6 +207,7 @@ excludeWorkspaces:
 mergeConflictAgent:        # 所有合并冲突都交给 Claude Code 解决
   agent: claude
   model: opus
+  effort: high
 ```
 
 ### metadata [#metadata]

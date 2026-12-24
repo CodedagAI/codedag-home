@@ -146,15 +146,17 @@ jobs:
             return accept ? Buffer.from(await response.arrayBuffer()) : response.json();
           }
 
-          async function registryDocument(name) {
-            const response = await fetch(`${registry}${name.replace('/', '%2f')}`, {
+          const encodePackageName = (name) => name.replace('/', '%2f');
+
+          async function registryVersion(name, ver = version) {
+            const response = await fetch(`${registry}${encodePackageName(name)}/${encodeURIComponent(ver)}`, {
               headers: { accept: 'application/json', 'cache-control': 'no-cache' },
             });
             if (response.status === 404) {
               return null;
             }
             if (!response.ok) {
-              fail(`Reading ${name} from the registry returned HTTP ${response.status}.`);
+              fail(`Reading ${name}@${ver} from the registry returned HTTP ${response.status}.`);
             }
             return response.json();
           }
@@ -304,17 +306,20 @@ jobs:
               }
             } else {
               for (const entry of ordered) {
-                const document = await registryDocument(entry.name);
-                const published = document && document.versions && document.versions[version];
+                const published = await registryVersion(entry.name, version);
                 if (!published) {
                   fail(`${entry.name}@${version} is not on the registry.`);
                 }
                 const dist = published.dist || {};
-                if (dist.integrity !== entry.integrity || (dist.fileCount !== undefined && dist.fileCount !== entry.fileCount)) {
-                  fail(`${entry.name}@${version} on the registry does not match delivery-manifest.json.`);
+                if (dist.integrity !== entry.integrity || dist.fileCount !== entry.fileCount) {
+                  fail(
+                    `${entry.name}@${version} on the registry does not match delivery-manifest.json ` +
+                      `(integrity ${dist.integrity ?? 'missing'}, fileCount ${dist.fileCount ?? 'missing'}; ` +
+                      `expected ${entry.integrity}, ${entry.fileCount}).`,
+                  );
                 }
                 checked.push({ name: entry.name, asset: entry.asset, sha256: entry.sha256, integrity: entry.integrity, fileCount: entry.fileCount });
-                console.log(`Checked ${entry.name}@${version} on the registry: ${entry.integrity}`);
+                console.log(`Checked ${entry.name}@${version} on the registry: ${entry.integrity} (${entry.fileCount} files)`);
               }
             }
 
@@ -425,7 +430,7 @@ jobs:
           node - <<'EOF'
           const fs = require('fs');
           const path = require('path');
-          const { spawnSync } = require('child_process');
+          const { spawn } = require('child_process');
 
           const env = process.env;
           const version = env.DELIVERY_VERSION;
@@ -438,9 +443,10 @@ jobs:
           const checked = JSON.parse(fs.readFileSync(path.join(workDir, 'checked.json'), 'utf8'));
           fs.mkdirSync(packagesDir, { recursive: true });
           // 单次 readBack 最长覆盖 10 分钟（与外层 F5 的 readbackMaxMinutes = 10 对齐）：
-          // 循环从 attempt = 1 起先查再 sleep，共 61 次查询、60 次 10 秒间隔 = 600 秒
-          const READBACK_ATTEMPTS = 61;
-          const READBACK_INTERVAL_MS = 10000;
+          // 循环从 attempt = 1 起先查再 sleep，共 121 次查询、120 次 5 秒间隔 = 600 秒
+          const READBACK_ATTEMPTS = 121;
+          const READBACK_INTERVAL_MS = 5000;
+          const PUBLISH_TAG_OBSERVE_ATTEMPTS = 2;
           const MAIN = 'codedag';
           // actions/setup-node 在没有令牌时导出的占位值
           const SETUP_NODE_PLACEHOLDER = 'XXXXX-XXXXX-XXXXX-XXXXX';
@@ -452,7 +458,9 @@ jobs:
             oidcAvailable: Boolean(env.ACTIONS_ID_TOKEN_REQUEST_URL && env.ACTIONS_ID_TOKEN_REQUEST_TOKEN),
             actualMethod: 'undetermined',
           };
+          let writeSeq = 0;
           const writes = [];
+          const versionMetaByName = new Map();
           const packages = checked.packages.map((item) => ({
             name: item.name,
             version,
@@ -467,6 +475,8 @@ jobs:
             throw new Error(message);
           };
           const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+          const encodePackageName = (name) => name.replace('/', '%2f');
+          const isValidTagMap = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
           function parseVersion(value) {
             const match = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);
@@ -508,25 +518,135 @@ jobs:
             return 0;
           }
 
-          async function registryDocument(name) {
-            const response = await fetch(`${registry}${name.replace('/', '%2f')}`, {
+          function rememberVersion(name, versionDoc) {
+            if (!versionDoc) {
+              return null;
+            }
+            const dist = versionDoc.dist || {};
+            const meta = {
+              integrity: dist.integrity || null,
+              fileCount: typeof dist.fileCount === 'number' ? dist.fileCount : null,
+            };
+            versionMetaByName.set(name, meta);
+            return meta;
+          }
+
+          /** 严格核对版本文档与交付清单的完整版本证据：integrity 与 fileCount 均须存在且精确匹配（PERF-C02） */
+          function hasMatchingVersionEvidence(versionDoc, expectedIntegrity, expectedFileCount) {
+            const dist = (versionDoc && versionDoc.dist) || null;
+            return Boolean(dist && dist.integrity === expectedIntegrity && dist.fileCount === expectedFileCount);
+          }
+
+          async function registryVersion(name, ver = version) {
+            const response = await fetch(`${registry}${encodePackageName(name)}/${encodeURIComponent(ver)}`, {
               headers: { accept: 'application/json', 'cache-control': 'no-cache' },
             });
             if (response.status === 404) {
               return null;
             }
             if (!response.ok) {
-              fail(`Reading ${name} from the registry returned HTTP ${response.status}.`);
+              fail(`Reading ${name}@${ver} from the registry returned HTTP ${response.status}.`);
             }
             return response.json();
           }
 
-          /** 写入之后读回，直到满足条件；registry 的读取可能有缓存延迟 */
-          async function readBack(name, predicate, description) {
+          async function registryPackumentStatus(name) {
+            const response = await fetch(`${registry}${encodePackageName(name)}`, {
+              headers: { accept: 'application/json', 'cache-control': 'no-cache' },
+            });
+            return response.status;
+          }
+
+          /** 专用 dist-tags 端点（DYNAMIC）；作用域包未发布时返回 401，仅在包文档亦为 404 时判为空（F6） */
+          async function registryDistTags(name, knownExists = false) {
+            const response = await fetch(`${registry}-/package/${encodePackageName(name)}/dist-tags`, {
+              headers: { accept: 'application/json', 'cache-control': 'no-cache' },
+            });
+            if (response.status === 404) {
+              return null;
+            }
+            if (response.status === 401) {
+              if (!knownExists) {
+                const versionDoc = await registryVersion(name);
+                if (versionDoc) {
+                  // 新作用域包发布后首轮读回窗口内若刚落地，复查一次 dist-tags 避免毫秒级 401 竞态误杀
+                  const retry = await fetch(`${registry}-/package/${encodePackageName(name)}/dist-tags`, {
+                    headers: { accept: 'application/json', 'cache-control': 'no-cache' },
+                  });
+                  if (retry.ok) {
+                    const retryTags = await retry.json();
+                    if (!isValidTagMap(retryTags)) {
+                      fail(`Reading dist-tags for ${name} returned an invalid payload.`);
+                    }
+                    return retryTags;
+                  }
+                } else if ((await registryPackumentStatus(name)) === 404) {
+                  return null;
+                }
+              }
+              fail(`Reading dist-tags for ${name} from the registry returned HTTP 401.`);
+            }
+            if (!response.ok) {
+              fail(`Reading dist-tags for ${name} from the registry returned HTTP ${response.status}.`);
+            }
+            const tags = await response.json();
+            if (!isValidTagMap(tags)) {
+              fail(`Reading dist-tags for ${name} returned an invalid payload.`);
+            }
+            return tags;
+          }
+
+          async function registrySnapshot(name, knownExists = false) {
+            const [versionDoc, distTags] = await Promise.all([registryVersion(name), registryDistTags(name, knownExists)]);
+            const versionMeta = rememberVersion(name, versionDoc);
+            return { versionDoc, versionMeta, distTags };
+          }
+
+          /** 发布写入后并行读回版本清单与 dist-tags；必须同时确认 integrity 与 fileCount（PERF-C02），缺 fileCount 时在读回窗口内重试 */
+          async function readBackVersionAndTags(name, expectedIntegrity, expectedFileCount) {
+            let tagObserveAttempts = 0;
+            let sawMatchingIntegrityWithoutFileCount = false;
             for (let attempt = 1; ; attempt += 1) {
-              const document = await registryDocument(name);
-              if (document && predicate(document)) {
-                return document;
+              const [versionDoc, tags] = await Promise.all([registryVersion(name), registryDistTags(name)]);
+              const dist = (versionDoc && versionDoc.dist) || null;
+              if (dist && dist.integrity === expectedIntegrity) {
+                if (dist.fileCount !== undefined && dist.fileCount !== null && dist.fileCount !== expectedFileCount) {
+                  fail(`${name}@${version} has ${dist.fileCount} files on the registry, expected ${expectedFileCount}.`);
+                }
+                if (dist.fileCount === expectedFileCount) {
+                  const versionMeta = rememberVersion(name, versionDoc);
+                  if (isValidTagMap(tags) && tags.next === version) {
+                    return { versionMeta, distTags: tags };
+                  }
+                  if (isValidTagMap(tags) && tags.next && compareVersions(tags.next, version) > 0) {
+                    return { versionMeta, distTags: tags };
+                  }
+                  tagObserveAttempts += 1;
+                  if (tagObserveAttempts > PUBLISH_TAG_OBSERVE_ATTEMPTS || attempt >= READBACK_ATTEMPTS) {
+                    return { versionMeta, distTags: isValidTagMap(tags) ? tags : {} };
+                  }
+                } else {
+                  sawMatchingIntegrityWithoutFileCount = true;
+                  if (attempt >= READBACK_ATTEMPTS) {
+                    fail(`${name}: ${version} with ${expectedIntegrity} was missing dist.fileCount (${expectedFileCount} expected) on the registry.`);
+                  }
+                }
+              } else if (attempt >= READBACK_ATTEMPTS) {
+                if (sawMatchingIntegrityWithoutFileCount) {
+                  fail(`${name}: ${version} with ${expectedIntegrity} was missing dist.fileCount (${expectedFileCount} expected) on the registry.`);
+                }
+                fail(`${name}: ${version} with ${expectedIntegrity} was not visible on the registry.`);
+              }
+              await sleep(READBACK_INTERVAL_MS);
+            }
+          }
+
+          /** dist-tag 写入后只轮询无缓存的 dist-tags 端点，确认拿到有效非空标签映射且满足条件 */
+          async function readBackDistTags(name, predicate, description) {
+            for (let attempt = 1; ; attempt += 1) {
+              const tags = await registryDistTags(name, true);
+              if (isValidTagMap(tags) && predicate(tags)) {
+                return tags;
               }
               if (attempt >= READBACK_ATTEMPTS) {
                 fail(`${name}: ${description} was not visible on the registry.`);
@@ -535,37 +655,86 @@ jobs:
             }
           }
 
-          function npm(record, label, args) {
-            const logsDir = path.join(workDir, 'npm-logs', String(writes.length + 1));
+          /** 异步执行 npm 写入命令，每路隔离 --logs-dir 与 --cache，支持并发执行而无日志串读或缓存争抢 */
+          function npmAsync(record, label, args) {
+            const seq = ++writeSeq;
+            const logsDir = path.join(workDir, 'npm-logs', String(seq));
+            const cacheDir = path.join(workDir, 'npm-cache', String(seq));
             fs.mkdirSync(logsDir, { recursive: true });
-            const result = spawnSync('npm', [...args, '--registry', registry, '--logs-dir', logsDir], {
-              cwd: packagesDir,
-              encoding: 'utf8',
-              stdio: ['ignore', 'pipe', 'pipe'],
+            fs.mkdirSync(cacheDir, { recursive: true });
+            return new Promise((resolve) => {
+              const child = spawn('npm', [...args, '--registry', registry, '--logs-dir', logsDir, '--cache', cacheDir], {
+                cwd: packagesDir,
+                stdio: ['ignore', 'pipe', 'pipe'],
+              });
+              let stdout = '';
+              let stderr = '';
+              let spawnError = null;
+              child.stdout.on('data', (chunk) => {
+                stdout += chunk.toString('utf8');
+              });
+              child.stderr.on('data', (chunk) => {
+                stderr += chunk.toString('utf8');
+              });
+              child.on('error', (error) => {
+                spawnError = error;
+              });
+              child.on('close', (status, signal) => {
+                const logText = fs.existsSync(logsDir)
+                  ? fs
+                      .readdirSync(logsDir)
+                      .map((file) => fs.readFileSync(path.join(logsDir, file), 'utf8'))
+                      .join('\n')
+                  : '';
+                const oidcExchange = OIDC_EVIDENCE.test(logText);
+                resolve({
+                  record,
+                  label,
+                  ok: spawnError === null && status === 0,
+                  status,
+                  signal,
+                  spawnError,
+                  stdout,
+                  stderr,
+                  oidcExchange,
+                });
+              });
             });
-            const logText = fs
-              .readdirSync(logsDir)
-              .map((file) => fs.readFileSync(path.join(logsDir, file), 'utf8'))
-              .join('\n');
-            const oidcExchange = OIDC_EVIDENCE.test(logText);
-            writes.push({ package: record.name, command: label, ok: result.status === 0, oidcExchange });
-            record.actions.push(label);
-            if (result.status !== 0) {
-              process.stdout.write(result.stdout || '');
-              process.stdout.write(result.stderr || '');
-              fail(`npm ${label} for ${record.name} exited with ${result.status === null ? result.signal : result.status}.`);
-            }
-            if (action === 'verify-dist-tag' && !oidcExchange) {
-              fail(`npm ${label} for ${record.name} did not authenticate through OIDC.`);
-            }
-            console.log(`${record.name}: npm ${label}`);
           }
 
-          function settle(record, document) {
-            const dist = (document.versions && document.versions[version] && document.versions[version].dist) || {};
-            record.integrity = dist.integrity || null;
-            record.fileCount = dist.fileCount === undefined ? null : dist.fileCount;
-            record.distTags = document['dist-tags'] || {};
+          /** 按声明顺序归集单次 npm 写入结果并打印缓冲输出；失败时返回 Error，不直接抛错以便并发批次收齐全部状态 */
+          function commitNpmResult(outcome) {
+            const { record, label, ok, status, signal, spawnError, stdout, stderr, oidcExchange } = outcome;
+            writes.push({ package: record.name, command: label, ok, oidcExchange });
+            record.actions.push(label);
+            if (!ok) {
+              process.stdout.write(stdout || '');
+              process.stdout.write(stderr || '');
+              if (spawnError) {
+                return new Error(`npm ${label} for ${record.name} failed to start: ${spawnError.message}`);
+              }
+              return new Error(`npm ${label} for ${record.name} exited with ${status === null ? signal : status}.`);
+            }
+            if (action === 'verify-dist-tag' && !oidcExchange) {
+              return new Error(`npm ${label} for ${record.name} did not authenticate through OIDC.`);
+            }
+            console.log(`${record.name}: npm ${label}`);
+            return null;
+          }
+
+          async function npm(record, label, args) {
+            const error = commitNpmResult(await npmAsync(record, label, args));
+            if (error) {
+              throw error;
+            }
+          }
+
+          /** 合并已核验的版本证据（integrity/fileCount）与最新 distTags 结算记录（PERF-P10） */
+          function settle(record, versionMeta, distTags) {
+            const meta = versionMeta || versionMetaByName.get(record.name) || {};
+            record.integrity = meta.integrity || null;
+            record.fileCount = meta.fileCount === undefined ? null : meta.fileCount;
+            record.distTags = isValidTagMap(distTags) ? distTags : {};
             record.status = 'done';
             console.log(`${record.name}@${version}: ${record.integrity}, dist-tags ${JSON.stringify(record.distTags)}`);
           }
@@ -594,16 +763,20 @@ jobs:
             return { firstError };
           }
 
-          function checkPublishConflict(item, record, document) {
-            const existing = document && document.versions && document.versions[version];
+          function checkPublishConflict(item, record, snapshot) {
+            const existing = snapshot && snapshot.versionDoc;
             if (existing) {
               const dist = existing.dist || {};
-              if (dist.integrity !== item.integrity || (dist.fileCount !== undefined && dist.fileCount !== item.fileCount)) {
+              if (dist.integrity !== item.integrity || (dist.fileCount !== undefined && dist.fileCount !== null && dist.fileCount !== item.fileCount)) {
                 record.status = 'failed';
                 fail(`${item.name}@${version} is already on the registry with different content.`);
               }
+              if (!hasMatchingVersionEvidence(existing, item.integrity, item.fileCount)) {
+                record.status = 'failed';
+                fail(`${item.name}@${version} on the registry is missing dist.fileCount (expected ${item.fileCount}).`);
+              }
             }
-            const next = (document && document['dist-tags'] && document['dist-tags'].next) || null;
+            const next = (snapshot && snapshot.distTags && snapshot.distTags.next) || null;
             if (next && next !== version && compareVersions(next, version) > 0) {
               record.status = 'failed';
               fail(`${item.name}: next already points to the higher version ${next}.`);
@@ -611,17 +784,22 @@ jobs:
             return existing || null;
           }
 
-          async function publishGroup(entries, initialDocuments) {
-            const docs = new Map();
+          async function publishGroup(entries, initialSnapshots, { concurrentPublish = false } = {}) {
+            const snapshots = new Map();
             const toPublish = [];
             const needNext = [];
 
+            const missingSnapshotEntries = entries.filter(({ item }) => !initialSnapshots || !initialSnapshots.has(item.name));
+            const fetchedSnapshots = new Map(
+              await Promise.all(missingSnapshotEntries.map(async ({ item }) => [item.name, await registrySnapshot(item.name)])),
+            );
+
             for (const entry of entries) {
               const { item, record } = entry;
-              const document =
-                initialDocuments && initialDocuments.has(item.name) ? initialDocuments.get(item.name) : await registryDocument(item.name);
-              const existing = checkPublishConflict(item, record, document);
-              docs.set(item.name, document);
+              const snapshot =
+                initialSnapshots && initialSnapshots.has(item.name) ? initialSnapshots.get(item.name) : fetchedSnapshots.get(item.name);
+              const existing = checkPublishConflict(item, record, snapshot);
+              snapshots.set(item.name, snapshot);
               if (!existing) {
                 toPublish.push(entry);
               }
@@ -631,57 +809,80 @@ jobs:
               if (toPublish.includes(entry)) {
                 continue;
               }
-              const document = docs.get(entry.item.name);
-              const next = (document['dist-tags'] || {}).next;
+              const snapshot = snapshots.get(entry.item.name);
+              const next = (snapshot.distTags || {}).next;
               if (next === version) {
-                settle(entry.record, document);
+                settle(entry.record, snapshot.versionMeta, snapshot.distTags);
               } else {
                 needNext.push(entry);
               }
             }
 
             if (toPublish.length > 0) {
-              for (const { item, record } of toPublish) {
-                record.status = 'failed';
-                npm(record, 'publish --tag next', ['publish', `./${item.asset}`, '--tag', 'next', '--access', 'public']);
-              }
-              const { firstError } = await runParallel(
-                toPublish.map((entry) => ({
-                  run: async () => {
-                    const document = await readBack(
-                      entry.item.name,
-                      (doc) =>
-                        doc.versions &&
-                        doc.versions[version] &&
-                        doc.versions[version].dist &&
-                        doc.versions[version].dist.integrity === entry.item.integrity,
-                      `${version} with ${entry.item.integrity}`,
-                    );
-                    const fileCount = document.versions[version].dist.fileCount;
-                    if (fileCount !== undefined && fileCount !== entry.item.fileCount) {
-                      fail(`${entry.item.name}@${version} has ${fileCount} files on the registry, expected ${entry.item.fileCount}.`);
-                    }
-                    return document;
-                  },
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
-                    if ((document['dist-tags'] || {}).next === version) {
-                      settle(entry.record, document);
+              let publishError = null;
+              let publishedEntries = [];
+              if (concurrentPublish && toPublish.length > 1) {
+                for (const { record } of toPublish) {
+                  record.status = 'failed';
+                }
+                const settledPublishes = await Promise.allSettled(
+                  toPublish.map(({ item, record }) =>
+                    npmAsync(record, 'publish --tag next', ['publish', `./${item.asset}`, '--tag', 'next', '--access', 'public']),
+                  ),
+                );
+                for (let index = 0; index < toPublish.length; index += 1) {
+                  const entry = toPublish[index];
+                  const outcome = settledPublishes[index];
+                  if (outcome.status === 'fulfilled') {
+                    const err = commitNpmResult(outcome.value);
+                    if (err) {
+                      if (!publishError) {
+                        publishError = err;
+                      }
                     } else {
-                      needNext.push(entry);
+                      publishedEntries.push(entry);
                     }
-                  },
-                })),
-              );
-              if (firstError) {
-                throw firstError;
+                  } else if (!publishError) {
+                    publishError = outcome.reason;
+                  }
+                }
+              } else {
+                for (const entry of toPublish) {
+                  entry.record.status = 'failed';
+                  await npm(entry.record, 'publish --tag next', ['publish', `./${entry.item.asset}`, '--tag', 'next', '--access', 'public']);
+                  publishedEntries.push(entry);
+                }
+              }
+
+              let readbackError = null;
+              if (publishedEntries.length > 0) {
+                const { firstError } = await runParallel(
+                  publishedEntries.map((entry) => ({
+                    run: () => readBackVersionAndTags(entry.item.name, entry.item.integrity, entry.item.fileCount),
+                    onFulfilled: ({ versionMeta, distTags }) => {
+                      snapshots.set(entry.item.name, { versionDoc: { dist: versionMeta }, versionMeta, distTags });
+                      if ((distTags || {}).next === version) {
+                        settle(entry.record, versionMeta, distTags);
+                      } else {
+                        needNext.push(entry);
+                      }
+                    },
+                  })),
+                );
+                readbackError = firstError;
+              }
+              if (publishError) {
+                throw publishError;
+              }
+              if (readbackError) {
+                throw readbackError;
               }
             }
 
             if (needNext.length > 0) {
               const orderedNeedNext = entries.filter((entry) => needNext.includes(entry));
               for (const { item, record } of orderedNeedNext) {
-                const next = ((docs.get(item.name) || {})['dist-tags'] || {}).next;
+                const next = ((snapshots.get(item.name) || {}).distTags || {}).next;
                 if (next && compareVersions(next, version) > 0) {
                   record.status = 'failed';
                   fail(`${item.name}: next already points to the higher version ${next}.`);
@@ -689,14 +890,16 @@ jobs:
               }
               for (const { item, record } of orderedNeedNext) {
                 record.status = 'failed';
-                npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
+                await npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
               }
               const { firstError } = await runParallel(
                 orderedNeedNext.map((entry) => ({
-                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {}).next === version, `next -> ${version}`),
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
-                    settle(entry.record, document);
+                  run: () => readBackDistTags(entry.item.name, (tags) => tags.next === version, `next -> ${version}`),
+                  onFulfilled: (distTags) => {
+                    const prev = snapshots.get(entry.item.name) || {};
+                    const versionMeta = prev.versionMeta || versionMetaByName.get(entry.item.name);
+                    snapshots.set(entry.item.name, { ...prev, versionMeta, distTags });
+                    settle(entry.record, versionMeta, distTags);
                   },
                 })),
               );
@@ -707,71 +910,72 @@ jobs:
           }
 
           async function runPublish(entries) {
-            // 先按序检查全部目标包在 registry 的现有状态：任一包有内容冲突或 next 更高，立即报错不发任何新包
-            const initialDocs = new Map();
+            // 先并行读取全部目标包在 registry 的现有状态，再按声明顺序核查冲突：任一包有内容冲突或 next 更高，立即报错不发任何新包
+            const initialSnapshots = new Map(
+              await Promise.all(entries.map(async ({ item }) => [item.name, await registrySnapshot(item.name)])),
+            );
             for (const { item, record } of entries) {
-              const document = await registryDocument(item.name);
-              checkPublishConflict(item, record, document);
-              initialDocs.set(item.name, document);
+              checkPublishConflict(item, record, initialSnapshots.get(item.name));
             }
             const platformEntries = entries.filter(({ item }) => item.name !== MAIN);
             const mainEntries = entries.filter(({ item }) => item.name === MAIN);
-            // 安全不变量：全部平台包发布、并行读回并确认 next 后，才进入主包发布
-            await publishGroup(platformEntries, initialDocs);
+            // 安全不变量：全部平台包并发发布、并行读回并确认 next 后，才进入主包发布
+            await publishGroup(platformEntries, initialSnapshots, { concurrentPublish: true });
             if (platformEntries.some(({ record }) => record.status !== 'done')) {
               fail('Platform packages did not all complete before publishing the main package.');
             }
-            await publishGroup(mainEntries, null);
+            await publishGroup(mainEntries, null, { concurrentPublish: false });
           }
 
           async function runDistTag(entries) {
-            const docs = new Map();
-            // 前置校验全部目标包：目标版本必须存在且 integrity 匹配，channel=next 时不能低于 latest；任一不符不写任何包
+            const snapshots = new Map(
+              await Promise.all(entries.map(async ({ item }) => [item.name, await registrySnapshot(item.name)])),
+            );
+            // 前置校验全部目标包：目标版本必须存在且 integrity 与 fileCount 均匹配（PERF-C02），channel=next 时不能低于 latest；任一不符不写任何包
             for (const { item, record } of entries) {
-              const document = await registryDocument(item.name);
-              const published = document && document.versions && document.versions[version];
-              const dist = (published && published.dist) || {};
-              if (!published || dist.integrity !== item.integrity || (dist.fileCount !== undefined && dist.fileCount !== item.fileCount)) {
+              const snapshot = snapshots.get(item.name);
+              const published = snapshot && snapshot.versionDoc;
+              if (!hasMatchingVersionEvidence(published, item.integrity, item.fileCount)) {
                 record.status = 'failed';
                 fail(`${item.name}@${version} on the registry does not match delivery-manifest.json.`);
               }
-              const tags = document['dist-tags'] || {};
+              const tags = snapshot.distTags || {};
               if (channel === 'next' && tags.next !== version && tags.latest && compareVersions(version, tags.latest) < 0) {
                 record.status = 'failed';
                 fail(`${item.name}: next cannot point below latest (${tags.latest}).`);
               }
-              docs.set(item.name, document);
             }
 
             const needBackfillNext = [];
             for (const entry of entries) {
-              const document = docs.get(entry.item.name);
-              const tags = document['dist-tags'] || {};
+              const snapshot = snapshots.get(entry.item.name);
+              const tags = snapshot.distTags || {};
               if (channel === 'latest') {
                 // 提升与回退 latest：缺失或更低的 next 先补到该版本，更高的 next 保留
                 const backfillNext = !tags.next || compareVersions(tags.next, version) < 0;
                 if (!backfillNext && tags.latest === version) {
-                  settle(entry.record, document);
+                  settle(entry.record, snapshot.versionMeta, tags);
                 } else if (backfillNext) {
                   needBackfillNext.push(entry);
                 }
               } else if (tags.next === version) {
-                settle(entry.record, document);
+                settle(entry.record, snapshot.versionMeta, tags);
               }
             }
 
             if (needBackfillNext.length > 0) {
               for (const { item, record } of needBackfillNext) {
                 record.status = 'failed';
-                npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
+                await npm(record, 'dist-tag add next', ['dist-tag', 'add', `${item.name}@${version}`, 'next']);
               }
               const { firstError } = await runParallel(
                 needBackfillNext.map((entry) => ({
-                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {}).next === version, `next -> ${version}`),
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
-                    if ((document['dist-tags'] || {}).latest === version) {
-                      settle(entry.record, document);
+                  run: () => readBackDistTags(entry.item.name, (tags) => tags.next === version, `next -> ${version}`),
+                  onFulfilled: (distTags) => {
+                    const prev = snapshots.get(entry.item.name);
+                    snapshots.set(entry.item.name, { ...prev, distTags });
+                    if (distTags.latest === version) {
+                      settle(entry.record, prev.versionMeta, distTags);
                     }
                   },
                 })),
@@ -785,9 +989,9 @@ jobs:
               if (entry.record.status === 'done') {
                 return false;
               }
-              const document = docs.get(entry.item.name);
-              if (((document && document['dist-tags']) || {})[channel] === version) {
-                settle(entry.record, document);
+              const snapshot = snapshots.get(entry.item.name);
+              if (((snapshot && snapshot.distTags) || {})[channel] === version) {
+                settle(entry.record, snapshot.versionMeta, snapshot.distTags);
                 return false;
               }
               return true;
@@ -795,14 +999,15 @@ jobs:
             if (needChannel.length > 0) {
               for (const { item, record } of needChannel) {
                 record.status = 'failed';
-                npm(record, `dist-tag add ${channel}`, ['dist-tag', 'add', `${item.name}@${version}`, channel]);
+                await npm(record, `dist-tag add ${channel}`, ['dist-tag', 'add', `${item.name}@${version}`, channel]);
               }
               const { firstError } = await runParallel(
                 needChannel.map((entry) => ({
-                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {})[channel] === version, `${channel} -> ${version}`),
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
-                    settle(entry.record, document);
+                  run: () => readBackDistTags(entry.item.name, (tags) => tags[channel] === version, `${channel} -> ${version}`),
+                  onFulfilled: (distTags) => {
+                    const prev = snapshots.get(entry.item.name);
+                    snapshots.set(entry.item.name, { ...prev, distTags });
+                    settle(entry.record, prev.versionMeta, distTags);
                   },
                 })),
               );
@@ -814,35 +1019,41 @@ jobs:
 
           async function runVerifyDistTag(entries) {
             const tag = `verify-${env.DELIVERY_CALL_ID}`;
-            const docs = new Map();
+            const snapshots = new Map(
+              await Promise.all(entries.map(async ({ item }) => [item.name, await registrySnapshot(item.name)])),
+            );
 
             for (const { item, record } of entries) {
-              const document = await registryDocument(item.name);
-              if (!document || !document.versions || !document.versions[version]) {
+              const snapshot = snapshots.get(item.name);
+              if (!snapshot || !snapshot.versionDoc) {
                 record.status = 'failed';
                 fail(`${item.name}@${version} is not on the registry.`);
               }
-              docs.set(item.name, document);
+              if (!hasMatchingVersionEvidence(snapshot.versionDoc, item.integrity, item.fileCount)) {
+                record.status = 'failed';
+                fail(`${item.name}@${version} on the registry does not match delivery-manifest.json.`);
+              }
             }
 
             const leftovers = entries.filter(({ item }) =>
-              Object.prototype.hasOwnProperty.call((docs.get(item.name) || {})['dist-tags'] || {}, tag),
+              Object.prototype.hasOwnProperty.call((snapshots.get(item.name) || {}).distTags || {}, tag),
             );
             if (leftovers.length > 0) {
               for (const { item, record } of leftovers) {
                 record.status = 'failed';
-                npm(record, `dist-tag rm ${tag}`, ['dist-tag', 'rm', item.name, tag]);
+                await npm(record, `dist-tag rm ${tag}`, ['dist-tag', 'rm', item.name, tag]);
               }
               const { firstError } = await runParallel(
                 leftovers.map((entry) => ({
                   run: () =>
-                    readBack(
+                    readBackDistTags(
                       entry.item.name,
-                      (doc) => !Object.prototype.hasOwnProperty.call(doc['dist-tags'] || {}, tag),
+                      (tags) => !Object.prototype.hasOwnProperty.call(tags, tag),
                       `${tag} removed`,
                     ),
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
+                  onFulfilled: (distTags) => {
+                    const prev = snapshots.get(entry.item.name);
+                    snapshots.set(entry.item.name, { ...prev, distTags });
                   },
                 })),
               );
@@ -853,20 +1064,21 @@ jobs:
 
             const beforeByName = new Map();
             for (const { item } of entries) {
-              const tags = (docs.get(item.name) || {})['dist-tags'] || {};
+              const tags = (snapshots.get(item.name) || {}).distTags || {};
               beforeByName.set(item.name, { next: tags.next, latest: tags.latest });
             }
 
             for (const { item, record } of entries) {
               record.status = 'failed';
-              npm(record, `dist-tag add ${tag}`, ['dist-tag', 'add', `${item.name}@${version}`, tag]);
+              await npm(record, `dist-tag add ${tag}`, ['dist-tag', 'add', `${item.name}@${version}`, tag]);
             }
             {
               const { firstError } = await runParallel(
                 entries.map((entry) => ({
-                  run: () => readBack(entry.item.name, (doc) => (doc['dist-tags'] || {})[tag] === version, `${tag} -> ${version}`),
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
+                  run: () => readBackDistTags(entry.item.name, (tags) => tags[tag] === version, `${tag} -> ${version}`),
+                  onFulfilled: (distTags) => {
+                    const prev = snapshots.get(entry.item.name);
+                    snapshots.set(entry.item.name, { ...prev, distTags });
                   },
                 })),
               );
@@ -877,27 +1089,27 @@ jobs:
 
             for (const { item, record } of entries) {
               record.status = 'failed';
-              npm(record, `dist-tag rm ${tag}`, ['dist-tag', 'rm', item.name, tag]);
+              await npm(record, `dist-tag rm ${tag}`, ['dist-tag', 'rm', item.name, tag]);
             }
             {
               const { firstError } = await runParallel(
                 entries.map((entry) => ({
                   run: async () => {
-                    const document = await readBack(
+                    const distTags = await readBackDistTags(
                       entry.item.name,
-                      (doc) => !Object.prototype.hasOwnProperty.call(doc['dist-tags'] || {}, tag),
+                      (tags) => !Object.prototype.hasOwnProperty.call(tags, tag),
                       `${tag} removed`,
                     );
                     const before = beforeByName.get(entry.item.name);
-                    const after = document['dist-tags'] || {};
-                    if (after.next !== before.next || after.latest !== before.latest) {
+                    if (distTags.next !== before.next || distTags.latest !== before.latest) {
                       fail(`${entry.item.name}: next or latest changed during the dist-tag verification.`);
                     }
-                    return document;
+                    return distTags;
                   },
-                  onFulfilled: (document) => {
-                    docs.set(entry.item.name, document);
-                    settle(entry.record, document);
+                  onFulfilled: (distTags) => {
+                    const prev = snapshots.get(entry.item.name);
+                    snapshots.set(entry.item.name, { ...prev, distTags });
+                    settle(entry.record, prev.versionMeta, distTags);
                   },
                 })),
               );
